@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
  *   protected static string $permissionGroup = 'coupons';
  *   protected static string $viewPermission = 'view';     // canViewAny / canView
  *   protected static string $managePermission = 'manage'; // create / edit / delete
+ *   // or finer: $createPermission, $updatePermission, $deletePermission
  *
  * Admins pass every check (Gate::before in AppServiceProvider).
  */
@@ -37,21 +38,21 @@ trait AuthorizesWithPermissions
 
     public static function canCreate(): bool
     {
-        return static::userCan(static::$managePermission ?? 'manage');
+        return static::userCan(static::$createPermission ?? static::$managePermission ?? 'manage');
     }
 
     public static function canEdit(Model $record): bool
     {
-        return static::userCan(static::$managePermission ?? 'manage');
+        return static::userCan(static::$updatePermission ?? static::$managePermission ?? 'manage');
     }
 
     public static function canDelete(Model $record): bool
     {
-        return static::userCan(static::$managePermission ?? 'manage');
+        return static::userCan(static::$deletePermission ?? static::$managePermission ?? 'manage');
     }
 
     public static function canDeleteAny(): bool
     {
-        return static::userCan(static::$managePermission ?? 'manage');
+        return static::userCan(static::$deletePermission ?? static::$managePermission ?? 'manage');
     }
 }

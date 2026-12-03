@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+
+/**
+ * An order. Amounts are BDT; customer details are a snapshot taken at checkout.
+ * Statuses follow WooCommerce: pending, processing, completed, on_hold, cancelled, refunded, failed.
+ */
+class Order extends Model
+{
+    use LogsActivity, SoftDeletes;
+
+    public const STATUSES = ['pending', 'processing', 'completed', 'on_hold', 'cancelled', 'refunded', 'failed'];
+
+    /** Statuses that count as paid revenue. */
+    public const PAID_STATUSES = ['processing', 'completed'];
+
+    public const STATUS_COLORS = [
+        'pending' => 'warning',
+        'processing' => 'info',
+        'completed' => 'success',
+        'on_hold' => 'gray',
+        'cancelled' => 'gray',
+        'refunded' => 'danger',
+        'failed' => 'danger',
+    ];
+
+    protected $fillable = [
+        'number', 'user_id', 'status', 'currency', 'display_currency', 'exchange_rate',
+        'subtotal', 'discount_total', 'fee_total', 'tax_total', 'total', 'refunded_total', 'coupon_codes',
+        'customer_name', 'customer_email', 'customer_phone', 'billing', 'customer_note', 'marketing_consent',
+        'payment_method', 'payment_method_title', 'transaction_id', 'paid_at', 'completed_at', 'cancelled_at',
+        'attribution', 'ip_address', 'user_agent', 'device_type', 'locale', 'created_via', 'legacy_id', 'meta',
+    ];
+
+    protected $attributes = ['status' => 'pending', 'currency' => 'BDT', 'created_via' => 'checkout'];
+
+    protected function casts(): array
+    {
+        return [
+            'subtotal' => 'decimal:2',
+            'discount_total' => 'decimal:2',
+            'fee_total' => 'decimal:2',
+            'tax_total' => 'decimal:2',
+            'total' => 'decimal:2',
+            'refunded_total' => 'decimal:2',
+            'exchange_rate' => 'decimal:6',
+            'coupon_codes' => 'array',
+            'billing' => 'array',
+            'attribution' => 'array',
+            'meta' => 'array',
+            'marketing_consent' => 'boolean',
+            'paid_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        // New orders get "SF" + a running number once the id is known (e.g. SF100042).
+        static::creating(function (Order $order) {
+            if (blank($order->number)) {
+                $order->number = 'TMP-'.Str::random(24);
+            }
+        });
+        static::created(function (Order $order) {
+            if (str_starts_with($order->number, 'TMP-')) {
+                $order->number = 'SF'.(100000 + $order->getKey());
+                $order->saveQuietly();
+            }
+        });
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(OrderNote::class)->latest();
+    }
+
+    public function scopePaid(Builder $query): Builder
+    {
+        return $query->whereIn('status', self::PAID_STATUSES);
+    }
+
+    public function isPaid(): bool
+    {
+        return in_array($this->status, self::PAID_STATUSES, true);
+    }
+
+    public static function statusOptions(): array
+    {
+        return collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __("admin.orders.status.{$s}")])->all();
+    }
+
+    /** Add a note to the order history (internal unless $customerVisible). */
+    public function addNote(string $note, ?User $by = null, bool $customerVisible = false, bool $system = false): OrderNote
+    {
+        return $this->notes()->create([
+            'note' => $note,
+            'user_id' => $by?->getKey(),
+            'is_customer_visible' => $customerVisible,
+            'is_system' => $system,
+        ]);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logOnly(['status', 'total', 'refunded_total', 'customer_email'])
+            ->logOnlyDirty()->dontSubmitEmptyLogs()->useLogName('orders');
+    }
+}

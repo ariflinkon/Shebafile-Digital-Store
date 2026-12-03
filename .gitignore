@@ -27,3 +27,6 @@ Homestead.yaml
 Thumbs.db
 /release
 *.zip
+
+# Customer/order exports hold personal data: never commit them
+*.csv

@@ -17,6 +17,14 @@ Digital product store for Bangladesh (and international buyers): courses, templa
 | Security | Activity log (logins, failed logins, changes), e-mail/domain/IP blocklist, rate limits, maintenance mode that works without SSH. |
 | Customer dashboard | Profile, language/currency preference, marketing consent (e-mail and SMS/WhatsApp, with timestamps). Orders, downloads, courses, licenses, invoices and wishlist fill in with the next phases. |
 
+## Phase 2: catalog, orders, old-shop import
+
+| Area | Details |
+|---|---|
+| Catalog | Products (Bangla + English content, one-time BDT price with scheduled sale, optional fixed USD price, delivery files/links stored privately, download limit/expiry, lifetime or limited access, media, SEO), categories (nested), tags, variants, bundles and related products tables. Bangla-friendly slugs. |
+| Orders | WooCommerce-style statuses, customer snapshot, attribution (UTM, fbclid, referrer, landing page, device), order notes, status changes from the admin with a note. Customers' orders on their user page. |
+| Old shop | `php artisan shebafile:import-legacy` moves the old WooCommerce products, customers and orders once (no e-mails sent). See DEPLOY.md. |
+
 The storefront views are placeholders until the design references arrive.
 
 ## Local development

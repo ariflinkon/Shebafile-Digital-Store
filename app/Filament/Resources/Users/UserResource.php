@@ -109,7 +109,7 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('roles'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('roles')->withCount('orders'))
             ->columns([
                 TextColumn::make('name')->label(__('admin.common.name'))
                     ->description(fn (User $record) => $record->email)
@@ -127,6 +127,7 @@ class UserResource extends Resource
                 IconColumn::make('two_factor')->label(__('admin.users.two_factor'))->boolean()
                     ->getStateUsing(fn (User $record) => filled($record->app_authentication_secret) || $record->has_email_authentication)
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('orders_count')->label(__('admin.orders.plural'))->sortable()->toggleable(),
                 TextColumn::make('source')->label(__('admin.users.source'))->badge()->color('gray')->toggleable(),
                 TextColumn::make('last_login_at')->label(__('admin.users.last_login'))->since()->sortable()->toggleable(),
                 TextColumn::make('created_at')->label(__('admin.common.created'))->dateTime()->sortable(),
@@ -140,7 +141,7 @@ class UserResource extends Resource
                 TernaryFilter::make('email_verified_at')->label(__('admin.users.verified'))->nullable(),
                 SelectFilter::make('source')->label(__('admin.users.source'))->options([
                     'register' => 'register', 'google' => 'google', 'facebook' => 'facebook',
-                    'guest_checkout' => 'guest_checkout', 'admin' => 'admin', 'lead_magnet' => 'lead_magnet',
+                    'guest_checkout' => 'guest_checkout', 'admin' => 'admin', 'lead_magnet' => 'lead_magnet', 'import' => 'import',
                 ]),
                 TrashedFilter::make(),
             ])
@@ -207,6 +208,11 @@ class UserResource extends Resource
     {
         // Nobody deletes their own account from here.
         return static::canEdit($record) && ! $record->is(auth('admin')->user());
+    }
+
+    public static function getRelations(): array
+    {
+        return [RelationManagers\OrdersRelationManager::class];
     }
 
     public static function getPages(): array
