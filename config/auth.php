@@ -42,6 +42,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // The admin panel signs in on its own guard, so a storefront login (or a
+        // Google/Facebook login) never opens the panel without the panel's 2FA challenge.
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

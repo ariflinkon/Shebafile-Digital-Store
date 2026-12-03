@@ -1,0 +1,16 @@
+# Used only when the whole project is uploaded into public_html (Hostinger shared hosting without SSH).
+# Every request is served from the public/ folder; nothing else in the project can be opened from the web.
+<IfModule mod_rewrite.c>
+    Options -Indexes
+    RewriteEngine On
+
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "^\.|\.(env|sqlite|log|md|lock|yml|yaml|sh)$">
+    Require all denied
+</FilesMatch>

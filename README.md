@@ -1,58 +1,38 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ShebaFile Digital Store
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Digital product store for Bangladesh (and international buyers): courses, templates, PDFs, e-books, software, themes and plugins. Every product is a one-time purchase.
 
-## About Laravel
+- **Stack:** Laravel 13, Filament 5 admin, Blade. PHP 8.3+ and MySQL/MariaDB, built for Hostinger shared hosting (database queue drained by cron, file cache, no daemons).
+- **Languages & currency:** Bangla-first, English optional. Visitors from Bangladesh get বাংলা + ৳ BDT; everyone else gets English + $ USD (admin-set exchange rate). The country comes from Cloudflare's `CF-IPCountry` header, else a cached IP lookup. Visitors can switch at any time (`?lang=en`, `?currency=USD`, or `/lang/{code}`, `/currency/{code}`); a manual choice always wins.
+- **Fonts & brand:** Hind Siliguri; Midnight Indigo `#1B1356`, Royal Purple `#771095`, Deep Violet `#402B99`, Lavender `#EFE3F6`.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## What is built (phase 1: foundation)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Area | Details |
+|---|---|
+| Customer accounts | E-mail + password, Google, Facebook (no phone/OTP). E-mail verification (can be switched off), password reset, auto-link of social logins to an existing account with the same e-mail, protection against account pre-hijacking, passwordless accounts can set a first password. |
+| Admin panel `/admin` | Own auth guard, **2FA required** for all staff (authenticator app with recovery codes, or e-mail code), Bangla or English per staff member. |
+| Roles & permissions | Admin, Manager, Support, Content Editor, Accountant, Customer + custom roles, granular permissions (`config/shebafile.php`). |
+| Settings | General, Language & currency, Currencies, Login (Google/Facebook keys), E-mail (SMTP + test), Features (membership off by default). Secrets are encrypted at rest. |
+| Security | Activity log (logins, failed logins, changes), e-mail/domain/IP blocklist, rate limits, maintenance mode that works without SSH. |
+| Customer dashboard | Profile, language/currency preference, marketing consent (e-mail and SMS/WhatsApp, with timestamps). Orders, downloads, courses, licenses, invoices and wishlist fill in with the next phases. |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+The storefront views are placeholders until the design references arrive.
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Local development
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env && php artisan key:generate
+touch database/database.sqlite
+php artisan shebafile:install --email=you@example.com --name="You"
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Site: http://127.0.0.1:8000 · Admin: http://127.0.0.1:8000/admin · Tests: `php artisan test`
 
-## Contributing
+Helpers: `setting('group.key')`, `feature('membership')`, `t($translatableArray)`, `money($amountInBdt)`, `bn_digits()`, `visitor()`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Deploying
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+See [DEPLOY.md](DEPLOY.md) (Bangla and English).
