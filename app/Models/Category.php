@@ -33,7 +33,7 @@ class Category extends Model
     {
         static::saving(function (Category $category) {
             if (blank($category->slug)) {
-                $category->slug = Slug::unique(static::class, t($category->name), $category->getKey());
+                $category->slug = Slug::unique(static::class, Slug::source($category->name), $category->getKey());
             }
         });
     }

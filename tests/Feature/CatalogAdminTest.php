@@ -91,7 +91,7 @@ class CatalogAdminTest extends TestCase
             ->assertHasNoFormErrors();
 
         $product = Product::firstOrFail();
-        $this->assertSame('excel-templates', $product->slug); // English name wins in the English admin
+        $this->assertSame('excel-templates', $product->slug); // the English name gives the URL when present
         $this->assertSame($this->admin->id, $product->created_by);
         $this->assertNotNull($product->published_at);
         $this->assertTrue($product->categories->contains($category));

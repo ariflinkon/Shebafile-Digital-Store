@@ -22,6 +22,12 @@ class Slug
         return $slug !== '' ? $slug : Str::lower(Str::random(8));
     }
 
+    /** Slug source for a translatable name: English when given (cleaner URLs), else the Bangla name. */
+    public static function source(mixed $name): string
+    {
+        return is_array($name) && filled($name['en'] ?? null) ? (string) $name['en'] : t($name, 'bn');
+    }
+
     /** A slug not yet used in the given model's table (ignores $ignoreId). */
     public static function unique(string $modelClass, string $text, ?int $ignoreId = null, string $column = 'slug'): string
     {

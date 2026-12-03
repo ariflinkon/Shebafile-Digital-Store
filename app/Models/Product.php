@@ -84,7 +84,7 @@ class Product extends Model
     {
         static::saving(function (Product $product) {
             if (blank($product->slug)) {
-                $product->slug = Slug::unique(static::class, t($product->name), $product->getKey());
+                $product->slug = Slug::unique(static::class, Slug::source($product->name), $product->getKey());
             }
             if ($product->status === 'published' && ! $product->published_at) {
                 $product->published_at = now();

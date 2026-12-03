@@ -19,7 +19,7 @@ class Tag extends Model
     {
         static::saving(function (Tag $tag) {
             if (blank($tag->slug)) {
-                $tag->slug = Slug::unique(static::class, t($tag->name), $tag->getKey());
+                $tag->slug = Slug::unique(static::class, Slug::source($tag->name), $tag->getKey());
             }
         });
     }
