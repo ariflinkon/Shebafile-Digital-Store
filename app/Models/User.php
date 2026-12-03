@@ -40,7 +40,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     ];
 
     protected $fillable = [
-        'name', 'email', 'password', 'phone', 'avatar', 'status', 'locale', 'currency', 'country',
+        'name', 'email', 'password', 'phone', 'avatar', 'status', 'locale', 'admin_locale', 'currency', 'country',
         'email_marketing_consent', 'email_marketing_consent_at', 'phone_marketing_consent', 'phone_marketing_consent_at',
         'source', 'last_login_at', 'last_login_ip',
     ];

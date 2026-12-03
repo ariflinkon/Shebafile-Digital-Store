@@ -99,15 +99,26 @@ class AdminPanelAccessTest extends TestCase
         $this->assertTrue($admin->can('anything.at.all'));
     }
 
+    public function test_admin_panel_is_english_by_default_with_the_dark_narrow_sidebar(): void
+    {
+        $admin = $this->makeUser('admin', ['locale' => 'bn']); // storefront language does not affect the admin
+        $admin->toggleEmailAuthentication(true);
+
+        $html = $this->actingAs($admin, 'admin')->get('/admin/users')->getContent();
+        $this->assertMatchesRegularExpression('/<html\s+lang="en"/', $html);
+        $this->assertStringContainsString('--sidebar-width: 15rem', $html);
+        $this->assertStringContainsString('--sf-side-bg: #1B1356', $html);
+    }
+
     public function test_admin_panel_uses_the_staff_language(): void
     {
-        $admin = $this->makeUser('admin', ['locale' => 'en']);
+        $admin = $this->makeUser('admin', ['admin_locale' => 'en', 'locale' => 'bn']);
         $admin->toggleEmailAuthentication(true);
 
         $html = $this->actingAs($admin, 'admin')->get('/admin/users')->getContent();
         $this->assertMatchesRegularExpression('/<html\s+lang="en"/', $html);
 
-        $admin->update(['locale' => 'bn']);
+        $admin->update(['admin_locale' => 'bn']);
         $html = $this->actingAs($admin, 'admin')->get('/admin/users')->getContent();
         $this->assertMatchesRegularExpression('/<html\s+lang="bn"/', $html);
         $this->assertStringContainsString('Hind Siliguri', $html);

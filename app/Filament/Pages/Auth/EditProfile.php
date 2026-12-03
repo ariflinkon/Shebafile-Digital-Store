@@ -14,7 +14,7 @@ class EditProfile extends BaseEditProfile
         return $schema->components([
             $this->getNameFormComponent(),
             $this->getEmailFormComponent(),
-            Select::make('locale')
+            Select::make('admin_locale')
                 ->label(__('admin.profile.language'))
                 ->options(collect(config('shebafile.locales'))->map(fn ($l) => $l['native'])->all())
                 ->placeholder(__('admin.profile.language_default'))

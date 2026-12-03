@@ -88,7 +88,7 @@ return [
             'geo_provider' => 'https://ipwho.is/{ip}?fields=country_code',
             'geo_api_key' => null,
             'bangla_digits' => true,       // show ১২৩ instead of 123 on the Bangla site
-            'admin_locale' => 'bn',        // default admin panel language (each staff user can override)
+            'admin_locale' => 'en',        // default admin panel language (each staff user can override)
         ],
 
         'auth' => [

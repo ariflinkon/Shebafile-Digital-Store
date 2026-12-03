@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Admin panel language: the staff member's own choice, else Settings → Language → admin default. */
+/** Admin panel language: the staff member's own choice (separate from their storefront language), else Settings → Language → admin default. */
 class SetAdminLocale
 {
     public function handle(Request $request, Closure $next): Response
@@ -15,9 +15,9 @@ class SetAdminLocale
         $locales = array_keys(config('shebafile.locales'));
         $user = auth('admin')->user();
 
-        $locale = $user?->locale;
+        $locale = $user?->admin_locale;
         if (! in_array($locale, $locales, true)) {
-            $locale = setting('locale.admin_locale', 'bn');
+            $locale = setting('locale.admin_locale', 'en');
         }
         if (! in_array($locale, $locales, true)) {
             $locale = 'en';

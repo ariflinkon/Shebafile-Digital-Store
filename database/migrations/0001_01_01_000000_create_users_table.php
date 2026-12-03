@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('avatar')->nullable();
             $table->string('status', 20)->default('active')->index(); // active | suspended
             $table->string('locale', 5)->nullable();   // preferred language (bn/en); null = decide by geo
+            $table->string('admin_locale', 5)->nullable(); // staff only: admin panel language; null = admin default (English)
             $table->string('currency', 3)->nullable(); // preferred display currency; null = decide by geo
             $table->string('country', 2)->nullable();
             $table->boolean('email_marketing_consent')->default(false);
