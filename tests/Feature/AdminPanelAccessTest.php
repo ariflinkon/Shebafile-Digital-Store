@@ -121,7 +121,8 @@ class AdminPanelAccessTest extends TestCase
         $admin->update(['admin_locale' => 'bn']);
         $html = $this->actingAs($admin, 'admin')->get('/admin/users')->getContent();
         $this->assertMatchesRegularExpression('/<html\s+lang="bn"/', $html);
-        $this->assertStringContainsString('Hind Siliguri', $html);
+        $this->assertStringNotContainsString('Hind Siliguri', $html);
+        $this->assertStringContainsString('Inter', $html);
     }
 
     public function test_admin_email_sign_in_code_is_sent_at_once_even_with_a_database_queue(): void

@@ -63,7 +63,7 @@ class AdminPanelProvider extends PanelProvider
                 'info' => Color::hex(config('shebafile.brand.deep_violet')),
                 'gray' => Color::Slate,
             ])
-            ->font(config('shebafile.fonts.bn'), provider: GoogleFontProvider::class)
+            ->font(config('shebafile.fonts.admin', 'Inter'), provider: GoogleFontProvider::class)
             // Narrow, deep-coloured sidebar so the content area gets the width.
             ->sidebarWidth('15rem')
             ->sidebarCollapsibleOnDesktop()

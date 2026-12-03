@@ -4,7 +4,7 @@ Digital product store for Bangladesh (and international buyers): courses, templa
 
 - **Stack:** Laravel 13, Filament 5 admin, Blade. PHP 8.3+ and MySQL/MariaDB, built for Hostinger shared hosting (database queue drained by cron, file cache, no daemons).
 - **Languages & currency:** Bangla-first, English optional. Visitors from Bangladesh get বাংলা + ৳ BDT; everyone else gets English + $ USD (admin-set exchange rate). The country comes from Cloudflare's `CF-IPCountry` header, else a cached IP lookup. Visitors can switch at any time (`?lang=en`, `?currency=USD`, or `/lang/{code}`, `/currency/{code}`); a manual choice always wins.
-- **Fonts & brand:** Hind Siliguri; Midnight Indigo `#1B1356`, Royal Purple `#771095`, Deep Violet `#402B99`, Lavender `#EFE3F6`.
+- **Fonts & brand:** admin panel in Inter (storefront font pair comes with the frontend design); Midnight Indigo `#1B1356`, Royal Purple `#771095`, Deep Violet `#402B99`, Lavender `#EFE3F6`.
 
 ## What is built (phase 1: foundation)
 
