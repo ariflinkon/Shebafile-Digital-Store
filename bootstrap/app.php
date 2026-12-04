@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
+use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\MaintenanceMode;
 use App\Http\Middleware\ResolveVisitorContext;
 use Illuminate\Foundation\Application;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             ResolveVisitorContext::class,
             MaintenanceMode::class,
+            CaptureAttribution::class,
         ]);
 
         $middleware->alias([
@@ -33,7 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('account.dashboard'));
 
         // Payment gateways post back without a CSRF token; they are verified server-side instead.
-        $middleware->preventRequestForgery(except: ['payment/*/callback', 'payment/*/ipn', 'webhooks/*']);
+        $middleware->preventRequestForgery(except: ['payment/*/return/*', 'payment/*/ipn', 'webhooks/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

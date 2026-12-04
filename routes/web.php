@@ -7,6 +7,9 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\PreferenceController;
+use App\Http\Controllers\Shop\CartController;
+use App\Http\Controllers\Shop\CheckoutController;
+use App\Http\Controllers\Shop\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,6 +25,28 @@ Route::view('/', 'home')->name('home');
 // Language & currency switch (?lang=bn|en and ?currency=USD on any URL also work)
 Route::get('/lang/{locale}', [PreferenceController::class, 'locale'])->name('preferences.locale');
 Route::get('/currency/{code}', [PreferenceController::class, 'currency'])->name('preferences.currency');
+
+/*
+| Cart, checkout and payment. One-time purchases only; EPS is the payment gateway.
+*/
+Route::get('/cart', [CartController::class, 'show'])->name('cart');
+Route::post('/cart/coupon', [CartController::class, 'applyCoupon'])->middleware('throttle:10,1')->name('cart.coupon');
+Route::delete('/cart/coupon', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
+Route::post('/cart/{product}', [CartController::class, 'add'])->name('cart.add');
+Route::delete('/cart/{product}', [CartController::class, 'remove'])->whereNumber('product')->name('cart.remove');
+// "Buy now" links for landing pages and ads: add to cart and go straight to checkout.
+Route::get('/buy/{product}', [CartController::class, 'buy'])->name('buy');
+
+Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+Route::get('/order/{order:number}/received', [CheckoutController::class, 'received'])->name('order.received');
+Route::post('/order/{order:number}/pay', [CheckoutController::class, 'pay'])->middleware('throttle:10,1')->name('order.pay');
+
+Route::match(['get', 'post'], '/payment/{gateway}/return/{outcome}', [PaymentController::class, 'return'])
+    ->whereIn('outcome', ['success', 'fail', 'cancel'])->middleware('throttle:30,1')->name('payment.return');
+Route::post('/payment/{gateway}/ipn', [PaymentController::class, 'ipn'])->middleware('throttle:60,1')->name('payment.ipn');
+Route::get('/payment/test/{transaction}', [PaymentController::class, 'test'])->name('payment.test');
+Route::post('/payment/test/{transaction}', [PaymentController::class, 'testSettle'])->name('payment.test.settle');
 
 /*
 | Customer authentication: e-mail + password, Google, Facebook. No phone/OTP login.
