@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Services\Reviews\ReviewService;
+use App\Support\Blocks\BlockResolver;
 use App\Services\Tracking\Identity;
 use App\Services\Tracking\Tracker;
 use App\Support\Storefront;
@@ -42,7 +44,23 @@ class ProductController extends Controller
         $lessons = $product->isCourse() ? $product->lessons : collect();
         $gallery = collect($product->gallery ?? [])->filter()->map(fn ($path) => [
             'full' => Thumbnails::url($path, 1200), 'thumb' => Thumbnails::url($path, 240),
-        ])->values();
+        ])->filter(fn ($img) => $img['full'])->values();
+
+        // Reviews and answered questions: the first few are rendered with the page, the rest load as JSON.
+        $reviewService = app(ReviewService::class);
+        $showReviews = feature('reviews') && $product->allow_reviews;
+        $reviews = $showReviews
+            ? $product->reviews()->approved()->with('user:id,name')->latest()->orderByDesc('id')->limit(5)->get()
+            : collect();
+        $questions = feature('product_qa')
+            ? $product->questions()->published()->whereNotNull('answer')->with('user:id,name')->latest('answered_at')->limit(5)->get()
+            : collect();
+
+        // Recently viewed products (session only, newest first).
+        $recentIds = collect($request->session()->get('recently_viewed', []))->reject(fn ($id) => $id === $product->id)->values();
+        $request->session()->put('recently_viewed', collect([$product->id])->merge($recentIds)->take(9)->all());
+        $recent = $recentIds->isEmpty() ? collect()
+            : Storefront::productsByIds($recentIds->take(4)->all())->reject(fn ($p) => $related->contains('id', $p->id))->values();
 
         return view('shop.product', [
             'product' => $product,
@@ -54,6 +72,15 @@ class ProductController extends Controller
             'lessons' => $lessons,
             'minutes' => (int) $lessons->sum('duration_minutes'),
             'description' => $this->description($product),
+            'blocks' => filled($product->blocks) ? app(BlockResolver::class)->resolve($product->blocks, $product) : [],
+            'showReviews' => $showReviews,
+            'reviews' => $reviews,
+            'distribution' => $showReviews ? $reviewService->distribution($product) : [],
+            'reviewBlock' => $showReviews ? $reviewService->blockReason(auth('web')->user(), $product) : 'closed',
+            'questions' => $questions,
+            'wishlisted' => in_array($product->id, Storefront::wishlistIds(), true),
+            'recent' => $recent,
+            'video' => Storefront::embedUrl($product->demo_video_url),
             'checkoutToken' => Str::random(40),
             'user' => auth('web')->user(),
         ]);

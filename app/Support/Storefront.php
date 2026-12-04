@@ -297,6 +297,46 @@ class Storefront
         return collect($ids)->map(fn ($id) => $found->get($id))->filter()->values();
     }
 
+    /**
+     * A demo video as a click-to-load embed: YouTube (privacy mode) and Vimeo get an iframe URL,
+     * YouTube also a poster image. Other links are shown as a plain "watch" link.
+     *
+     * @return array{url: string, embed: ?string, poster: ?string}|null
+     */
+    public static function embedUrl(?string $url): ?array
+    {
+        if (blank($url)) {
+            return null;
+        }
+        if (preg_match('~(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})~', $url, $m)) {
+            return ['url' => $url, 'embed' => 'https://www.youtube-nocookie.com/embed/'.$m[1].'?autoplay=1&rel=0', 'poster' => 'https://i.ytimg.com/vi/'.$m[1].'/hqdefault.jpg'];
+        }
+        if (preg_match('~vimeo\.com/(?:video/)?(\d+)~', $url, $m)) {
+            return ['url' => $url, 'embed' => 'https://player.vimeo.com/video/'.$m[1].'?autoplay=1&dnt=1', 'poster' => null];
+        }
+
+        return ['url' => $url, 'embed' => null, 'poster' => null];
+    }
+
+    /**
+     * How store.js should format a BDT amount the way money() does, for totals that change in the browser
+     * (order bumps): {pattern: "৳{n}", rate, locale, decimals}.
+     */
+    public static function moneyFormat(): array
+    {
+        $manager = app(CurrencyManager::class);
+        $code = $manager->current();
+        $currency = $manager->get($code) ?? ['decimals' => 2];
+        $bnDigits = app()->getLocale() === 'bn' && setting('locale.bangla_digits', true);
+
+        return [
+            'pattern' => preg_replace('/[0-9০-৯]+/u', '{n}', $manager->format(0, $code), 1),
+            'rate' => $manager->convert(1, $code),
+            'locale' => $bnDigits ? 'bn-BD' : ($code === 'BDT' ? 'en-IN' : 'en-US'),
+            'decimals' => (int) $currency['decimals'],
+        ];
+    }
+
     /** Ids of the signed-in customer's wishlist (one query per request). */
     public static function wishlistIds(): array
     {

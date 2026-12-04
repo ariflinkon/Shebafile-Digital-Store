@@ -1,77 +1,90 @@
-{{-- Functional placeholder; the storefront design replaces the markup. --}}
+{{-- Checkout (CheckoutController::show): $lines, $bumps (CartLine), $coupon, $subtotal, $discount, $total, $gateway, $user, $checkoutToken. --}}
 @extends('layouts.app')
+@use('App\Support\Storefront')
 @section('title', __('checkout.checkout'))
+@section('noindex', '1')
+
 @section('content')
-<div class="card wide">
-    <h1>{{ __('checkout.checkout') }}</h1>
-    @include('partials.errors')
-    @guest('web')
-        <p class="muted">{{ __('checkout.have_account') }} <a href="{{ route('login') }}">{{ __('account.login.title') }}</a></p>
-    @endguest
+<section class="band coband">
+    <div class="wrap">
+        @include('partials.store.steps', ['step' => 2])
+        <div class="co">
+            <form method="post" action="{{ route('checkout.store') }}" id="checkout-form" data-once data-capture="{{ route('checkout.capture') }}">
+                @csrf
+                <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
+                @include('partials.errors')
 
-    <form method="post" action="{{ route('checkout.store') }}" id="checkout-form">
-        @csrf
-        <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
-        <h2>{{ __('checkout.your_details') }}</h2>
-        <label for="name">{{ __('checkout.name') }}</label>
-        <input type="text" id="name" name="name" value="{{ old('name', $user?->name) }}" required autocomplete="name">
-        <label for="email">{{ __('checkout.email') }}</label>
-        <input type="email" id="email" name="email" value="{{ old('email', $user?->email) }}" required autocomplete="email" @if ($user) readonly @endif>
-        <div class="muted">{{ __('checkout.email_hint') }}</div>
-        <label for="phone">{{ __('checkout.phone') }}</label>
-        <input type="tel" id="phone" name="phone" value="{{ old('phone', $user?->phone) }}" @if (setting('checkout.require_phone', true)) required @endif autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX">
+                <div class="pnl">
+                    <h3><i>{{ bn_digits(1) }}</i>{{ __('store.flow.contact') }}</h3>
+                    <div>
+                        <div class="g2">
+                            <div class="fld"><label class="l" for="name">{{ __('checkout.name') }} <i>*</i></label><input class="f" type="text" id="name" name="name" value="{{ old('name', $user?->name) }}" required maxlength="120" autocomplete="name"></div>
+                            <div class="fld"><label class="l" for="email">{{ __('checkout.email') }} <i>*</i></label><input class="f" type="email" id="email" name="email" value="{{ old('email', $user?->email) }}" required maxlength="191" autocomplete="email" @if ($user) readonly @endif></div>
+                        </div>
+                        @php($phoneRequired = setting('checkout.require_phone', true))
+                        <div class="fld"><label class="l" for="phone">{{ $phoneRequired ? __('checkout.phone') : __('store.product.phone_optional') }} @if ($phoneRequired)<i>*</i>@endif</label><input class="f" type="tel" id="phone" name="phone" value="{{ old('phone', $user?->phone) }}" @if ($phoneRequired) required @endif maxlength="20" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX"></div>
+                        <label class="ck sm"><input type="checkbox" name="marketing_consent" value="1" @checked(old('marketing_consent'))>{{ __('checkout.marketing_consent') }}</label>
+                        <p class="muted small mt-s">{{ __('checkout.email_hint') }}
+                            @guest('web') {{ __('store.flow.account_note') }} {{ __('checkout.have_account') }} <a class="lk" href="{{ route('login') }}">{{ __('store.login') }}</a>@endguest
+                        </p>
+                    </div>
+                </div>
 
-        @if ($bumps->isNotEmpty())
-            <h2>{{ __('checkout.bump_title') }}</h2>
-            @foreach ($bumps as $bump)
-                <label class="check"><input type="checkbox" name="bumps[]" value="{{ $bump->product->id }}" @checked(in_array($bump->product->id, old('bumps', [])))>
-                    {{ t($bump->product->name) }}: <strong>{{ money($bump->unitPrice) }}</strong>
-                    @if ($bump->unitPrice < $bump->product->price())<s class="muted">{{ money($bump->product->price()) }}</s>@endif
-                </label>
-            @endforeach
-        @endif
+                <div class="pnl">
+                    <h3><i>{{ bn_digits(2) }}</i>{{ __('store.flow.payment') }}</h3>
+                    <div>
+                        @if ($total <= 0)
+                            <p class="muted">{{ __('checkout.free') }}</p>
+                        @elseif ($gateway)
+                            <label class="epsopt"><input type="radio" checked readonly><img src="/store/img/pay/checkout-pay-with.webp" alt="{{ $gateway->title() }}: bKash, Nagad, Rocket, Visa, Mastercard" width="1600" height="276"></label>
+                            <p class="muted small mt-s">{{ __('store.flow.payment_note') }}</p>
+                        @else
+                            <div class="alert">{{ __('checkout.no_gateway') }}</div>
+                        @endif
+                    </div>
+                </div>
 
-        <h2>{{ __('checkout.total') }}</h2>
-        @foreach ($lines as $line)
-            <div>{{ t($line->product->name) }}: {{ money($line->total()) }}</div>
-        @endforeach
-        @if ($discount > 0)<div>{{ __('checkout.discount') }} ({{ strtoupper($coupon->code) }}): − {{ money($discount) }}</div>@endif
-        <p><strong>{{ __('checkout.total') }}: {{ money($total) }}</strong></p>
+                @foreach ($bumps as $bump)
+                    <div class="bump">
+                        <label class="ck"><input type="checkbox" name="bumps[]" value="{{ $bump->product->id }}" data-bump-price="{{ $bump->unitPrice }}" @checked(in_array($bump->product->id, old('bumps', [])))>{{ __('store.product.bump_title', ['price' => money($bump->unitPrice)]) }}: {{ t($bump->product->name) }}</label>
+                        @if ($bump->unitPrice < $bump->product->price())<p>{{ __('store.product.bump_note', ['price' => money($bump->product->price())]) }}</p>@endif
+                    </div>
+                @endforeach
 
-        <label class="check"><input type="checkbox" name="marketing_consent" value="1" @checked(old('marketing_consent'))> {{ __('checkout.marketing_consent') }}</label>
-        @if (setting('checkout.terms_page_url'))
-            <label class="check"><input type="checkbox" name="terms" value="1" required>
-                <a href="{{ setting('checkout.terms_page_url') }}" target="_blank" rel="noopener">{{ __('checkout.terms') }}</a></label>
-        @endif
+                @if ($terms = setting('checkout.terms_page_url'))
+                    <label class="ck" style="margin-bottom:16px"><input type="checkbox" name="terms" value="1" required><a class="lk" href="{{ $terms }}" target="_blank" rel="noopener">{{ __('checkout.terms') }}</a></label>
+                @endif
 
-        @if ($total <= 0)
-            <button class="btn" type="submit">{{ __('checkout.place_free') }}</button>
-        @elseif ($gateway)
-            <button class="btn" type="submit">{{ __('checkout.pay', ['amount' => money($total)]) }}</button>
-            <p class="muted">{{ $gateway->title() }}. {{ __('checkout.secure') }}</p>
-        @else
-            <div class="alert">{{ __('checkout.no_gateway') }}</div>
-        @endif
-    </form>
-</div>
-<script>
-    // One submit only: the server also ignores repeats of the same checkout token.
-    const checkoutForm = document.getElementById('checkout-form');
-    checkoutForm.addEventListener('submit', e => {
-        e.target.querySelectorAll('button[type=submit]').forEach(b => b.disabled = true);
-    });
-    // Save the contact details as they are typed, so a reminder can be sent if the order is not finished.
-    let captured = '';
-    const capture = () => {
-        const f = new FormData(checkoutForm), body = new FormData();
-        ['name', 'email', 'phone', '_token'].forEach(k => body.append(k, f.get(k) || ''));
-        body.append('marketing_consent', f.get('marketing_consent') ? 1 : 0);
-        const key = [...body.values()].join('|');
-        if (key === captured || !(checkoutForm.email.checkValidity() && f.get('email')) && (f.get('phone') || '').length < 10) return;
-        captured = key;
-        fetch(@json(route('checkout.capture')), {method: 'POST', body, headers: {'Accept': 'application/json'}, keepalive: true}).catch(() => {});
-    };
-    ['email', 'phone', 'marketing_consent'].forEach(n => checkoutForm[n]?.addEventListener('change', capture));
-    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && capture());
-</script>
+                @if ($total <= 0 && $bumps->isEmpty())
+                    <button class="btn wide xl" type="submit"><x-ico n="check"/>{{ __('checkout.place_free') }}</button>
+                @elseif ($gateway || $total <= 0)
+                    <button class="btn wide xl" type="submit"><x-ico n="lock"/><span>{{ __('store.product.pay', ['amount' => '']) }}</span><span data-total-text>{{ money($total) }}</span></button>
+                @endif
+                <div class="secure"><x-ico n="shield"/>{{ __('store.flow.secure') }}</div>
+
+                {{-- Totals live inside the form so the bump script can update them --}}
+                <span hidden data-total="{{ $total }}" data-format='@json(Storefront::moneyFormat())'></span>
+            </form>
+
+            <aside class="sum">
+                <h3>{{ __('store.flow.summary') }}</h3>
+                <div>
+                    @foreach ($lines as $line)
+                        <div class="li">
+                            @include('partials.store.thumb', ['src' => Storefront::image($line->product, 96), 'type' => $line->product->type, 'w' => 56])
+                            <span><b>{{ t($line->product->name) }}</b><small>{{ Storefront::typeLabel($line->product) }}@if ($line->quantity > 1) · × {{ bn_digits($line->quantity) }}@endif</small></span>
+                            <b class="num">{{ $line->total() > 0 ? money($line->total()) : __('store.free') }}</b>
+                        </div>
+                    @endforeach
+                    <div class="tot">
+                        <div><span>{{ __('checkout.subtotal') }}</span><span class="num">{{ money($subtotal) }}</span></div>
+                        @if ($discount > 0)<div class="dc"><span>{{ __('checkout.discount') }} ({{ strtoupper($coupon->code) }})</span><span class="num">− {{ money($discount) }}</span></div>@endif
+                        <div class="gt"><span>{{ __('checkout.total') }}</span><span class="num" data-sum-total>{{ $total > 0 ? money($total) : __('store.free') }}</span></div>
+                    </div>
+                    <a class="lk small mt-s" style="display:inline-block" href="{{ route('cart') }}">{{ __('store.flow.edit_cart') }}</a>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
 @endsection

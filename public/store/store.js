@@ -253,12 +253,92 @@
     const update = () => {
       let sum = base;
       $$('input[data-bump-price]', form).forEach(c => { if (c.checked) sum += +c.dataset.bumpPrice; });
-      const text = fmt ? fmt.pattern.replace('{n}', Number(sum * fmt.rate).toLocaleString(fmt.locale, {minimumFractionDigits: fmt.decimals, maximumFractionDigits: fmt.decimals})) : sum;
+      const text = fmt ? fmt.pattern.replace('{n}', Number(sum * fmt.rate).toLocaleString(fmt.locale, {minimumFractionDigits: 0, maximumFractionDigits: fmt.decimals})) : sum;
       $$('[data-total-text]', form).forEach(t => t.textContent = text);
+      $$('[data-sum-total]').forEach(t => t.textContent = text);
     };
     $$('input[data-bump-price]', form).forEach(c => c.addEventListener('change', update));
   });
 
   /* ── Submit buttons: one click only ─────────────────────────────────── */
   $$('form[data-once]').forEach(f => f.addEventListener('submit', () => setTimeout(() => $$('button[type=submit]', f).forEach(b => b.disabled = true), 0)));
+
+  /* ── Filter forms: a changed select applies at once ─────────────────── */
+  $$('form[data-autosubmit]').forEach(f => f.addEventListener('change', e => { if (e.target.matches('select')) f.requestSubmit ? f.requestSubmit() : f.submit(); }));
+
+  /* ── Checkout forms: save contact details as they are typed, so an abandoned-cart reminder can be sent ── */
+  $$('form[data-capture]').forEach(form => {
+    let sent = '';
+    const capture = () => {
+      const f = new FormData(form), body = new FormData();
+      ['name', 'email', 'phone', '_token'].forEach(k => body.append(k, f.get(k) || ''));
+      body.append('marketing_consent', f.get('marketing_consent') ? 1 : 0);
+      const key = [...body.values()].join('|');
+      if (key === sent || (!(form.email?.checkValidity() && f.get('email')) && (f.get('phone') || '').length < 10)) return;
+      sent = key;
+      fetch(form.dataset.capture, {method: 'POST', body, headers: {Accept: 'application/json'}, keepalive: true}).catch(() => {});
+    };
+    ['email', 'phone', 'marketing_consent'].forEach(n => form.elements[n]?.addEventListener('change', capture));
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && capture());
+  });
+
+  /* ── Click-to-load video (no third-party requests until the visitor asks) ── */
+  $$('[data-embed]').forEach(b => b.addEventListener('click', () => {
+    const f = document.createElement('iframe');
+    Object.assign(f, {src: b.dataset.embed, title: b.getAttribute('aria-label') || '', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', loading: 'lazy'});
+    f.setAttribute('allowfullscreen', '');
+    b.replaceWith(f);
+  }));
+
+  /* ── Product reviews: star filter, sort and "load more" from the JSON endpoint ── */
+  const reviewBox = $('[data-reviews]');
+  if (reviewBox) {
+    const list = $('[data-list]', reviewBox), more = $('[data-more]', reviewBox), all = $('.rtools [data-stars=""]', reviewBox);
+    // The page shows the first 5 reviews; the endpoint pages by 10, so the first "more" reloads page 1.
+    const state = {sort: 'newest', stars: '', page: 1, fresh: true};
+    const star = '<svg class="ic" aria-hidden="true"><use href="' + ($('use', reviewBox)?.getAttribute('href') || '').split('#')[0] + '#i-starf"/></svg>';
+    const stars = n => '<span class="stars">' + [1, 2, 3, 4, 5].map(i => star.replace('class="ic"', i > n ? 'class="ic dim"' : 'class="ic"')).join('') + '</span>';
+    const date = d => new Date(d).toLocaleDateString(list.dataset.locale, {day: 'numeric', month: 'long', year: 'numeric'});
+    const card = r => `<article class="rv"><header>${stars(r.rating)}<b>${esc(r.name)}</b>${r.verified ? `<span class="vb">${esc(list.dataset.verified)}</span>` : ''}<time datetime="${esc(r.date)}">${esc(date(r.date))}</time></header>`
+      + (r.title ? `<h3>${esc(r.title)}</h3>` : '') + (r.body ? `<p>${esc(r.body)}</p>` : '')
+      + (r.reply ? `<div class="reply"><b>${esc(list.dataset.reply)}</b><p>${esc(r.reply)}</p></div>` : '') + '</article>';
+    const load = async (reset) => {
+      if (reset || state.fresh) { state.page = 1; reset = true; state.fresh = false; }
+      const url = new URL(reviewBox.dataset.reviews, location.href);
+      url.search = new URLSearchParams({sort: state.sort, page: state.page, ...(state.stars ? {stars: state.stars} : {})});
+      reviewBox.setAttribute('aria-busy', 'true');
+      try {
+        const d = await (await fetch(url, {headers: {Accept: 'application/json'}})).json();
+        list.innerHTML = (reset ? '' : list.innerHTML) + d.data.map(card).join('');
+        state.page = d.next_page || state.page;
+        if (!d.data.length && reset) list.innerHTML = '<p class="muted">—</p>';
+        if (more) more.hidden = !d.next_page;
+      } catch (_) {}
+      reviewBox.removeAttribute('aria-busy');
+    };
+    more?.addEventListener('click', () => load(false));
+    $$('[data-rsort]', reviewBox).forEach(b => b.addEventListener('click', () => {
+      $$('[data-rsort]', reviewBox).forEach(x => x.classList.toggle('on', x === b));
+      state.sort = b.dataset.rsort; load(true);
+    }));
+    $$('[data-stars]', reviewBox).forEach(b => b.addEventListener('click', () => {
+      state.stars = b.dataset.stars;
+      $$('.rbar', reviewBox).forEach(x => x.classList.toggle('on', x.dataset.stars === state.stars));
+      if (all) all.hidden = !state.stars;
+      load(true);
+    }));
+  }
+
+  /* ── Product questions: "load more" ── */
+  const qBox = $('[data-questions]');
+  $('[data-more]', qBox || document.createElement('i'))?.addEventListener('click', async e => {
+    const btn = e.currentTarget, list = $('[data-list]', qBox), url = new URL(qBox.dataset.questions, location.href);
+    url.searchParams.set('page', btn.dataset.more);
+    try {
+      const d = await (await fetch(url, {headers: {Accept: 'application/json'}})).json();
+      const shown = new Set($$('[data-id]', list).map(x => x.dataset.id));
+      list.insertAdjacentHTML('beforeend', d.data.filter(q => !shown.has(String(q.id))).map(q => `<details class="q" data-id="${q.id}"><summary>${esc(q.question)}</summary><p>${esc(q.answer)}</p></details>`).join(''));
+      d.next_page ? (btn.dataset.more = d.next_page) : btn.remove();
+    } catch (_) {}
+  });
 })();

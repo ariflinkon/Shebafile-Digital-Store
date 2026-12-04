@@ -1,45 +1,71 @@
-{{-- Functional placeholder; the storefront design replaces the markup. --}}
+{{-- Cart (CartController::show): $lines, $coupon, $subtotal, $discount, $total. --}}
 @extends('layouts.app')
+@use('App\Support\Storefront')
 @section('title', __('checkout.cart'))
+@section('noindex', '1')
+
 @section('content')
-<div class="card wide">
-    <h1>{{ __('checkout.cart') }}</h1>
-    @include('partials.errors')
-    @if ($lines->isEmpty())
-        <p>{{ __('checkout.cart_empty') }}</p>
-        <a class="btn outline" href="{{ route('home') }}">{{ __('checkout.continue_shopping') }}</a>
-    @else
-        <table style="width:100%;border-collapse:collapse">
-            @foreach ($lines as $line)
-                <tr style="border-bottom:1px solid #eee">
-                    <td style="padding:8px 0">{{ t($line->product->name) }}@if ($line->quantity > 1) × {{ bn_digits($line->quantity) }}@endif</td>
-                    <td style="text-align:end">
-                        @if ($line->product->isOnSale())<s class="muted">{{ money($line->product->regular_price) }}</s>@endif
-                        {{ money($line->total()) }}
-                    </td>
-                    <td style="text-align:end">
-                        <form method="post" action="{{ route('cart.remove', $line->product->id) }}">@csrf @method('delete')
-                            <button class="btn link" type="submit">{{ __('checkout.remove') }}</button></form>
-                    </td>
-                </tr>
-            @endforeach
-        </table>
-
-        @if ($coupon)
-            <form method="post" action="{{ route('cart.coupon.remove') }}" class="muted">@csrf @method('delete')
-                {{ __('checkout.coupon.label') }}: <strong>{{ strtoupper($coupon->code) }}</strong>
-                <button class="btn link" type="submit">{{ __('checkout.coupon.remove') }}</button></form>
+<section class="band coband">
+    <div class="wrap">
+        @include('partials.store.steps', ['step' => 1])
+        @if ($lines->isEmpty())
+            <div class="cempty">
+                <x-ico n="cart" class="two"/>
+                <h1>{{ __('checkout.cart_empty') }}</h1>
+                <p>{{ __('store.flow.empty_text') }}</p>
+                <a class="btn" href="{{ route('shop') }}">{{ __('checkout.continue_shopping') }}<x-ico n="arrow"/></a>
+            </div>
         @else
-            <form method="post" action="{{ route('cart.coupon') }}" style="display:flex;gap:8px;margin-top:12px">@csrf
-                <input type="text" name="coupon" value="{{ old('coupon') }}" placeholder="{{ __('checkout.coupon.label') }}" aria-label="{{ __('checkout.coupon.label') }}">
-                <button class="btn" style="width:auto;margin:0" type="submit">{{ __('checkout.coupon.apply') }}</button>
-            </form>
+            <div class="co">
+                <div>
+                    <h1>{{ __('checkout.cart') }}</h1>
+                    @include('partials.errors')
+                    <div class="pnl"><div class="cart-l">
+                        @foreach ($lines as $line)
+                            @php($p = $line->product)
+                            <div class="li">
+                                <a href="{{ $p->url() }}" tabindex="-1" aria-hidden="true">@include('partials.store.thumb', ['src' => Storefront::image($p, 96), 'type' => $p->type, 'w' => 64])</a>
+                                <span>
+                                    <a href="{{ $p->url() }}"><b>{{ t($p->name) }}</b></a>
+                                    <small>{{ Storefront::typeLabel($p) }}@if ($line->quantity > 1) · × {{ bn_digits($line->quantity) }}@endif</small>
+                                </span>
+                                <span class="pr">
+                                    <b>{{ $line->total() > 0 ? money($line->total()) : __('store.free') }}</b>
+                                    @if ($p->isOnSale())<s>{{ money($p->regular_price * $line->quantity) }}</s>@endif
+                                </span>
+                                <form method="post" action="{{ route('cart.remove', $p->id) }}">@csrf @method('delete')
+                                    <button class="x" type="submit" aria-label="{{ __('checkout.remove') }}: {{ t($p->name) }}"><x-ico n="x"/>{{ __('checkout.remove') }}</button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div></div>
+                    <a class="lk" href="{{ route('shop') }}"><x-ico n="left"/> {{ __('checkout.continue_shopping') }}</a>
+                </div>
+                <aside class="sum">
+                    <h3>{{ __('store.flow.summary') }}</h3>
+                    <div>
+                        @if ($coupon)
+                            <form method="post" action="{{ route('cart.coupon.remove') }}" class="cpn-on">@csrf @method('delete')
+                                <span><x-ico n="tag"/> {{ __('checkout.coupon.label') }}: <b>{{ strtoupper($coupon->code) }}</b></span>
+                                <button type="submit">{{ __('checkout.coupon.remove') }}</button>
+                            </form>
+                        @else
+                            <form method="post" action="{{ route('cart.coupon') }}" class="cpn">@csrf
+                                <input class="f" type="text" name="coupon" value="{{ old('coupon') }}" placeholder="{{ __('checkout.coupon.label') }}" aria-label="{{ __('checkout.coupon.label') }}" autocomplete="off">
+                                <button class="btn sm" type="submit">{{ __('checkout.coupon.apply') }}</button>
+                            </form>
+                        @endif
+                        <div class="tot">
+                            <div><span>{{ __('checkout.subtotal') }}</span><span class="num">{{ money($subtotal) }}</span></div>
+                            @if ($discount > 0)<div class="dc"><span>{{ __('checkout.discount') }}</span><span class="num">− {{ money($discount) }}</span></div>@endif
+                            <div class="gt"><span>{{ __('checkout.total') }}</span><span class="num">{{ $total > 0 ? money($total) : __('store.free') }}</span></div>
+                        </div>
+                        <a class="btn wide xl mt-s" href="{{ route('checkout') }}"><x-ico n="lock"/>{{ __('checkout.to_checkout') }}</a>
+                        <div class="trust3">@foreach (__('store.flow.trust') as $point)<div><x-ico n="check"/>{{ $point }}</div>@endforeach</div>
+                    </div>
+                </aside>
+            </div>
         @endif
-
-        <p>{{ __('checkout.subtotal') }}: {{ money($subtotal) }}<br>
-            @if ($discount > 0){{ __('checkout.discount') }}: − {{ money($discount) }}<br>@endif
-            <strong>{{ __('checkout.total') }}: {{ money($total) }}</strong></p>
-        <a class="btn" href="{{ route('checkout') }}">{{ __('checkout.to_checkout') }}</a>
-    @endif
-</div>
+    </div>
+</section>
 @endsection

@@ -36,6 +36,27 @@ class Cart
         $this->put($state);
     }
 
+    /**
+     * Inline checkout on a product page buys that product alone: the cart temporarily holds only it.
+     * Returns the previous cart so restore() can put the rest back afterwards.
+     */
+    public function only(Product $product): array
+    {
+        $before = $this->state();
+        $this->put(['items' => [$product->id => 1], 'coupon' => null]);
+
+        return $before;
+    }
+
+    /** Puts a cart saved by only() back, minus a product that has just been ordered. */
+    public function restore(array $state, ?int $ordered = null): void
+    {
+        if ($ordered !== null) {
+            unset($state['items'][$ordered]);
+        }
+        $state['items'] ? $this->put($state) : $this->clear();
+    }
+
     public function remove(int $productId): void
     {
         $state = $this->state();

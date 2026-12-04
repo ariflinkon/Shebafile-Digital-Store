@@ -34,7 +34,7 @@ class CatalogController extends Controller
         $ids = Storefront::subtreeIds($category);
         $query = Storefront::catalog()->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $ids));
 
-        if (! $request->hasAny(['page', 'type', 'sort', 'max'])) {
+        if (! $request->hasAny(['page', 'type', 'sort', 'max', 'deal'])) {
             app(Tracker::class)->track('ViewCategory', ['content_name' => t($category->name, 'en') ?: t($category->name)],
                 identity: Identity::fromRequest($request));
         }
@@ -90,7 +90,11 @@ class CatalogController extends Controller
         $type = in_array($request->query('type'), self::TYPE_FILTERS, true) ? $request->query('type') : null;
         $sort = in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'popular';
         $max = (int) $request->query('max') ?: null;
+        $deal = $request->boolean('deal');
 
+        if ($deal) {
+            Storefront::onSale($query);
+        }
         if ($type) {
             $query->where('type', $type);
         }
@@ -99,7 +103,7 @@ class CatalogController extends Controller
         }
 
         // Editor's pick: the three best sellers of this listing, shown as a ranked list on the first page.
-        $picks = ! $request->has('page') && ! $type && ! $max
+        $picks = ! $request->has('page') && ! $type && ! $max && ! $deal
             ? (clone $query)->orderByDesc('is_featured')->orderByDesc('sales_count')->limit(3)->get()
             : collect();
 
@@ -117,6 +121,7 @@ class CatalogController extends Controller
             'type' => $type,
             'sort' => $sort,
             'max' => $max,
+            'deal' => $deal,
             'searchable' => $searchable,
             'nav' => Storefront::nav(),
         ]);

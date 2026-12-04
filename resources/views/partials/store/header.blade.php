@@ -39,7 +39,7 @@
             <x-ico n="search"/>
             <input type="search" name="q" value="{{ request()->routeIs('search') ? request('q') : '' }}" placeholder="{{ __('store.search_placeholder') }}"
                    aria-label="{{ __('store.search') }}" autocomplete="off" data-suggest="{{ route('search.suggest') }}">
-            <div class="sug" hidden></div>
+            <div class="sug" hidden data-none="{{ __('store.search_none') }}" data-all="{{ __('store.search_all_short') }}"></div>
         </form>
 
         @if (count($codes) > 1)
