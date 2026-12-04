@@ -14,11 +14,11 @@ if (typeof gtag === 'function') { gtag('set', 'user_data', {!! json_encode((obje
 </script>
 @endif
 @if (setting('tracking.consent_required') && ! request()->cookies->has(\App\Services\Tracking\Identity::CONSENT_COOKIE))
-<div id="sf-consent" role="dialog" aria-live="polite" style="position:fixed;inset:auto 16px 16px 16px;max-width:560px;margin:0 auto;background:#fff;color:#1B1356;border-radius:8px;box-shadow:0 8px 30px rgb(27 19 86 / .2);padding:16px;z-index:9999;font-size:14px">
-    <p style="margin:0 0 12px">{{ __('tracking.consent_text') }}</p>
-    <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button type="button" data-consent="denied" style="padding:8px 14px;border:1px solid #d8cde6;border-radius:6px;background:#fff;cursor:pointer">{{ __('tracking.consent_reject') }}</button>
-        <button type="button" data-consent="granted" style="padding:8px 14px;border:0;border-radius:6px;background:#771095;color:#fff;cursor:pointer">{{ __('tracking.consent_accept') }}</button>
+<div id="sf-consent" class="consent" role="dialog" aria-live="polite" aria-label="Cookies">
+    <p>{{ __('tracking.consent_text') }}</p>
+    <div>
+        <button type="button" class="btn out sm" data-consent="denied">{{ __('tracking.consent_reject') }}</button>
+        <button type="button" class="btn sm" data-consent="granted">{{ __('tracking.consent_accept') }}</button>
     </div>
 </div>
 <script>

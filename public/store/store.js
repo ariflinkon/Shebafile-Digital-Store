@@ -347,4 +347,6 @@
     try { await navigator.clipboard.writeText(b.dataset.copy); } catch (_) { return; }
     const was = b.textContent; b.textContent = b.dataset.done || '✓'; setTimeout(() => b.textContent = was, 1600);
   }));
+
+  $$('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
 })();

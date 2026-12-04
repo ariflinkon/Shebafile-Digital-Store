@@ -76,6 +76,20 @@ class Storefront
         return 'grid';
     }
 
+    /** Admin icon pickers store heroicon names; this maps them onto the storefront sprite. */
+    public static function heroIcon(?string $name): string
+    {
+        $key = preg_replace('/^heroicon-[os]-/', '', (string) $name);
+
+        return [
+            'bolt' => 'bolt', 'shield-check' => 'shield', 'arrow-down-tray' => 'dl', 'clock' => 'clock', 'star' => 'starf',
+            'heart' => 'heart', 'sparkles' => 'sparkle', 'check-badge' => 'seal', 'globe-alt' => 'globe', 'device-phone-mobile' => 'soft',
+            'computer-desktop' => 'soft', 'document-text' => 'pdf', 'academic-cap' => 'cap', 'chat-bubble-left-right' => 'chat',
+            'lifebuoy' => 'head', 'credit-card' => 'card', 'gift' => 'gift', 'rocket-launch' => 'rocket', 'light-bulb' => 'sparkle',
+            'cog-6-tooth' => 'gear', 'lock-closed' => 'lock', 'currency-bangladeshi' => 'coins', 'users' => 'users', 'play-circle' => 'play',
+        ][$key] ?? (in_array($key, self::ICONS, true) ? $key : 'check');
+    }
+
     public static function typeIcon(Product $product): string
     {
         return match ($product->type) {

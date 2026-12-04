@@ -363,4 +363,16 @@ return [
         'message' => 'Your message (optional)',
         'empty' => 'You have no gift cards.',
     ],
+
+    'auth' => [
+        'new_account' => 'New account',
+        'welcome_back' => 'Welcome back',
+        'or_email' => 'or with e-mail',
+        'guest_note' => 'Bought as a guest before? Register with the same e-mail and your earlier orders are added automatically.',
+        'aside_title' => 'All your files in one account',
+        'aside_1' => 'Download again any time',
+        'aside_2' => 'Course progress and certificates',
+        'aside_3' => 'Licence keys and invoices in one place',
+        'verify_title' => 'Verify your e-mail',
+    ],
 ];
