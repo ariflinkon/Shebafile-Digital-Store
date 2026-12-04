@@ -26,6 +26,11 @@ class GiftCard extends Model
             $card->balance ??= $card->initial_value;
             $card->recipient_email = $card->recipient_email ? mb_strtolower(trim($card->recipient_email)) : null;
         });
+        static::created(fn (GiftCard $card) => webhook('gift_card.issued', fn () => [
+            'id' => $card->id, 'code' => $card->code, 'value' => (float) $card->initial_value, 'balance' => (float) $card->balance,
+            'expires_at' => $card->expires_at?->toIso8601String(), 'order_id' => $card->order_id, 'purchaser_id' => $card->purchaser_id,
+            'recipient_email' => $card->recipient_email,
+        ]));
     }
 
     /** "ABCD-EFGH-JKLM-NPQR": no 0/O/1/I, easy to read out on the phone. */

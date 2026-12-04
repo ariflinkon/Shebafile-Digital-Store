@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use App\Http\Middleware\MaintenanceMode;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'verified.when_required' => EnsureEmailIsVerifiedWhenRequired::class,
+            'api.token' => AuthenticateApiToken::class,
         ]);
 
         // Storefront guests are sent to the storefront login.

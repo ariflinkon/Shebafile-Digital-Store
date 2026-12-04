@@ -124,6 +124,25 @@ The storefront views are placeholders until the design references arrive.
 | Affiliates | Customers apply at `/affiliate` (staff approve, or auto-approve). Links `?ref=CODE` on any page (cookie 30 days, last click wins, clicks counted) and affiliate coupons (a coupon beats a link; set "Affiliate" on the coupon). Commission = rate % of what the customer paid (gift-card purchases excluded, no self-referrals), held for the refund window (14 days, `affiliates:approve-due` daily), then payable. Affiliates add bKash / Nagad / Rocket / bank details and request a payout from the minimum; staff send the money and enter the transaction ID. Refunds cancel unpaid commissions or take paid ones back from the next payout. Admin → Marketing → Affiliates / Commissions / Affiliate payouts; Settings → Affiliate program. |
 | Gift cards | Sell them as products with type "Gift card" (price = value); the buyer gets the code by e-mail and can send it to someone from Account → Gift cards. Staff can create and send cards (prizes, apologies), adjust balances (logged) and disable cards. At checkout a card pays all or part of the order (`POST /cart/gift-card`); fully covered orders complete at once, the rest goes to EPS. Cancelled / refunded orders give the balance back. Balance check: `GET /gift-card/balance?code=`. |
 
+## Phase 11: invoices, staff alerts, REST API, webhooks
+
+- **Invoice / receipt PDF** (mPDF, Bangla shaping with the bundled FreeSerif): admin order page → *Invoice*, customer account and order page (`route('order.invoice', [$order, 'key' => $order->order_key])`), and attached to the order e-mail. Seller details, BIN, VAT % (included in prices) and footer in *Settings → Invoices & VAT*.
+- **New-order alerts**: the admin bell (database notifications, polled every 60 s) for admins and staff with `orders.view`, plus e-mails to *Settings → General → New-order alert e-mails*. New tickets ring the bell for support staff.
+- **REST API v1** (`/api/v1`, Bearer key from *System → API keys*, 120 calls/min per key). Keys are stored as SHA-256 hashes and shown once.
+
+  | Method | Path | Permission |
+  |---|---|---|
+  | GET | `/me` | any key |
+  | GET | `/orders?status=&email=&paid=1&updated_since=&page=&per_page=` · `/orders/{number}` | `orders:read` |
+  | PATCH | `/orders/{number}` `{status, note, note_to_customer}` | `orders:write` |
+  | GET | `/products` · `/products/{id or slug}` | `products:read` |
+  | GET | `/customers?email=` · `/customers/{id}` (with order count and total spent) | `customers:read` |
+  | GET / POST | `/coupons` | `coupons:read` / `coupons:write` |
+  | GET | `/tickets?status=` | `tickets:read` |
+  | GET | `/reports/sales?from=&to=` | `reports:read` |
+
+- **Webhooks** (*System → Webhooks*): signed JSON POSTs for `order.created`, `order.paid`, `order.refunded`, `order.cancelled`, `customer.created`, `subscriber.confirmed`, `ticket.created`, `ticket.replied`, `review.submitted`, `affiliate.applied`, `gift_card.issued` (or `*`). Header `X-ShebaFile-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">`; also `X-ShebaFile-Event` and `X-ShebaFile-Delivery` (same id on a resend, to de-duplicate). Queued, retried 6 times over ~8 hours, switched off after 20 failures in a row; deliveries kept 30 days with *Send test* and *Send again*. In n8n use a *Webhook* trigger node; in Zapier *Webhooks by Zapier → Catch Hook*.
+
 ## Local development
 
 ```bash

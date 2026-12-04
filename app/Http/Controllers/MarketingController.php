@@ -7,6 +7,7 @@ use App\Models\MarketingMessage;
 use App\Models\User;
 use App\Notifications\ConfirmSubscription;
 use App\Services\Auth\AccountProvisioner;
+use App\Services\Integrations\Payloads;
 use App\Services\Tracking\Identity;
 use App\Services\Tracking\Tracker;
 use Illuminate\Http\JsonResponse;
@@ -118,6 +119,7 @@ class MarketingController extends Controller
             return;
         }
         $user->forceFill(['email_marketing_consent' => true, 'email_marketing_consent_at' => now()])->saveQuietly();
+        webhook('subscriber.confirmed', fn () => ['customer' => Payloads::customer($user), 'source' => 'newsletter']);
 
         app(Tracker::class)->track('Lead', ['content_name' => 'newsletter', 'currency' => 'BDT', 'value' => 0],
             'lead-newsletter-'.$user->id, Identity::fromRequest($request, $user));

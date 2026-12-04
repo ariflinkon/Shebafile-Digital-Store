@@ -82,7 +82,8 @@ return [
                 'bn' => 'সাইটে কিছু কাজ চলছে। একটু পরে আবার আসুন।',
                 'en' => 'We are doing some maintenance. Please check back shortly.',
             ],
-            'admin_order_alert_emails' => [],
+            'admin_order_alert_emails' => [],   // every paid order is e-mailed here (empty = bell only)
+            'new_order_bell' => true,           // "New order" in the admin bell for staff who see orders
         ],
 
         'locale' => [
@@ -234,6 +235,18 @@ return [
             'questions_auto_publish' => false,
         ],
 
+        // Invoices (PDF from the order page, the account and the admin; attached to the delivery e-mail).
+        'invoice' => [
+            'prefix' => 'INV-',
+            'company_name' => null,   // empty = site name
+            'address' => null,        // empty = general address
+            'bin' => null,            // VAT registration (BIN), printed when set
+            'vat_rate' => 0,          // % already included in prices; 0 = no VAT line
+            'footer' => ['bn' => null, 'en' => null],
+            'logo' => null,           // empty = site logo
+            'attach_to_email' => true,
+        ],
+
         // Affiliate program (switch it off in Features).
         'affiliates' => [
             'auto_approve' => false,   // false = staff approve each application
@@ -308,6 +321,7 @@ return [
         'roles' => ['manage'],
         'activity' => ['view'],
         'system' => ['manage'],                   // backups, cache, queue, logs
+        'integrations' => ['manage'],             // REST API keys, webhooks (n8n, Zapier)
     ],
 
     'roles' => [

@@ -2,6 +2,7 @@
 
 namespace App\Services\Support;
 
+use App\Filament\Resources\Tickets\TicketResource;
 use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
@@ -9,6 +10,9 @@ use App\Models\User;
 use App\Notifications\TicketReceived;
 use App\Notifications\TicketReplied;
 use App\Notifications\TicketWaiting;
+use App\Services\Integrations\Payloads;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -56,6 +60,7 @@ class TicketService
 
         Notification::route('mail', $ticket->email)->notify(new TicketReceived($ticket));
         $this->notifyStaff($ticket);
+        webhook('ticket.created', fn () => Payloads::ticket($ticket));
 
         return $ticket;
     }
@@ -66,6 +71,7 @@ class TicketService
         $message = $this->addMessage($ticket, 'customer', $body, $user, $files);
         $ticket->update(['status' => 'open', 'last_reply_at' => now(), 'last_reply_by' => 'customer', 'closed_at' => null]);
         $this->notifyStaff($ticket);
+        webhook('ticket.replied', fn () => Payloads::ticket($ticket));
 
         return $message;
     }
@@ -125,6 +131,16 @@ class TicketService
 
     protected function notifyStaff(Ticket $ticket): void
     {
+        // Admin bell for everyone who answers tickets.
+        $staff = User::query()->whereHas('roles', fn ($q) => $q->where('name', 'admin'))
+            ->orWhereHas('roles.permissions', fn ($q) => $q->where('name', 'support.reply'))->get();
+        if ($staff->isNotEmpty()) {
+            FilamentNotification::make()->title('['.$ticket->number.'] '.$ticket->subject)->body($ticket->name.' · '.$ticket->email)
+                ->icon('heroicon-o-lifebuoy')->iconColor('warning')
+                ->actions([Action::make('open')->label('Open')->url(TicketResource::getUrl('view', ['record' => $ticket->id], panel: 'admin'))->markAsRead()])
+                ->sendToDatabase($staff);
+        }
+
         $inbox = setting('support.notify_email') ?: setting('general.support_email');
         if (filled($inbox)) {
             Notification::route('mail', $inbox)->notify(new TicketWaiting($ticket));

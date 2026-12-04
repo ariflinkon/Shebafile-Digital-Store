@@ -10,9 +10,12 @@ use App\Support\VisitorContext;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
@@ -39,6 +42,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Admins pass every permission check.
         Gate::before(fn ($user, string $ability) => $user instanceof User && $user->isAdmin() ? true : null);
+
+        // REST API: 120 calls a minute per key (or per IP without one).
+        RateLimiter::for('api-key', fn (Request $request) => Limit::perMinute(120)
+            ->by('api:'.(($request->bearerToken() ?? $request->header('X-Api-Key')) ? hash('sha256', (string) ($request->bearerToken() ?? $request->header('X-Api-Key'))) : $request->ip())));
 
         $this->applyRuntimeSettings();
         $this->registerAuthLogging();
