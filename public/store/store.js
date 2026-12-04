@@ -341,4 +341,10 @@
       d.next_page ? (btn.dataset.more = d.next_page) : btn.remove();
     } catch (_) {}
   });
+
+  /* ── Copy buttons (licence keys, referral links, gift card codes) ── */
+  $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); } catch (_) { return; }
+    const was = b.textContent; b.textContent = b.dataset.done || '✓'; setTimeout(() => b.textContent = was, 1600);
+  }));
 })();
