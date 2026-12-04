@@ -1,0 +1,41 @@
+<?php
+
+return [
+    'page_title' => 'Downloads for order :number',
+    'page_intro' => 'Your files are below. Each link works for a short time; come back to this page or your account for a fresh one.',
+    'downloads_left' => ':count downloads left',
+    'available_until' => 'available until :date',
+    'lifetime' => 'lifetime access',
+    'no_files' => 'Files will appear here soon.',
+    'nothing_yet' => 'Nothing to download yet.',
+    'license_key' => 'License key',
+    'license_state' => ['active' => 'active', 'revoked' => 'revoked', 'expired' => 'expired'],
+    'blocked_title' => 'Download not available',
+    'blocked' => [
+        'revoked' => 'Access to this product was removed (the order was refunded or cancelled). Please contact support if this is a mistake.',
+        'expired' => 'The download period for this product has ended. Please contact support.',
+        'limit' => 'You have used all downloads for this product. Please contact support if you need more.',
+    ],
+    'expired_title' => 'This link has expired',
+    'expired_text' => 'Enter the e-mail used for order :number and we will send you a fresh download link.',
+    'send_fresh_link' => 'Send a fresh link',
+    'or_sign_in' => 'Or sign in to see all your downloads',
+    'resent' => 'If the details match a paid order, a fresh link is on its way. Please check your inbox (and spam folder).',
+    'mail' => [
+        'subject' => 'Your order :number is ready to download',
+        'greeting' => 'Hi :name,',
+        'customer' => 'there',
+        'intro' => 'Thank you for your order :number. Your purchase is ready:',
+        'license' => 'License key for **:product**: `:key`',
+        'action' => 'Open my downloads',
+        'link_valid' => 'This button works for :days days. You can always ask for a fresh link from the page it opens.',
+        'claim' => 'Want to see your purchases any time? [Set a password for your account](:url).',
+        'account' => 'All your purchases are also in [your account](:url).',
+        'salutation' => 'Thanks, :site',
+    ],
+    'update' => [
+        'subject' => 'Update available: :product',
+        'intro' => 'A new version of **:product** :version is ready for you.',
+        'action' => 'Download the update',
+    ],
+];

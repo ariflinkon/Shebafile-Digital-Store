@@ -77,6 +77,16 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->hasMany(Order::class);
     }
 
+    public function entitlements(): HasMany
+    {
+        return $this->hasMany(Entitlement::class);
+    }
+
+    public function licenses(): HasMany
+    {
+        return $this->hasMany(License::class);
+    }
+
     // ---------------------------------------------------------------- roles
 
     /** Names of roles that may sign in to the admin panel. */

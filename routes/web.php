@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
+use App\Http\Controllers\Shop\DownloadController;
 use App\Http\Controllers\Shop\PaymentController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,12 @@ Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::get('/order/{order:number}/received', [CheckoutController::class, 'received'])->name('order.received');
 Route::post('/order/{order:number}/pay', [CheckoutController::class, 'pay'])->middleware('throttle:10,1')->name('order.pay');
+
+// Delivery: the e-mail links to the order's download page; each file is a short-lived signed link.
+Route::get('/order/{order:number}/downloads', [DownloadController::class, 'order'])->middleware('throttle:30,1')->name('order.downloads');
+Route::post('/order/{order:number}/downloads/resend', [DownloadController::class, 'resend'])->middleware('throttle:5,1')->name('order.downloads.resend');
+Route::get('/download/{entitlement}/{file}', [DownloadController::class, 'file'])
+    ->whereNumber(['entitlement', 'file'])->middleware(['signed', 'throttle:30,1'])->name('download.file');
 
 Route::match(['get', 'post'], '/payment/{gateway}/return/{outcome}', [PaymentController::class, 'return'])
     ->whereIn('outcome', ['success', 'fail', 'cancel'])->middleware('throttle:30,1')->name('payment.return');
@@ -80,6 +87,10 @@ Route::middleware('auth:web')->group(function () {
     */
     Route::prefix('account')->name('account.')->middleware('verified.when_required')->group(function () {
         Route::get('/', [AccountController::class, 'dashboard'])->name('dashboard');
+        Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
+        Route::get('/orders/{order:number}', [AccountController::class, 'order'])->name('orders.show');
+        Route::get('/downloads', [AccountController::class, 'downloads'])->name('downloads');
+        Route::get('/licenses', [AccountController::class, 'licenses'])->name('licenses');
         Route::get('/profile', [AccountController::class, 'profile'])->name('profile');
         Route::put('/profile', [AccountController::class, 'updateProfile'])->name('profile.update');
         Route::put('/password', [AccountController::class, 'updatePassword'])->name('password.update');

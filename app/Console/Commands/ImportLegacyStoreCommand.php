@@ -108,6 +108,11 @@ class ImportLegacyStoreCommand extends Command
 
         $this->printReport();
 
+        // Old customers can download what they bought (no e-mails are sent).
+        if ($ordersCsv && ! $this->option('dry-run')) {
+            $this->call('shebafile:grant-access');
+        }
+
         return self::SUCCESS;
     }
 

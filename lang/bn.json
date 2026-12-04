@@ -99,5 +99,14 @@
     "Mark paid orders Completed right away (digital delivery)": "পেমেন্ট হলেই অর্ডার Completed করুন (ডিজিটাল ডেলিভারি)",
     "Mobile number required at checkout": "চেকআউটে মোবাইল নম্বর বাধ্যতামূলক",
     "Cancel unpaid orders after (hours)": "পেমেন্ট না হলে অর্ডার বাতিল হবে (ঘণ্টা পর)",
-    "Terms page URL (adds an \"I agree\" checkbox)": "শর্তাবলি পেজের URL (\"আমি সম্মত\" চেকবক্স যোগ হবে)"
+    "Terms page URL (adds an \"I agree\" checkbox)": "শর্তাবলি পেজের URL (\"আমি সম্মত\" চেকবক্স যোগ হবে)",
+    "Files are delivered by e-mail only. Download limits and expiry are set on each product.": "ফাইল শুধু ইমেইলে ডেলিভারি হয়। ডাউনলোডের সীমা ও মেয়াদ প্রতিটি প্রোডাক্টে ঠিক করা হয়।",
+    "E-mail the download link after payment": "পেমেন্টের পর ডাউনলোড লিংক ইমেইলে পাঠান",
+    "Download link in the e-mail works for (days)": "ইমেইলের ডাউনলোড লিংক কত দিন কাজ করবে",
+    "Customers can ask for a fresh link, or find everything in their account.": "কাস্টমার নতুন লিংক চাইতে পারেন, অথবা অ্যাকাউন্টে সব পাবেন।",
+    "Each file link works for (minutes)": "প্রতিটি ফাইলের লিংক কত মিনিট কাজ করবে",
+    "License key prefix": "লাইসেন্স কী-এর শুরুর অক্ষর",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "\":actionText\" বাটনে ক্লিক করতে সমস্যা হলে নিচের লিংকটি কপি করে\nব্রাউজারে পেস্ট করুন:",
+    "All rights reserved.": "সর্বস্বত্ব সংরক্ষিত।",
+    "Regards,": "ধন্যবাদান্তে,"
 }

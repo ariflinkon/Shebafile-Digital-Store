@@ -90,5 +90,20 @@ return [
         'linked_accounts' => 'যুক্ত লগইন মাধ্যম',
         'save' => 'সেভ করুন',
     ],
+    'orders' => [
+        'title' => 'আমার অর্ডার',
+        'empty' => 'আপনার এখনো কোনো অর্ডার নেই।',
+        'date' => 'তারিখ',
+        'status' => 'অবস্থা',
+        'updates' => 'অর্ডারের আপডেট',
+        'statuses' => [
+            'pending' => 'পেমেন্টের অপেক্ষায়', 'processing' => 'প্রসেসিং', 'completed' => 'সম্পন্ন', 'on_hold' => 'হোল্ডে',
+            'cancelled' => 'বাতিল', 'refunded' => 'রিফান্ড হয়েছে', 'failed' => 'পেমেন্ট ব্যর্থ',
+        ],
+    ],
+    'licenses' => [
+        'empty' => 'আপনার কোনো লাইসেন্স কী নেই।',
+        'activations' => ':used / :limit অ্যাক্টিভেশন',
+    ],
     'maintenance' => 'মেইন্টেন্যান্স',
 ];

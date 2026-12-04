@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
+use App\Models\Entitlement;
+use App\Models\License;
+use App\Models\Order;
+use App\Services\Delivery\DeliveryService;
 use App\Support\CurrencyManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,14 +15,49 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Customer dashboard. Orders, downloads, courses, licenses, invoices and
- * wishlist sections are filled in by the later phases; the profile works now.
+ * Customer dashboard: orders, downloads, licenses and profile.
+ * Courses, invoices and wishlist are filled in by later phases.
  */
 class AccountController extends Controller
 {
     public function dashboard(Request $request): View
     {
         return view('account.dashboard', ['user' => $request->user()]);
+    }
+
+    public function orders(Request $request): View
+    {
+        return view('account.orders', [
+            'orders' => Order::query()->ownedBy($request->user())->with('items:id,order_id,name,quantity')
+                ->latest()->paginate(15),
+        ]);
+    }
+
+    public function order(Request $request, Order $order, DeliveryService $delivery): View
+    {
+        abort_unless(Order::query()->ownedBy($request->user())->whereKey($order->getKey())->exists(), 404);
+
+        return view('account.order', [
+            'order' => $order->load(['items', 'notes' => fn ($q) => $q->where('is_customer_visible', true)]),
+            'entitlements' => $order->isPaid() ? $delivery->entitlementsFor($order) : collect(),
+            'licenses' => $order->licenses()->with('product')->get(),
+        ]);
+    }
+
+    public function downloads(Request $request): View
+    {
+        return view('account.downloads', [
+            'entitlements' => Entitlement::query()->ownedBy($request->user())
+                ->with(['product.activeFiles', 'order:id,number,created_at'])->latest('id')->get(),
+        ]);
+    }
+
+    public function licenses(Request $request): View
+    {
+        return view('account.licenses', [
+            'licenses' => License::query()->ownedBy($request->user())
+                ->with(['product', 'order:id,number'])->withCount('activations')->latest('id')->get(),
+        ]);
     }
 
     public function profile(Request $request, CurrencyManager $currencies): View
