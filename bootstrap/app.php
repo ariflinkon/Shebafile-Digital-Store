@@ -5,10 +5,13 @@ use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use App\Http\Middleware\MaintenanceMode;
 use App\Http\Middleware\ResolveVisitorContext;
 use App\Services\Tracking\Identity;
+use App\Support\Seo\NotFoundHandler;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -44,6 +47,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->preventRequestForgery(except: ['payment/*/return/*', 'payment/*/ipn', 'webhooks/*', 'm/unsubscribe/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Page not found: follow an SEO redirect if there is one, otherwise log the URL.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if ($e instanceof NotFoundHttpException || $e instanceof ModelNotFoundException) {
+                return app(NotFoundHandler::class)->handle($request);
+            }
+
+            return null;
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

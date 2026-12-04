@@ -119,6 +119,8 @@ php artisan shebafile:import-legacy \
 | Settings → Courses | ভিডিওর উপর শিক্ষার্থীর ইমেইল, সার্টিফিকেট, Bunny Stream (ঐচ্ছিক: Library ID ও Token key) |
 | Settings → Pixels & tracking | Facebook Pixel ID + Conversions API token, GA4 Measurement ID + API secret, Google Ads ID/লেবেল, TikTok Pixel ID + token। "Send a test event" দিয়ে যাচাই করুন, তারপর System → Tracking log দেখুন। Facebook/Google ক্যাটালগে ফিড দিন: `https://shebafile.com/feeds/facebook.xml` |
 | Settings → SMS, WhatsApp & marketing | SMS গেটওয়ে (BulkSMSBD / sms.net.bd / অন্য যেকোনো URL), API key, Sender ID; WhatsApp Cloud API-র Phone number ID ও টোকেন। "Send test SMS" দিয়ে যাচাই করুন। SMS/WhatsApp শুধু মার্কেটিংয়ে, ডেলিভারি সবসময় ইমেইলে। Hostinger-এর ইমেইল লিমিট মাথায় রেখে "messages per minute" কম রাখুন |
+| Settings → SEO | Google Search Console ও Bing-এর ভেরিফিকেশন কোড, ডিফল্ট ডিসক্রিপশন, শেয়ার ইমেজ। তারপর Search Console-এ `https://shebafile.com/sitemap.xml` সাবমিট করুন। পুরোনো WooCommerce লিংক বদলে গেলে Content → Redirects-এ CSV ইমপোর্ট করুন |
+| System → System health | ক্রন চলছে কিনা (সবুজ দেখাবে), ব্যাকআপ। প্রতি রাতে ডাটাবেস ব্যাকআপ হয়; মাঝে মাঝে একটা ডাউনলোড করে নিজের কাছে রাখুন |
 | Users → Roles | স্টাফদের রোল: Admin, Manager, Support, Content Editor, Accountant |
 
 ## ৭. Cloudflare (প্রস্তাবিত)

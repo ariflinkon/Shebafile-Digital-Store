@@ -11,6 +11,7 @@
     @include('partials.tracking.head')
     @stack('head')
     <title>@yield('title', t(setting('general.site_name')))</title>
+    @include('partials.seo')
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     @foreach (config('shebafile.locales') as $code => $meta)

@@ -112,11 +112,16 @@ return [
         'courses' => 'Courses',
         'tracking' => 'Pixels & tracking',
         'marketing' => 'SMS, WhatsApp & marketing',
+        'seo' => 'SEO',
     ],
     'seo' => [
         'title' => 'SEO title',
         'description' => 'Meta description',
         'noindex' => 'Hide from search engines (noindex)',
+        'redirect' => 'Redirect',
+        'redirects' => 'Redirects',
+        'not_found' => 'Page not found',
+        'not_found_plural' => 'Pages not found (404)',
     ],
     'categories' => [
         'label' => 'Category',

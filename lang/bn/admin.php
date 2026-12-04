@@ -112,11 +112,16 @@ return [
         'courses' => 'কোর্স',
         'tracking' => 'পিক্সেল ও ট্র্যাকিং',
         'marketing' => 'SMS, WhatsApp ও মার্কেটিং',
+        'seo' => 'SEO',
     ],
     'seo' => [
         'title' => 'SEO টাইটেল',
         'description' => 'মেটা ডিসক্রিপশন',
         'noindex' => 'সার্চ ইঞ্জিন থেকে লুকান (noindex)',
+        'redirect' => 'রিডাইরেক্ট',
+        'redirects' => 'রিডাইরেক্ট',
+        'not_found' => 'পাওয়া যায়নি এমন পেজ',
+        'not_found_plural' => 'পাওয়া যায়নি এমন পেজ (404)',
     ],
     'categories' => [
         'label' => 'ক্যাটাগরি',

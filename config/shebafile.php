@@ -226,6 +226,21 @@ return [
             'abandoned_after_minutes' => 30,  // a checkout counts as abandoned after this
         ],
 
+        'seo' => [
+            'title_separator' => ' | ',
+            'default_description' => [
+                'bn' => 'টেমপ্লেট, সফটওয়্যার, কোর্স ও ডিজিটাল প্রোডাক্ট: বিকাশ, নগদ বা কার্ডে কিনে সাথে সাথে ডাউনলোড করুন।',
+                'en' => 'Templates, software, courses and digital products: pay with bKash, Nagad or card and download instantly.',
+            ],
+            'og_image' => null,
+            'google_verification' => null,
+            'bing_verification' => null,
+            'noindex_site' => false,          // true on a staging copy: search engines are asked not to index anything
+            'robots_extra' => null,           // extra lines for robots.txt
+            'log_404' => true,                // keep a list of missing pages (Admin → SEO → Pages not found)
+            'auto_redirect_slugs' => true,    // a renamed product / category URL redirects from the old one
+        ],
+
         'theme' => [
             'primary' => '#771095',
             'secondary' => '#402B99',

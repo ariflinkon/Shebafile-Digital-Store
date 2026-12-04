@@ -89,6 +89,15 @@ The storefront views are placeholders until the design references arrive.
 
 `marketing:dispatch` runs every five minutes from the scheduler (campaigns + automations).
 
+## Phase 7: reports, SEO, system health
+
+| Area | Details |
+|---|---|
+| Dashboard | Revenue today and this month (with change), orders, new customers, unpaid orders, revenue/orders chart (7/30/90 days), latest orders, best sellers. Revenue widgets need `reports.view`. |
+| Sales report | Admin → Sales → Sales report: any date range or preset; revenue, orders, average, items, discounts, new customers, refunds; best sellers, traffic sources (utm_source / fbclid / gclid / referrer), payment methods, by day; CSV export (`reports.export`). |
+| SEO | `sitemap.xml` (products, categories, bn/en alternates), `robots.txt` from settings, meta description / canonical / Open Graph / Search Console verification on every page, redirects (301/302, CSV import, automatic when a product or category URL changes, no chains), list of pages not found with one-click redirect. |
+| System | Admin → System health: cron heartbeat, queue backlog, failed jobs (retry / delete), nightly database backup in plain PHP (`shebafile:backup`, keeps 7, download from the panel), clear cache, recent errors from the log. |
+
 ## Local development
 
 ```bash
