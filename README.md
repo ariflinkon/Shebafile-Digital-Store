@@ -106,6 +106,17 @@ The storefront views are placeholders until the design references arrive.
 | Questions | Anyone can ask on a product page (honeypot, rate limited). Admin → Catalog → Product questions: answering publishes it and e-mails the customer once. |
 | Wishlist | Heart button `POST /wishlist/{product}` (signed-in customers), list at `/account/wishlist`; fires the AddToWishlist pixel event. |
 
+## Phase 9: pages, blog, help center, support tickets
+
+| Area | Details |
+|---|---|
+| Pages | Admin → Content → Pages: About, policies, landing pages built from sections (hero, text, features, image, video, gallery, FAQ, testimonials, call to action, products, buy box, numbers, steps, countdown), Bangla + English. Served at `/{slug}` through the fallback route, so a page never hides a store route (store addresses are refused as slugs). Footer / legal placement for the menus. |
+| Product landing | Products have the same section builder (tab "Landing page"), shown under the buy box. |
+| Blog | `/blog`, `/blog/category/{slug}`, `/blog/{slug}`: categories, cover image, scheduled posts, reading time, view count, products promoted at the end. |
+| Help center | `/help`, `/help/{category}/{article}`, instant search (`/help/search?q=`), "was this helpful?" votes. |
+| Support tickets | `/support` form (guests too, honeypot, up to 3 attachments stored privately), private link by e-mail, conversation page, replies; customers see their tickets at `/account/tickets`. Admin → Support: reply (e-mailed), internal notes, assign, priority, close; open count in the menu; new tickets and replies e-mailed to the support inbox; answered tickets close after 7 quiet days (`support:close-stale`, daily). |
+| SEO | Pages, posts and help articles are in `sitemap.xml`; renamed or moved ones redirect automatically. |
+
 ## Local development
 
 ```bash

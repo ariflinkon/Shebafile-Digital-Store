@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\BlockBuilder;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tag;
@@ -32,6 +33,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
@@ -175,6 +177,11 @@ class ProductResource extends Resource
                             TextInput::make('demo_video_url')->label(__('admin.products.demo_video_url'))->url(),
                             TextInput::make('live_preview_url')->label(__('admin.products.live_preview_url'))->url(),
                         ]),
+                    ]),
+
+                    Tab::make(__('admin.content.landing_tab'))->icon('heroicon-o-rectangle-group')->schema([
+                        Text::make(__('admin.content.landing_hint')),
+                        BlockBuilder::make('blocks', forProduct: true),
                     ]),
 
                     Tab::make('SEO')->icon('heroicon-o-magnifying-glass')->schema([
