@@ -60,6 +60,7 @@
                 @endforeach
             </div>
         </div>
+        <button type="button" class="ib thm" data-theme-toggle aria-label="{{ __('store.theme.toggle') }}" title="{{ __('store.theme.toggle') }}"><x-ico n="moon" class="t-moon"/><x-ico n="sun" class="t-sun"/></button>
         <a class="ib" href="{{ route('cart') }}" aria-label="{{ __('store.cart') }}"><x-ico n="cart"/><span class="bdg" @if (! $cartCount) hidden @endif>{{ bn_digits($cartCount) }}</span></a>
         @if ($customer)
             <a class="btn sm lgn" href="{{ route('account.dashboard') }}"><x-ico n="user"/>{{ __('store.account') }}</a>
@@ -185,6 +186,7 @@
     @endif
     @if ($hasBlog)<a href="{{ route('blog.index') }}">{{ __('store.blog') }}</a>@endif
     <a href="{{ $customer ? route('account.dashboard') : route('login') }}"><x-ico n="user"/>{{ $customer ? __('store.account') : __('store.login') }}</a>
+    <button type="button" class="mob-thm" data-theme-toggle><x-ico n="moon" class="t-moon"/><x-ico n="sun" class="t-sun"/><span class="t-moon">{{ __('store.theme.dark') }}</span><span class="t-sun">{{ __('store.theme.light') }}</span></button>
     <div class="mob-pref">
         @foreach (config('shebafile.locales') as $code => $meta)
             <a href="{{ route('preferences.locale', $code) }}" rel="nofollow" @class(['on' => $code === app()->getLocale()])>{{ $meta['native'] }}</a>

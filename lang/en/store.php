@@ -4,6 +4,7 @@
 return [
     'skip' => 'Skip to content',
     'menu' => 'Menu',
+    'theme' => ['toggle' => 'Light / dark mode', 'dark' => 'Switch to dark mode', 'light' => 'Switch to light mode'],
     'close' => 'Close',
     'categories' => 'Categories',
     'all_categories' => 'All categories',

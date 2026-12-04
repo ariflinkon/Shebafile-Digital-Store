@@ -1331,3 +1331,14 @@ details.mod li{grid-template-columns:20px minmax(0,1fr) auto auto}
 .ah1{max-width:22em}
 .ph .p-ok{background:#D6F5E5;color:#0E6B3D}.ph .p-wait{background:#FCE9C2;color:#7A4E00}.ph .p-no{background:#FFD9DF;color:#A3122B}
 .blk .tst{margin:0}
+
+/* light / dark switch: the moon shows in light mode, the sun in dark mode */
+.thm .ic{width:21px;height:21px}
+.t-sun{display:none!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .t-sun{display:revert!important}:root:not([data-theme=light]) .t-moon{display:none!important}}
+:root[data-theme=dark] .t-sun{display:revert!important}:root[data-theme=dark] .t-moon{display:none!important}
+.thm:hover{background:var(--soft)}
+.mob-thm{display:flex;gap:10px;align-items:center;width:100%;height:48px;padding:0 4px;border:0;border-top:1px solid var(--line);background:none;font-weight:600;color:var(--ink);text-align:left}
+.mob-thm .ic{width:20px;height:20px}
+html{transition:none}
+@media print{:root{color-scheme:light!important}}

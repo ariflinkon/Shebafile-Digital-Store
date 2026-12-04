@@ -10,10 +10,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@hasSection('title')@yield('title') · {{ t(setting('general.site_name')) }}@else{{ t(setting('general.site_name')) }} · {{ t(setting('general.tagline')) }}@endif</title>
+    <script>try{var t=localStorage.getItem('sf-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
     <link rel="preload" href="/store/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     @if (is_bn())<link rel="preload" href="/store/fonts/anek-bangla-bengali.woff2" as="font" type="font/woff2" crossorigin>@endif
     <link rel="stylesheet" href="{{ \App\Support\Storefront::asset('store.css') }}">
-    <meta name="theme-color" content="#1B1356">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0D0A2B" media="(prefers-color-scheme: dark)">
     @include('partials.seo')
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">

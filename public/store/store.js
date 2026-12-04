@@ -412,4 +412,14 @@
       if (out) out.textContent = ok ? url.href : '';
     });
   });
+  /* ── Light / dark mode: follows the system until the visitor picks one ─ */
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  $$('[data-theme-toggle]').forEach(btn => btn.addEventListener('click', () => {
+    const root = document.documentElement;
+    const now = root.getAttribute('data-theme') || (sysDark.matches ? 'dark' : 'light');
+    const next = now === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('sf-theme', next); } catch (_) { /* private mode */ }
+    $$('meta[name="theme-color"]').forEach(m => m.setAttribute('content', next === 'dark' ? '#0D0A2B' : '#FFFFFF'));
+  }));
 })();

@@ -27,7 +27,7 @@ class Storefront
         'receipt', 'refund', 'check', 'tick', 'x', 'menu', 'funnel', 'grid', 'home', 'chat', 'q', 'trophy', 'tag', 'coins',
         'users', 'card', 'rocket', 'ruler', 'map', 'gift', 'fb', 'yt', 'ig', 'wa', 'tg', 'tt', 'fire', 'bolt', 'news', 'calc',
         'brief', 'plane', 'steth', 'store', 'play', 'copy', 'gear', 'bell', 'out', 'cursor', 'eye', 'thumb', 'chart', 'medal',
-        'paint', 'video', 'list', 'sparkle', 'cube', 'scales', 'pen', 'clip', 'percent', 'info', 'warn', 'minus', 'plus', 'starf',
+        'paint', 'video', 'list', 'sparkle', 'cube', 'scales', 'pen', 'clip', 'percent', 'info', 'warn', 'minus', 'plus', 'starf', 'sun', 'moon',
     ];
 
     /** Keyword in a category slug/name → icon. First match wins. */
