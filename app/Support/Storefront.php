@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class Storefront
 {
-    public const CACHE_KEYS = ['storefront.nav', 'storefront.home', 'storefront.stats'];
+    public const CACHE_KEYS = ['storefront.nav', 'storefront.home', 'storefront.stats', 'storefront.pages'];
 
     /** Icons in public/store/icons.svg (Phosphor duotone). */
     public const ICONS = [
@@ -87,6 +87,10 @@ class Storefront
             'computer-desktop' => 'soft', 'document-text' => 'pdf', 'academic-cap' => 'cap', 'chat-bubble-left-right' => 'chat',
             'lifebuoy' => 'head', 'credit-card' => 'card', 'gift' => 'gift', 'rocket-launch' => 'rocket', 'light-bulb' => 'sparkle',
             'cog-6-tooth' => 'gear', 'lock-closed' => 'lock', 'currency-bangladeshi' => 'coins', 'users' => 'users', 'play-circle' => 'play',
+            'user-circle' => 'user', 'user' => 'user', 'table-cells' => 'xls', 'book-open' => 'book', 'question-mark-circle' => 'q',
+            'envelope' => 'mail', 'shopping-cart' => 'cart', 'shopping-bag' => 'cart', 'receipt-percent' => 'percent', 'receipt-refund' => 'refund',
+            'video-camera' => 'video', 'chart-bar' => 'chart', 'document-arrow-down' => 'dl', 'banknotes' => 'coins', 'wrench-screwdriver' => 'gear',
+            'information-circle' => 'info', 'exclamation-triangle' => 'warn', 'paint-brush' => 'paint', 'newspaper' => 'news', 'briefcase' => 'brief',
         ][$key] ?? (in_array($key, self::ICONS, true) ? $key : 'check');
     }
 
@@ -359,6 +363,19 @@ class Storefront
 
             return $user && feature('wishlist') ? $user->wishlist()->pluck('products.id')->all() : [];
         });
+    }
+
+    /** Published pages linked from the footer, grouped by placement (footer | legal): [['title', 'url'], ...]. */
+    public static function pages(): array
+    {
+        $rows = Cache::remember('storefront.pages', 600, fn () => \App\Models\Page::query()->live()
+            ->whereIn('placement', ['footer', 'legal'])->orderBy('sort')->get(['title', 'slug', 'placement'])
+            ->map(fn ($p) => ['title' => $p->title, 'slug' => $p->slug, 'placement' => $p->placement])->all());
+
+        return collect($rows)->groupBy('placement')->map(fn ($group) => $group->map(fn ($r) => [
+            'title' => t($r['title']),
+            'url' => (new \App\Models\Page(['slug' => $r['slug']]))->url(),
+        ])->all())->all();
     }
 
     public static function flush(): void

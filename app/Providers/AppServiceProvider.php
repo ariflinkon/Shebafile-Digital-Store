@@ -44,7 +44,7 @@ class AppServiceProvider extends ServiceProvider
         $this->registerAuthLogging();
 
         // Menus and home sections are cached; rebuild them when the catalogue changes.
-        foreach ([\App\Models\Product::class, \App\Models\Category::class, \App\Models\Tag::class] as $model) {
+        foreach ([\App\Models\Product::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\Page::class] as $model) {
             $model::saved(fn () => \App\Support\Storefront::flush());
             $model::deleted(fn () => \App\Support\Storefront::flush());
         }

@@ -20,7 +20,7 @@
                         <tr>
                             <td data-l="#" class="n"><a href="{{ route('support.show', $ticket) }}"><b>{{ $ticket->number }}</b></a></td>
                             <td data-l="{{ __('store.tk.subject') }}"><a href="{{ route('support.show', $ticket) }}">{{ $ticket->subject }}</a></td>
-                            <td data-l="{{ __('store.tk.updated') }}" class="n">{{ ($ticket->last_reply_at ?? $ticket->updated_at)?->diffForHumans() }}</td>
+                            <td data-l="{{ __('store.tk.updated') }}" class="n">{{ bn_digits(($ticket->last_reply_at ?? $ticket->updated_at)?->diffForHumans()) }}</td>
                             <td data-l="{{ __('account.orders.status') }}"><span class="pill {{ match ($ticket->status) { 'answered' => 'p-ok', 'closed' => 'p-no', default => 'p-wait' } }}">{{ __('content.support.statuses.'.$ticket->status) }}</span></td>
                         </tr>
                     @endforeach

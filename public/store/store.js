@@ -345,8 +345,71 @@
   /* ── Copy buttons (licence keys, referral links, gift card codes) ── */
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); } catch (_) { return; }
-    const was = b.textContent; b.textContent = b.dataset.done || '✓'; setTimeout(() => b.textContent = was, 1600);
+    const was = b.innerHTML; b.textContent = b.dataset.done || '✓'; setTimeout(() => b.innerHTML = was, 1600);
   }));
 
   $$('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
+  /* ── Help center: live search, "was this helpful?" ─────────────────── */
+  $$('[data-help-search]').forEach(form => {
+    const input = $('input', form), box = $('.hres', form);
+    let timer = 0, ctrl = null, idx = -1;
+    const close = () => { box.hidden = true; idx = -1; };
+    const run = async () => {
+      const q = input.value.trim();
+      if (q.length < 2) return close();
+      ctrl?.abort(); ctrl = new AbortController();
+      try {
+        const r = await fetch(form.dataset.helpSearch + '?q=' + encodeURIComponent(q), {headers: {Accept: 'application/json'}, signal: ctrl.signal});
+        const {data} = await r.json();
+        box.innerHTML = data.length
+          ? data.map(a => `<a href="${esc(a.url)}"><small>${esc(a.category)}</small><b>${esc(a.title)}</b><span>${esc(a.excerpt)}</span></a>`).join('')
+          : `<p>${esc(form.dataset.empty)}</p>`;
+        box.hidden = false; idx = -1;
+      } catch (e) { /* aborted or offline */ }
+    };
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 220); });
+    input.addEventListener('keydown', e => {
+      const links = $$('a', box);
+      if (e.key === 'Escape') return close();
+      if (!links.length || !['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return;
+      if (e.key === 'Enter') { if (idx >= 0) { e.preventDefault(); location.href = links[idx].href; } return; }
+      e.preventDefault();
+      idx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+      links.forEach((l, i) => l.classList.toggle('on', i === idx));
+      links[idx].scrollIntoView({block: 'nearest'});
+    });
+    form.addEventListener('submit', e => { e.preventDefault(); run(); });
+    document.addEventListener('click', e => { if (!form.contains(e.target)) close(); });
+  });
+
+  $$('[data-vote]').forEach(box => $$('[data-helpful]', box).forEach(btn => btn.addEventListener('click', async () => {
+    $$('[data-helpful]', box).forEach(b => b.disabled = true);
+    const body = new FormData(); body.append('helpful', btn.dataset.helpful);
+    try {
+      const r = await fetch(box.dataset.vote, {method: 'POST', body, headers: {'X-CSRF-TOKEN': csrf(), Accept: 'application/json'}});
+      const j = await r.json();
+      $('output', box).textContent = j.message || '';
+      $$('.row', box).forEach(n => n.remove());
+    } catch (e) { $$('[data-helpful]', box).forEach(b => b.disabled = false); }
+  })));
+
+  /* ── File inputs: list chosen files (max 3) ─────────────────────────── */
+  $$('input[type=file][data-files]').forEach(input => input.addEventListener('change', () => {
+    const out = input.closest('.fld, div')?.querySelector('.upl-list');
+    if (out) out.textContent = [...input.files].slice(0, 3).map(f => f.name).join(' · ');
+  }));
+
+  /* ── Affiliate: build a referral link for any page ──────────────────── */
+  $$('[data-reflink]').forEach(box => {
+    const input = $('input', box), btn = $('button', box), out = box.nextElementSibling;
+    const base = new URL(box.dataset.base);
+    input.addEventListener('input', () => {
+      let url = null;
+      try { url = new URL(input.value.trim(), base); } catch (e) { /* not a URL yet */ }
+      const ok = url && url.host === base.host;
+      if (ok) url.searchParams.set('ref', box.dataset.reflink);
+      btn.disabled = !ok; btn.dataset.copy = ok ? url.href : '';
+      if (out) out.textContent = ok ? url.href : '';
+    });
+  });
 })();

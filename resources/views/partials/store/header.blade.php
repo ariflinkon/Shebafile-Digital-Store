@@ -11,7 +11,7 @@
     $support = setting('general.support_email');
     $whatsapp = setting('general.whatsapp');
 @endphp
-<header class="hdr" id="hdr">
+<header @class(['hdr', 'bare' => $bare ?? false]) id="hdr">
     <div class="hin">
         <button type="button" class="ib m-only" data-mob aria-label="{{ __('store.menu') }}" aria-controls="mob" aria-expanded="false"><x-ico n="menu"/></button>
         <a class="logo" href="{{ route('home') }}" aria-label="{{ t(setting('general.site_name')) }}">
@@ -156,6 +156,8 @@
             </div>
             <div class="sup">
                 <b>{{ __('store.footer.contact') }}</b>
+                @if (feature('knowledge_base') && Route::has('help.index'))<a class="lk" href="{{ route('help.index') }}"><x-ico n="book"/>{{ __('content.help.title') }}</a>@endif
+                @if (Route::has('support.create'))<a class="lk" href="{{ route('support.create') }}"><x-ico n="chat"/>{{ __('content.help.contact') }}</a>@endif
                 @if ($support)<a class="lk" href="mailto:{{ $support }}"><x-ico n="mail"/>{{ $support }}</a>@endif
                 @if ($whatsapp)<a class="lk" href="https://wa.me/{{ preg_replace('/\D+/', '', $whatsapp) }}" rel="noopener" target="_blank"><x-ico n="wa"/>{{ bn_digits($whatsapp) }}</a>@endif
                 <img src="/store/img/photos/support.webp" alt="" width="1000" height="666" loading="lazy">

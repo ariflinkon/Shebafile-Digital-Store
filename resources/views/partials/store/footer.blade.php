@@ -4,6 +4,8 @@
     $whatsapp = setting('general.whatsapp');
     $phone = setting('general.support_phone');
     $terms = setting('checkout.terms_page_url');
+    $pages = \App\Support\Storefront::pages();
+    $hasHelp = feature('knowledge_base') && Route::has('help.index');
 @endphp
 <footer class="ft">
     <div class="wrap">
@@ -25,7 +27,13 @@
                     <li><a href="{{ route('account.orders') }}"><x-ico n="right"/>{{ __('store.footer.orders') }}</a></li>
                     <li><a href="{{ route('account.courses') }}"><x-ico n="right"/>{{ __('store.footer.courses') }}</a></li>
                     <li><a href="{{ route('account.licenses') }}"><x-ico n="right"/>{{ __('store.footer.licenses') }}</a></li>
-                    @if ($support)<li><a href="mailto:{{ $support }}"><x-ico n="right"/>{{ __('store.footer.contact') }}</a></li>@endif
+                    @if ($hasHelp)<li><a href="{{ route('help.index') }}"><x-ico n="right"/>{{ __('content.help.title') }}</a></li>@endif
+                    @if (Route::has('support.create'))<li><a href="{{ route('support.create') }}"><x-ico n="right"/>{{ __('content.help.contact') }}</a></li>
+                    @elseif ($support)<li><a href="mailto:{{ $support }}"><x-ico n="right"/>{{ __('store.footer.contact') }}</a></li>@endif
+                    @if (feature('blog') && Route::has('blog.index'))<li><a href="{{ route('blog.index') }}"><x-ico n="right"/>{{ __('content.blog.title') }}</a></li>@endif
+                    @foreach ($pages['footer'] ?? [] as $page)
+                        <li><a href="{{ $page['url'] }}"><x-ico n="right"/>{{ $page['title'] }}</a></li>
+                    @endforeach
                 </ul>
             </div>
             <div>
@@ -69,6 +77,9 @@
         </div>
         <div class="bot">
             <span>&copy;{{ bn_digits(date('Y')) }} ShebaFile.com. {{ __('store.footer.rights') }}</span>
+            @if (! empty($pages['legal']))
+                <nav class="legal" aria-label="{{ __('store.footer.legal') }}">@foreach ($pages['legal'] as $page)<a href="{{ $page['url'] }}">{{ $page['title'] }}</a>@endforeach</nav>
+            @endif
             <span>{{ setting('general.address') ? t(setting('general.address')) : __('store.footer.location') }}</span>
         </div>
     </div>

@@ -27,7 +27,7 @@
 <body class="@yield('body_class')">
 @include('partials.tracking.body')
 <a class="skip" href="#main">{{ __('store.skip') }}</a>
-@include('partials.store.header')
+@include('partials.store.header', ['bare' => $__env->hasSection('bare_header')])
 <main id="main">
     @if (session('status'))
         <div class="flash" role="status"><x-ico n="tick"/><span>{{ session('status') }}</span><button type="button" class="ib" data-close aria-label="{{ __('store.close') }}"><x-ico n="x"/></button></div>

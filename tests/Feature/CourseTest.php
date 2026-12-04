@@ -100,7 +100,7 @@ class CourseTest extends TestCase
         $this->enroll();
         $this->actingAs($this->student, 'web');
 
-        $this->get($this->lessonUrl($this->lessons[2]))->assertForbidden()->assertSee(now()->addDays(7)->translatedFormat('j F Y'));
+        $this->get($this->lessonUrl($this->lessons[2]))->assertForbidden()->assertSee(bn_digits(now()->addDays(7)->translatedFormat('j F Y')));
 
         $this->travel(8)->days();
         $this->get($this->lessonUrl($this->lessons[2]))->assertOk()

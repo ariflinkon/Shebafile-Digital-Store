@@ -3,6 +3,6 @@
 <section id="{{ $id }}" class="blk blk-prod">
     <div class="wrap">
         @if (! empty($block['heading']))<h2 class="c">{{ $block['heading'] }}</h2>@endif
-        <div class="grid g3">@foreach ($block['products'] as $product)<x-product-card :product="$product"/>@endforeach</div>
+        <div class="grid">@foreach ($block['products'] as $product)<x-product-card :product="$product"/>@endforeach</div>
     </div>
 </section>

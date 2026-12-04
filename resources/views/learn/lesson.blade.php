@@ -28,7 +28,7 @@
                 </div>
             @endif
 
-            <h1 class="lt">{{ t($lesson->title) }}</h1>
+            <h1 class="ltitle">{{ t($lesson->title) }}</h1>
 
             <div class="lnav">
                 @if ($previous)<a class="btn out sm" href="{{ route('learn.lesson', [$product->slug, $previous->id]) }}"><x-ico n="left"/>{{ __('learn.previous') }}</a>@endif
