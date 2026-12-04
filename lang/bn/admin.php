@@ -116,6 +116,8 @@ return [
         'seo' => 'SEO',
         'reviews' => 'রিভিউ ও প্রশ্ন',
         'support' => 'সাপোর্ট টিকিট',
+        'affiliates' => 'অ্যাফিলিয়েট প্রোগ্রাম',
+        'gift_cards' => 'গিফট কার্ড',
     ],
     'seo' => [
         'title' => 'SEO টাইটেল',
@@ -188,7 +190,7 @@ return [
         'visibility' => ['catalog_search' => 'শপ ও সার্চ', 'catalog' => 'শুধু শপ', 'search' => 'শুধু সার্চ', 'hidden' => 'লুকানো (সরাসরি লিংক)'],
         'type' => [
             'download' => 'ডিজিটাল ডাউনলোড', 'course' => 'কোর্স', 'software' => 'সফটওয়্যার / লাইসেন্স', 'bundle' => 'বান্ডেল',
-            'external_link' => 'বাইরের লিংক', 'lead_magnet' => 'ফ্রি লিড ম্যাগনেট', 'membership' => 'মেম্বারশিপ',
+            'external_link' => 'বাইরের লিংক', 'lead_magnet' => 'ফ্রি লিড ম্যাগনেট', 'membership' => 'মেম্বারশিপ', 'gift_card' => 'গিফট কার্ড',
         ],
     ],
     'orders' => [
@@ -393,5 +395,14 @@ return [
         'label' => 'টিকিট', 'plural' => 'সাপোর্ট টিকিট',
         'statuses' => ['open' => 'উত্তরের অপেক্ষায়', 'answered' => 'উত্তর দেওয়া হয়েছে', 'on_hold' => 'স্থগিত', 'closed' => 'বন্ধ'],
         'priorities' => ['low' => 'কম', 'normal' => 'সাধারণ', 'high' => 'বেশি', 'urgent' => 'জরুরি'],
+    ],
+    'affiliates' => [
+        'label' => 'অ্যাফিলিয়েট', 'plural' => 'অ্যাফিলিয়েট',
+        'commission' => 'কমিশন', 'commissions' => 'কমিশন',
+        'payout' => 'পেমেন্ট', 'payouts' => 'অ্যাফিলিয়েট পেমেন্ট',
+    ],
+    'gift_cards' => [
+        'label' => 'গিফট কার্ড', 'plural' => 'গিফট কার্ড',
+        'statuses' => ['active' => 'চালু', 'disabled' => 'বন্ধ', 'expired' => 'মেয়াদ শেষ', 'empty' => 'ব্যবহার শেষ'],
     ],
 ];

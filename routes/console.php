@@ -39,3 +39,6 @@ Schedule::call(fn () => cache()->forever('system.scheduler_last_run', now()->tim
 
 // Support: close answered tickets with no customer reply after N days (Settings → Support tickets).
 Schedule::command('support:close-stale')->dailyAt('04:10');
+
+// Affiliates: commissions become payable after the refund window (Settings → Affiliates).
+Schedule::command('affiliates:approve-due')->dailyAt('04:20');

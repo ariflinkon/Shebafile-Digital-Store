@@ -117,6 +117,13 @@ The storefront views are placeholders until the design references arrive.
 | Support tickets | `/support` form (guests too, honeypot, up to 3 attachments stored privately), private link by e-mail, conversation page, replies; customers see their tickets at `/account/tickets`. Admin → Support: reply (e-mailed), internal notes, assign, priority, close; open count in the menu; new tickets and replies e-mailed to the support inbox; answered tickets close after 7 quiet days (`support:close-stale`, daily). |
 | SEO | Pages, posts and help articles are in `sitemap.xml`; renamed or moved ones redirect automatically. |
 
+## Phase 10: affiliates, gift cards
+
+| Area | Details |
+|---|---|
+| Affiliates | Customers apply at `/affiliate` (staff approve, or auto-approve). Links `?ref=CODE` on any page (cookie 30 days, last click wins, clicks counted) and affiliate coupons (a coupon beats a link; set "Affiliate" on the coupon). Commission = rate % of what the customer paid (gift-card purchases excluded, no self-referrals), held for the refund window (14 days, `affiliates:approve-due` daily), then payable. Affiliates add bKash / Nagad / Rocket / bank details and request a payout from the minimum; staff send the money and enter the transaction ID. Refunds cancel unpaid commissions or take paid ones back from the next payout. Admin → Marketing → Affiliates / Commissions / Affiliate payouts; Settings → Affiliate program. |
+| Gift cards | Sell them as products with type "Gift card" (price = value); the buyer gets the code by e-mail and can send it to someone from Account → Gift cards. Staff can create and send cards (prizes, apologies), adjust balances (logged) and disable cards. At checkout a card pays all or part of the order (`POST /cart/gift-card`); fully covered orders complete at once, the rest goes to EPS. Cancelled / refunded orders give the balance back. Balance check: `GET /gift-card/balance?code=`. |
+
 ## Local development
 
 ```bash
