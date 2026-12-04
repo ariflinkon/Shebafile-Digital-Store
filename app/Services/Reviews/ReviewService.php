@@ -6,6 +6,7 @@ use App\Models\Entitlement;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\User;
+use App\Services\Integrations\Payloads;
 use Illuminate\Validation\ValidationException;
 
 class ReviewService
@@ -48,6 +49,7 @@ class ReviewService
             'locale' => app()->getLocale(),
             'status' => $autoApprove ? 'approved' : 'pending',
         ])->save();
+        webhook('review.submitted', fn () => Payloads::review($review));
 
         return $review;
     }

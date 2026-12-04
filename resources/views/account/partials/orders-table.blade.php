@@ -18,7 +18,7 @@
                         <td data-l="{{ __('store.acc.product') }}">{{ \Illuminate\Support\Str::limit($order->items->pluck('name')->join(', '), 70) }}</td>
                         <td data-l="{{ __('checkout.total') }}" class="n">{{ money($order->total, 'BDT', false) }}</td>
                         <td data-l="{{ __('account.orders.status') }}"><span class="pill {{ $tone }}">{{ __('account.orders.statuses.'.$order->status) }}</span></td>
-                        <td class="n"><a class="btn out sm" href="{{ route('account.orders.show', $order->number) }}">{{ __('store.acc.view') }}</a></td>
+                        <td class="n"><span class="row nw"><a class="btn out sm" href="{{ route('account.orders.show', $order->number) }}">{{ __('store.acc.view') }}</a>@if (Route::has('order.invoice') && $order->order_key)<a class="ib" href="{{ route('order.invoice', [$order, 'key' => $order->order_key]) }}" target="_blank" rel="noopener" aria-label="{{ __('store.acc.invoice') }}" title="{{ __('store.acc.invoice') }}"><x-ico n="receipt"/></a>@endif</span></td>
                     </tr>
                 @endforeach
             </tbody>

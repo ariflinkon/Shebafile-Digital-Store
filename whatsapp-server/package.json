@@ -1,0 +1,21 @@
+{
+  "name": "shebafile-whatsapp-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ShebaFile WhatsApp server: links one WhatsApp number and sends the site's WhatsApp messages (docs/whatsapp-gateway-api.md).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "esbuild src/worker.mjs --bundle --platform=node --format=esm --target=node20 --minify --legal-comments=none --outfile=dist/shebafile-wa.mjs --banner:js=\"import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);\" --external:sharp --external:jimp --external:link-preview-js --external:audio-decode --external:qrcode-terminal",
+    "start": "node dist/shebafile-wa.mjs"
+  },
+  "dependencies": {
+    "baileys": "7.0.0-rc14",
+    "https-proxy-agent": "7.0.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

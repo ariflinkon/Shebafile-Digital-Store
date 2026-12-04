@@ -27,6 +27,7 @@
                 <button class="btn" type="submit"><x-ico n="lock"/>{{ __('checkout.received.pay_again') }}</button>
             </form>
         @endif
+        @if (Route::has('order.invoice') && $order->order_key)<a class="lk mt-s" href="{{ route('order.invoice', [$order, 'key' => $order->order_key]) }}" target="_blank" rel="noopener"><x-ico n="receipt"/>{{ __('store.acc.invoice') }}</a>@endif
     </div></div>
 
     @if ($order->isPaid())

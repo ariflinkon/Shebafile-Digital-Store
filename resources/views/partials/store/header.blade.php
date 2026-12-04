@@ -10,6 +10,8 @@
     $hasBlog = feature('blog') && Route::has('blog.index');
     $support = setting('general.support_email');
     $whatsapp = setting('general.whatsapp');
+    ['title' => $headerTitle, 'items' => $headerMenu] = menu('header');
+    $mobileMenu = menu('mobile')['items'] ?: $headerMenu;
 @endphp
 <header @class(['hdr', 'bare' => $bare ?? false]) id="hdr">
     <div class="hin">
@@ -33,6 +35,24 @@
             @endif
             <button type="button" data-mega="guide" aria-expanded="false" aria-controls="mega-guide">{{ __('store.help') }}<x-ico n="down"/></button>
             @if ($hasBlog)<a class="nblog" href="{{ route('blog.index') }}">{{ __('store.blog') }}</a>@endif
+            {{-- Admin "header" menu. One short link shows inline; anything more is grouped under one dropdown so the row never overflows. --}}
+            @php($single = count($headerMenu) === 1 && empty($headerMenu[0]['children']) && mb_strlen($headerMenu[0]['label']) <= 14 ? $headerMenu[0] : null)
+            @if ($single && $single['url'])
+                <a href="{{ $single['url'] }}" @if ($single['new_tab']) target="_blank" rel="noopener" @endif>{{ $single['label'] }}@if ($single['badge'])<span class="bdg">{{ $single['badge'] }}</span>@endif</a>
+            @elseif ($headerMenu)
+                <div class="mdd">
+                    <button type="button" aria-haspopup="true">{{ $headerTitle ?: __('store.more') }}<x-ico n="down"/></button>
+                    <div class="mddm">
+                        @foreach ($headerMenu as $item)
+                            @if ($item['url'])<a href="{{ $item['url'] }}" @if ($item['new_tab']) target="_blank" rel="noopener" @endif>@if ($item['icon'])<x-ico n="{{ \App\Support\Storefront::heroIcon($item['icon']) }}" class="two"/>@endif{{ $item['label'] }}@if ($item['badge'])<span class="mbdg">{{ $item['badge'] }}</span>@endif</a>
+                            @else<span class="mddh">{{ $item['label'] }}</span>@endif
+                            @foreach ($item['children'] as $child)
+                                @if ($child['url'])<a class="sub" href="{{ $child['url'] }}" @if ($child['new_tab']) target="_blank" rel="noopener" @endif>@if ($child['icon'])<x-ico n="{{ \App\Support\Storefront::heroIcon($child['icon']) }}" class="two"/>@endif{{ $child['label'] }}@if ($child['badge'])<span class="mbdg">{{ $child['badge'] }}</span>@endif</a>@endif
+                            @endforeach
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </nav>
 
         <form class="hsr" action="{{ route('search') }}" method="get" role="search">
@@ -185,6 +205,17 @@
         <a href="{{ route('shop', ['deal' => 1]) }}">{{ __('store.todays_deals') }}<span class="bdg">{{ bn_digits($nav['sale_count']) }}</span></a>
     @endif
     @if ($hasBlog)<a href="{{ route('blog.index') }}">{{ __('store.blog') }}</a>@endif
+    @foreach ($mobileMenu as $item)
+        @if (! empty($item['children']))
+            <details><summary>{{ $item['label'] }}<x-ico n="down"/></summary>
+                @foreach ($item['children'] as $child)
+                    @if ($child['url'])<a href="{{ $child['url'] }}" @if ($child['new_tab']) target="_blank" rel="noopener" @endif>@if ($child['icon'])<x-ico n="{{ \App\Support\Storefront::heroIcon($child['icon']) }}" class="two"/>@endif{{ $child['label'] }}</a>@endif
+                @endforeach
+            </details>
+        @elseif ($item['url'])
+            <a href="{{ $item['url'] }}" @if ($item['new_tab']) target="_blank" rel="noopener" @endif>{{ $item['label'] }}@if ($item['badge'])<span class="bdg">{{ $item['badge'] }}</span>@endif</a>
+        @endif
+    @endforeach
     <a href="{{ $customer ? route('account.dashboard') : route('login') }}"><x-ico n="user"/>{{ $customer ? __('store.account') : __('store.login') }}</a>
     <button type="button" class="mob-thm" data-theme-toggle><x-ico n="moon" class="t-moon"/><x-ico n="sun" class="t-sun"/><span class="t-moon">{{ __('store.theme.dark') }}</span><span class="t-sun">{{ __('store.theme.light') }}</span></button>
     <div class="mob-pref">

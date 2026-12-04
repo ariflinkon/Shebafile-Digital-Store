@@ -124,6 +124,47 @@ The storefront views are placeholders until the design references arrive.
 | Affiliates | Customers apply at `/affiliate` (staff approve, or auto-approve). Links `?ref=CODE` on any page (cookie 30 days, last click wins, clicks counted) and affiliate coupons (a coupon beats a link; set "Affiliate" on the coupon). Commission = rate % of what the customer paid (gift-card purchases excluded, no self-referrals), held for the refund window (14 days, `affiliates:approve-due` daily), then payable. Affiliates add bKash / Nagad / Rocket / bank details and request a payout from the minimum; staff send the money and enter the transaction ID. Refunds cancel unpaid commissions or take paid ones back from the next payout. Admin → Marketing → Affiliates / Commissions / Affiliate payouts; Settings → Affiliate program. |
 | Gift cards | Sell them as products with type "Gift card" (price = value); the buyer gets the code by e-mail and can send it to someone from Account → Gift cards. Staff can create and send cards (prizes, apologies), adjust balances (logged) and disable cards. At checkout a card pays all or part of the order (`POST /cart/gift-card`); fully covered orders complete at once, the rest goes to EPS. Cancelled / refunded orders give the balance back. Balance check: `GET /gift-card/balance?code=`. |
 
+## Phase 11: invoices, staff alerts, REST API, webhooks
+
+- **Invoice / receipt PDF** (mPDF, Bangla shaping with the bundled FreeSerif): admin order page → *Invoice*, customer account and order page (`route('order.invoice', [$order, 'key' => $order->order_key])`), and attached to the order e-mail. Seller details, BIN, VAT % (included in prices) and footer in *Settings → Invoices & VAT*.
+- **New-order alerts**: the admin bell (database notifications, polled every 60 s) for admins and staff with `orders.view`, plus e-mails to *Settings → General → New-order alert e-mails*. New tickets ring the bell for support staff.
+- **REST API v1** (`/api/v1`, Bearer key from *System → API keys*, 120 calls/min per key). Keys are stored as SHA-256 hashes and shown once.
+
+  | Method | Path | Permission |
+  |---|---|---|
+  | GET | `/me` | any key |
+  | GET | `/orders?status=&email=&paid=1&updated_since=&page=&per_page=` · `/orders/{number}` | `orders:read` |
+  | PATCH | `/orders/{number}` `{status, note, note_to_customer}` | `orders:write` |
+  | GET | `/products` · `/products/{id or slug}` | `products:read` |
+  | GET | `/customers?email=` · `/customers/{id}` (with order count and total spent) | `customers:read` |
+  | GET / POST | `/coupons` | `coupons:read` / `coupons:write` |
+  | GET | `/tickets?status=` | `tickets:read` |
+  | GET | `/reports/sales?from=&to=` | `reports:read` |
+
+- **Webhooks** (*System → Webhooks*): signed JSON POSTs for `order.created`, `order.paid`, `order.refunded`, `order.cancelled`, `customer.created`, `subscriber.confirmed`, `ticket.created`, `ticket.replied`, `review.submitted`, `affiliate.applied`, `gift_card.issued` (or `*`). Header `X-ShebaFile-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">`; also `X-ShebaFile-Event` and `X-ShebaFile-Delivery` (same id on a resend, to de-duplicate). Queued, retried 6 times over ~8 hours, switched off after 20 failures in a row; deliveries kept 30 days with *Send test* and *Send again*. In n8n use a *Webhook* trigger node; in Zapier *Webhooks by Zapier → Catch Hook*.
+
+## Phase 12: own SMS / WhatsApp gateway, e-mail drivers
+
+- **No SMS or WhatsApp provider.** Same design and API as the owner's GeckoX site (`docs/sms-gateway-api.md`, `docs/whatsapp-gateway-api.md`):
+  - **SMS** from the owner's Android phone and SIM. The existing GeckoX Android app pairs with this site too: *Marketing → SMS & WhatsApp senders → Add SMS phone → Pair*, then scan the QR. The QR type stays `geckox-sms` so the app accepts it.
+  - **WhatsApp** from the owner's own number through the built-in Node server (`whatsapp-server/`, Baileys, `dist/shebafile-wa.mjs` built with `npm run build`). It is kept alive on Hostinger by a second per-minute cron job, `/bin/sh …/whatsapp-server/run.sh`. To link the number: *Link WhatsApp*, then scan the QR in WhatsApp → Linked devices.
+  - Campaigns, abandoned-cart and other automations queue into the **outbox** (`sms_messages`). Senders claim messages within per-minute and per-day limits, then report sent, delivered, read (WhatsApp blue ticks, which counts as opened) or failed. Failed messages are retried after 2, 4 and 8 minutes. The marketing quiet hours apply, and *Send now* overrides them.
+  - A reply of **STOP / বন্ধ** opts the number out of all marketing on both channels and switches off the customer's phone consent. **START / চালু** opts it back in. Paid orders credit the messages the buyer got in the last 7 days ("Bought").
+  - Admin pages: *Senders*, *Outbox* (with stats and *Send a message*), *Replies*, *Opt-outs*, *Settings → SMS & WhatsApp*. Housekeeping runs every minute through `shebafile:sms-maintain` and `shebafile:whatsapp`.
+- **E-mail drivers** (*Settings → E-mail*):
+  - Options are the website server through your own mailbox (SMTP, recommended), the website server through PHP `mail()` (WordPress default, with the envelope sender set for SPF), **Brevo** (API v3), **SendLayer** (API v1) or `.env`.
+  - Marketing e-mail can use a different driver from order e-mail.
+  - A **spam check** reads MX, SPF (merged includes for Hostinger, Brevo and others), DKIM, DMARC and the From alignment, and shows the exact record to add.
+  - Marketing mail carries one-click `List-Unsubscribe`.
+
+## Phase 13: admin audit gaps (menus, analytics, needs attention, CSV)
+
+- **Menus** (*Content → Menus*): header extras, mobile, three footer columns and the footer bottom line. A link points to a page, category, product, blog post, store page or any URL, with Bangla and English text, a badge and one level of sub-links (mega menu column). A draft, hidden or deleted target makes its link disappear. Pages with *Link in: footer / legal* are added to footer column 3 / the bottom line. Views read `menu('footer_1')` → `['title' => …, 'items' => [['label', 'url', 'new_tab', 'icon', 'badge', 'children']]]`. The result is cached and refreshed whenever a menu, page, category, product or post is saved.
+- **Social profiles** (*Settings → General*): `setting('general.social')` for Facebook, YouTube, Instagram, LinkedIn, TikTok, Telegram and X.
+- **Analytics** (*Sales → Analytics*): views → add to cart → paid conversion funnel; each product's views, carts, orders, revenue and conversion (sortable); products viewed but not bought; new vs returning buyers, repeat rate and average spend; best customers; coupons; devices and countries; CSV export. Views and carts are written to `product_daily_stats` after the response is sent (no bots, no staff). The product page calls `ProductDailyStat::view($product)`; the cart counts by itself. Rows are pruned after two years.
+- **Dashboard → Needs attention**: tickets waiting for a reply, orders on hold, reviews and questions to moderate, affiliate applications and payout requests, failed webhooks, waiting SMS/WhatsApp, offline senders and failed jobs. Each item links to its screen and only shows to staff who can open it. The counts are cached for a minute.
+- **CSV**: *Export CSV* on Orders, Users and Products exports exactly what the table shows (tab, search, filters), streamed 500 rows at a time with a UTF-8 BOM so Excel keeps Bangla. Formula-like cells are escaped. *Import CSV* on Products uses the same columns and matches by id, sku or slug; new rows become drafts and empty cells keep the old value. It has a check-only mode, and a file with errors saves the good rows and lists the bad lines. Permissions: `orders.export`, `customers.export`, `products.import_export`.
+
 ## Local development
 
 ```bash

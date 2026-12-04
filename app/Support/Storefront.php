@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class Storefront
 {
-    public const CACHE_KEYS = ['storefront.nav', 'storefront.home', 'storefront.stats', 'storefront.pages'];
+    public const CACHE_KEYS = ['storefront.nav', 'storefront.home', 'storefront.stats'];
 
     /** Icons in public/store/icons.svg (Phosphor duotone). */
     public const ICONS = [
@@ -27,7 +27,7 @@ class Storefront
         'receipt', 'refund', 'check', 'tick', 'x', 'menu', 'funnel', 'grid', 'home', 'chat', 'q', 'trophy', 'tag', 'coins',
         'users', 'card', 'rocket', 'ruler', 'map', 'gift', 'fb', 'yt', 'ig', 'wa', 'tg', 'tt', 'fire', 'bolt', 'news', 'calc',
         'brief', 'plane', 'steth', 'store', 'play', 'copy', 'gear', 'bell', 'out', 'cursor', 'eye', 'thumb', 'chart', 'medal',
-        'paint', 'video', 'list', 'sparkle', 'cube', 'scales', 'pen', 'clip', 'percent', 'info', 'warn', 'minus', 'plus', 'starf', 'sun', 'moon',
+        'paint', 'video', 'list', 'sparkle', 'cube', 'scales', 'pen', 'clip', 'percent', 'info', 'warn', 'minus', 'plus', 'starf', 'sun', 'moon', 'li', 'xx',
     ];
 
     /** Keyword in a category slug/name → icon. First match wins. */
@@ -363,19 +363,6 @@ class Storefront
 
             return $user && feature('wishlist') ? $user->wishlist()->pluck('products.id')->all() : [];
         });
-    }
-
-    /** Published pages linked from the footer, grouped by placement (footer | legal): [['title', 'url'], ...]. */
-    public static function pages(): array
-    {
-        $rows = Cache::remember('storefront.pages', 600, fn () => \App\Models\Page::query()->live()
-            ->whereIn('placement', ['footer', 'legal'])->orderBy('sort')->get(['title', 'slug', 'placement'])
-            ->map(fn ($p) => ['title' => $p->title, 'slug' => $p->slug, 'placement' => $p->placement])->all());
-
-        return collect($rows)->groupBy('placement')->map(fn ($group) => $group->map(fn ($r) => [
-            'title' => t($r['title']),
-            'url' => (new \App\Models\Page(['slug' => $r['slug']]))->url(),
-        ])->all())->all();
     }
 
     public static function flush(): void

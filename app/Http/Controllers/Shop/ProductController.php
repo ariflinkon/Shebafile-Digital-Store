@@ -28,6 +28,7 @@ class ProductController extends Controller
         abort_unless($product && ($product->isLive() || auth('admin')->check()), 404);
 
         $tracker->track('ViewContent', Tracker::productData($product), identity: Identity::fromRequest($request));
+        \App\Models\ProductDailyStat::view($product); // admin analytics; written after the response, bots and staff skipped
 
         $bumps = $product->relatedProducts('order_bump')->live()->get();
         $related = $product->relatedProducts('related')->inCatalog()->limit(4)->get();

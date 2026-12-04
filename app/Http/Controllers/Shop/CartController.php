@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
 use App\Models\GiftCard;
+use App\Models\ProductDailyStat;
 use App\Services\Checkout\Cart;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\CouponValidator;
@@ -36,6 +37,7 @@ class CartController extends Controller
     {
         $found = CheckoutService::findLiveProduct($product);
         $cart->add($found, (int) $request->input('quantity', 1));
+        ProductDailyStat::cart($found);
         $tracker->track('AddToCart', Tracker::productData($found), identity: Identity::fromRequest($request));
 
         return $request->boolean('checkout')
@@ -47,6 +49,7 @@ class CartController extends Controller
     {
         $found = CheckoutService::findLiveProduct($product);
         $cart->add($found);
+        ProductDailyStat::cart($found);
         $tracker->track('AddToCart', Tracker::productData($found), identity: Identity::fromRequest($request));
 
         return redirect()->route('checkout');

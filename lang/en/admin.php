@@ -382,7 +382,7 @@ return [
         'help_categories' => ['label' => 'Help category', 'plural' => 'Help categories'],
         'statuses' => ['draft' => 'Draft', 'published' => 'Published', 'scheduled' => 'Scheduled'],
         'templates' => ['default' => 'Standard (with title)', 'full_width' => 'Full width', 'landing' => 'Landing page (no header menu)'],
-        'placements' => ['footer' => 'Footer menu', 'legal' => 'Footer: legal links'],
+        'placements' => ['footer' => 'Footer column 3', 'legal' => 'Footer bottom line (legal links)'],
         'landing_tab' => 'Landing page',
         'landing_hint' => 'Optional sections shown on the product page under the buy box: features, video, FAQ, testimonials, countdown... Leave empty for the standard product page.',
         'blocks' => [

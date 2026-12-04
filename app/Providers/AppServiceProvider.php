@@ -2,17 +2,27 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
+use App\Models\Menu;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\Product;
 use App\Models\User;
 use App\Services\Geo\GeoLocator;
+use App\Services\Mail\MailSetup;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
 use App\Support\VisitorContext;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
@@ -40,17 +50,33 @@ class AppServiceProvider extends ServiceProvider
         // Admins pass every permission check.
         Gate::before(fn ($user, string $ability) => $user instanceof User && $user->isAdmin() ? true : null);
 
+        // REST API: 120 calls a minute per key (or per IP without one).
+        RateLimiter::for('api-key', fn (Request $request) => Limit::perMinute(120)
+            ->by('api:'.(($request->bearerToken() ?? $request->header('X-Api-Key')) ? hash('sha256', (string) ($request->bearerToken() ?? $request->header('X-Api-Key'))) : $request->ip())));
+
+        // Menus link to these records by id: refresh the cached menus when one changes or is removed.
+        foreach ([Page::class, Category::class, Product::class, Post::class] as $model) {
+            $model::saved(fn () => Menu::flush());
+            $model::deleted(fn () => Menu::flush());
+        }
+
         $this->applyRuntimeSettings();
         $this->registerAuthLogging();
 
         // Menus and home sections are cached; rebuild them when the catalogue changes.
-        foreach ([\App\Models\Product::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\Page::class] as $model) {
+        foreach ([\App\Models\Product::class, \App\Models\Category::class, \App\Models\Tag::class] as $model) {
             $model::saved(fn () => \App\Support\Storefront::flush());
             $model::deleted(fn () => \App\Support\Storefront::flush());
         }
+
+        // E-mail driver from Admin → Settings → E-mail (own server SMTP, PHP mail, Brevo, SendLayer), read only when mail is used.
+        $this->app->afterResolving('mail.manager', function (MailManager $mail) {
+            MailSetup::register($mail);
+            MailSetup::apply();
+        });
     }
 
-    /** Mail (SMTP) and timezone can be changed from the admin without touching .env. */
+    /** Timezone can be changed from the admin without touching .env. */
     protected function applyRuntimeSettings(): void
     {
         try {
@@ -59,18 +85,6 @@ class AppServiceProvider extends ServiceProvider
                 date_default_timezone_set($tz);
             }
 
-            if (setting('mail.override')) {
-                config([
-                    'mail.default' => 'smtp',
-                    'mail.mailers.smtp.host' => setting('mail.host'),
-                    'mail.mailers.smtp.port' => (int) setting('mail.port', 465),
-                    'mail.mailers.smtp.scheme' => setting('mail.scheme'),
-                    'mail.mailers.smtp.username' => setting('mail.username'),
-                    'mail.mailers.smtp.password' => setting('mail.password'),
-                    'mail.from.address' => setting('mail.from_address'),
-                    'mail.from.name' => setting('mail.from_name'),
-                ]);
-            }
         } catch (Throwable) {
             // Database not ready (fresh install): keep .env values.
         }

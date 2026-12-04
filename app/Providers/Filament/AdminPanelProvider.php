@@ -67,6 +67,8 @@ class AdminPanelProvider extends PanelProvider
             // Narrow, deep-coloured sidebar so the content area gets the width.
             ->sidebarWidth('15rem')
             ->sidebarCollapsibleOnDesktop()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('60s')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.admin.theme'))
             ->maxContentWidth('full')
             ->unsavedChangesAlerts()

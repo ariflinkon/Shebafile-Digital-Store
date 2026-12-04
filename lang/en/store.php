@@ -5,6 +5,7 @@ return [
     'skip' => 'Skip to content',
     'menu' => 'Menu',
     'theme' => ['toggle' => 'Light / dark mode', 'dark' => 'Switch to dark mode', 'light' => 'Switch to light mode'],
+    'more' => 'More',
     'close' => 'Close',
     'categories' => 'Categories',
     'all_categories' => 'All categories',
@@ -318,6 +319,7 @@ return [
     ],
 
     'acc' => [
+        'invoice' => 'View invoice',
         'home' => 'Dashboard',
         'orders' => 'Orders & invoices',
         'downloads' => 'Downloads',

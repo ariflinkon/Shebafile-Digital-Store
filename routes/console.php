@@ -42,3 +42,7 @@ Schedule::command('support:close-stale')->dailyAt('04:10');
 
 // Affiliates: commissions become payable after the refund window (Settings → Affiliates).
 Schedule::command('affiliates:approve-due')->dailyAt('04:20');
+
+// Own SMS / WhatsApp gateway: re-queue unreported messages; keep the built-in WhatsApp server ready (docs/whatsapp-gateway-api.md).
+Schedule::command('shebafile:sms-maintain')->everyMinute()->withoutOverlapping(5);
+Schedule::command('shebafile:whatsapp')->everyMinute()->withoutOverlapping(5);

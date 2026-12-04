@@ -6,6 +6,7 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Services\Checkout\PaymentService;
 use App\Services\Delivery\DeliveryService;
+use App\Services\Invoices\InvoiceService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -26,6 +27,13 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('invoice')->label(__('Invoice'))->icon('heroicon-o-document-arrow-down')->color('gray')
+                ->action(function (Order $record) {
+                    $invoices = app(InvoiceService::class);
+                    $pdf = $invoices->pdf($record);
+
+                    return response()->streamDownload(fn () => print ($pdf), $invoices->filename($record), ['Content-Type' => 'application/pdf']);
+                }),
             Action::make('changeStatus')->label(__('admin.orders.change_status'))->icon('heroicon-o-arrow-path')
                 ->authorize(fn () => auth('admin')->user()?->can('orders.update'))
                 ->fillForm(fn (Order $record) => ['status' => $record->status])
