@@ -143,6 +143,20 @@ The storefront views are placeholders until the design references arrive.
 
 - **Webhooks** (*System → Webhooks*): signed JSON POSTs for `order.created`, `order.paid`, `order.refunded`, `order.cancelled`, `customer.created`, `subscriber.confirmed`, `ticket.created`, `ticket.replied`, `review.submitted`, `affiliate.applied`, `gift_card.issued` (or `*`). Header `X-ShebaFile-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">`; also `X-ShebaFile-Event` and `X-ShebaFile-Delivery` (same id on a resend, to de-duplicate). Queued, retried 6 times over ~8 hours, switched off after 20 failures in a row; deliveries kept 30 days with *Send test* and *Send again*. In n8n use a *Webhook* trigger node; in Zapier *Webhooks by Zapier → Catch Hook*.
 
+## Phase 12: own SMS / WhatsApp gateway, e-mail drivers
+
+- **No SMS or WhatsApp provider.** Same design and API as the owner's GeckoX site (`docs/sms-gateway-api.md`, `docs/whatsapp-gateway-api.md`):
+  - **SMS** from the owner's Android phone and SIM. The existing GeckoX Android app pairs with this site too: *Marketing → SMS & WhatsApp senders → Add SMS phone → Pair*, then scan the QR. The QR type stays `geckox-sms` so the app accepts it.
+  - **WhatsApp** from the owner's own number through the built-in Node server (`whatsapp-server/`, Baileys, `dist/shebafile-wa.mjs` built with `npm run build`). It is kept alive on Hostinger by a second per-minute cron job, `/bin/sh …/whatsapp-server/run.sh`. To link the number: *Link WhatsApp*, then scan the QR in WhatsApp → Linked devices.
+  - Campaigns, abandoned-cart and other automations queue into the **outbox** (`sms_messages`). Senders claim messages within per-minute and per-day limits, then report sent, delivered, read (WhatsApp blue ticks, which counts as opened) or failed. Failed messages are retried after 2, 4 and 8 minutes. The marketing quiet hours apply, and *Send now* overrides them.
+  - A reply of **STOP / বন্ধ** opts the number out of all marketing on both channels and switches off the customer's phone consent. **START / চালু** opts it back in. Paid orders credit the messages the buyer got in the last 7 days ("Bought").
+  - Admin pages: *Senders*, *Outbox* (with stats and *Send a message*), *Replies*, *Opt-outs*, *Settings → SMS & WhatsApp*. Housekeeping runs every minute through `shebafile:sms-maintain` and `shebafile:whatsapp`.
+- **E-mail drivers** (*Settings → E-mail*):
+  - Options are the website server through your own mailbox (SMTP, recommended), the website server through PHP `mail()` (WordPress default, with the envelope sender set for SPF), **Brevo** (API v3), **SendLayer** (API v1) or `.env`.
+  - Marketing e-mail can use a different driver from order e-mail.
+  - A **spam check** reads MX, SPF (merged includes for Hostinger, Brevo and others), DKIM, DMARC and the From alignment, and shows the exact record to add.
+  - Marketing mail carries one-click `List-Unsubscribe`.
+
 ## Local development
 
 ```bash

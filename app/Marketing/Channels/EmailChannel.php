@@ -6,10 +6,11 @@ use App\Mail\MarketingEmail;
 use App\Marketing\Links;
 use App\Models\MarketingMessage;
 use App\Models\MessageTemplate;
+use App\Services\Mail\MailSetup;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Mail;
 
-/** Marketing e-mail with open pixel, click tracking, UTM tags and one-click unsubscribe. */
+/** Marketing e-mail with open pixel, click tracking, UTM tags and one-click unsubscribe (through the marketing mail driver). */
 class EmailChannel implements Channel
 {
     public function available(): bool
@@ -22,7 +23,7 @@ class EmailChannel implements Channel
         $html = (string) Markdown::parse($content['body']);
         $html = Links::trackClicks($html, $message);
 
-        Mail::to($message->recipient)->send(new MarketingEmail(
+        Mail::mailer(MailSetup::marketingMailer())->to($message->recipient)->send(new MarketingEmail(
             subjectLine: $content['subject'] ?: t(setting('general.site_name')),
             bodyHtml: $html,
             openPixel: route('marketing.open', $message->token),

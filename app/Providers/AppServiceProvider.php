@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Geo\GeoLocator;
+use App\Services\Mail\MailSetup;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
 use App\Support\VisitorContext;
@@ -13,6 +14,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -49,9 +51,15 @@ class AppServiceProvider extends ServiceProvider
 
         $this->applyRuntimeSettings();
         $this->registerAuthLogging();
+
+        // E-mail driver from Admin → Settings → E-mail (own server SMTP, PHP mail, Brevo, SendLayer), read only when mail is used.
+        $this->app->afterResolving('mail.manager', function (MailManager $mail) {
+            MailSetup::register($mail);
+            MailSetup::apply();
+        });
     }
 
-    /** Mail (SMTP) and timezone can be changed from the admin without touching .env. */
+    /** Timezone can be changed from the admin without touching .env. */
     protected function applyRuntimeSettings(): void
     {
         try {
@@ -60,18 +68,6 @@ class AppServiceProvider extends ServiceProvider
                 date_default_timezone_set($tz);
             }
 
-            if (setting('mail.override')) {
-                config([
-                    'mail.default' => 'smtp',
-                    'mail.mailers.smtp.host' => setting('mail.host'),
-                    'mail.mailers.smtp.port' => (int) setting('mail.port', 465),
-                    'mail.mailers.smtp.scheme' => setting('mail.scheme'),
-                    'mail.mailers.smtp.username' => setting('mail.username'),
-                    'mail.mailers.smtp.password' => setting('mail.password'),
-                    'mail.from.address' => setting('mail.from_address'),
-                    'mail.from.name' => setting('mail.from_name'),
-                ]);
-            }
         } catch (Throwable) {
             // Database not ready (fresh install): keep .env values.
         }
