@@ -31,7 +31,7 @@ class Product extends Model
     public const RELATION_TYPES = ['related', 'upsell', 'cross_sell', 'frequently_bought', 'downsell', 'order_bump'];
 
     protected $fillable = [
-        'type', 'status', 'visibility', 'name', 'slug', 'sku', 'short_description', 'description',
+        'type', 'status', 'visibility', 'name', 'slug', 'sku', 'short_description', 'description', 'blocks',
         'regular_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'usd_price', 'is_featured',
         'is_preorder', 'available_at', 'waitlist_enabled', 'sold_individually',
         'access_type', 'access_days', 'download_limit', 'download_expiry_days', 'purchase_note', 'external_delivery',
@@ -57,6 +57,7 @@ class Product extends Model
             'name' => 'array',
             'short_description' => 'array',
             'description' => 'array',
+            'blocks' => 'array',
             'purchase_note' => 'array',
             'external_delivery' => 'array',
             'gallery' => 'array',

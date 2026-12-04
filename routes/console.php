@@ -36,3 +36,6 @@ Schedule::command('shebafile:backup --keep=7')->dailyAt('03:30')->withoutOverlap
 
 // Heartbeat: Admin → System shows when the cron last ran (a stopped cron means no e-mails are sent).
 Schedule::call(fn () => cache()->forever('system.scheduler_last_run', now()->timestamp))->name('scheduler-heartbeat')->everyMinute();
+
+// Support: close answered tickets with no customer reply after N days (Settings → Support tickets).
+Schedule::command('support:close-stale')->dailyAt('04:10');

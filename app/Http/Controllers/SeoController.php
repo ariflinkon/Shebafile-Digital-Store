@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\HelpArticle;
+use App\Models\Page;
+use App\Models\Post;
 use App\Models\Product;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -27,6 +30,25 @@ class SeoController extends Controller
                     $urls[] = ['loc' => $c->url(), 'lastmod' => $c->updated_at, 'alternates' => true, 'model' => $c];
                 });
 
+            Page::query()->live()->where(fn ($q) => $q->whereNull('seo->noindex')->orWhere('seo->noindex', false))
+                ->orderBy('sort')->get(['id', 'slug', 'updated_at'])
+                ->each(function (Page $p) use (&$urls) {
+                    $urls[] = ['loc' => $p->url(), 'lastmod' => $p->updated_at, 'alternates' => true, 'model' => $p];
+                });
+            if (feature('blog')) {
+                Post::query()->live()->where(fn ($q) => $q->whereNull('seo->noindex')->orWhere('seo->noindex', false))
+                    ->latest('published_at')->get(['id', 'slug', 'updated_at'])
+                    ->each(function (Post $p) use (&$urls) {
+                        $urls[] = ['loc' => $p->url(), 'lastmod' => $p->updated_at, 'alternates' => true, 'model' => $p];
+                    });
+            }
+            if (feature('knowledge_base')) {
+                HelpArticle::query()->live()->with('category:id,slug')->orderBy('id')->get(['id', 'help_category_id', 'slug', 'updated_at'])
+                    ->each(function (HelpArticle $a) use (&$urls) {
+                        $urls[] = ['loc' => $a->url(), 'lastmod' => $a->updated_at, 'alternates' => true, 'model' => $a];
+                    });
+            }
+
             return view('seo.sitemap', ['urls' => $urls, 'locales' => config('shebafile.locales')])->render();
         });
 
@@ -47,6 +69,7 @@ class SeoController extends Controller
                 'Disallow: /download/',
                 'Disallow: /buy/',
                 'Disallow: /m/',
+                'Disallow: /support/tickets/',
                 'Disallow: /*?*add-to-cart=',
                 trim((string) setting('seo.robots_extra')),
                 '',

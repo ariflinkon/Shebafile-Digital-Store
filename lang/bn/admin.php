@@ -4,6 +4,7 @@ return [
     'nav' => [
         'catalog' => 'ক্যাটালগ',
         'sales' => 'সেলস',
+        'support' => 'সাপোর্ট',
         'marketing' => 'মার্কেটিং',
         'content' => 'কন্টেন্ট',
         'people' => 'ইউজার',
@@ -114,6 +115,7 @@ return [
         'marketing' => 'SMS, WhatsApp ও মার্কেটিং',
         'seo' => 'SEO',
         'reviews' => 'রিভিউ ও প্রশ্ন',
+        'support' => 'সাপোর্ট টিকিট',
     ],
     'seo' => [
         'title' => 'SEO টাইটেল',
@@ -369,5 +371,27 @@ return [
         'label' => 'রিভিউ', 'plural' => 'রিভিউ',
         'question' => 'প্রশ্ন', 'questions' => 'প্রোডাক্টের প্রশ্ন',
         'statuses' => ['pending' => 'অপেক্ষমাণ', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল', 'published' => 'প্রকাশিত', 'hidden' => 'লুকানো'],
+    ],
+    'content' => [
+        'pages' => ['label' => 'পেজ', 'plural' => 'পেজ'],
+        'posts' => ['label' => 'ব্লগ পোস্ট', 'plural' => 'ব্লগ পোস্ট'],
+        'post_categories' => ['label' => 'ব্লগ ক্যাটাগরি', 'plural' => 'ব্লগ ক্যাটাগরি'],
+        'help_articles' => ['label' => 'হেল্প আর্টিকেল', 'plural' => 'হেল্প আর্টিকেল'],
+        'help_categories' => ['label' => 'হেল্প ক্যাটাগরি', 'plural' => 'হেল্প ক্যাটাগরি'],
+        'statuses' => ['draft' => 'ড্রাফট', 'published' => 'প্রকাশিত', 'scheduled' => 'নির্ধারিত সময়ে'],
+        'templates' => ['default' => 'সাধারণ (শিরোনামসহ)', 'full_width' => 'পুরো প্রস্থ', 'landing' => 'ল্যান্ডিং পেজ (হেডার মেনু ছাড়া)'],
+        'placements' => ['footer' => 'ফুটার মেনু', 'legal' => 'ফুটার: নীতিমালা লিংক'],
+        'landing_tab' => 'ল্যান্ডিং পেজ',
+        'landing_hint' => 'প্রোডাক্ট পেজে বাই বক্সের নিচে ঐচ্ছিক সেকশন: ফিচার, ভিডিও, FAQ, রিভিউ, কাউন্টডাউন... খালি রাখলে সাধারণ প্রোডাক্ট পেজ দেখাবে।',
+        'blocks' => [
+            'hero' => 'হিরো ব্যানার', 'rich_text' => 'লেখা', 'features' => 'ফিচার', 'image' => 'ছবি', 'video' => 'ভিডিও',
+            'gallery' => 'গ্যালারি', 'faq' => 'প্রশ্নোত্তর (FAQ)', 'testimonials' => 'কাস্টমারের মতামত', 'cta' => 'কল টু অ্যাকশন',
+            'products' => 'প্রোডাক্ট', 'buy_box' => 'বাই বক্স', 'stats' => 'সংখ্যা', 'steps' => 'ধাপ', 'countdown' => 'কাউন্টডাউন',
+        ],
+    ],
+    'tickets' => [
+        'label' => 'টিকিট', 'plural' => 'সাপোর্ট টিকিট',
+        'statuses' => ['open' => 'উত্তরের অপেক্ষায়', 'answered' => 'উত্তর দেওয়া হয়েছে', 'on_hold' => 'স্থগিত', 'closed' => 'বন্ধ'],
+        'priorities' => ['low' => 'কম', 'normal' => 'সাধারণ', 'high' => 'বেশি', 'urgent' => 'জরুরি'],
     ],
 ];
