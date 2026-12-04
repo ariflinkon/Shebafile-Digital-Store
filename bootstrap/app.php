@@ -4,6 +4,7 @@ use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use App\Http\Middleware\MaintenanceMode;
 use App\Http\Middleware\ResolveVisitorContext;
+use App\Http\Middleware\TrackAffiliate;
 use App\Services\Tracking\Identity;
 use App\Support\Seo\NotFoundHandler;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ResolveVisitorContext::class,
             MaintenanceMode::class,
             CaptureAttribution::class,
+            TrackAffiliate::class,
         ]);
 
         $middleware->alias([

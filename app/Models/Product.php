@@ -22,7 +22,7 @@ class Product extends Model
 {
     use LogsActivity, SoftDeletes;
 
-    public const TYPES = ['download', 'course', 'software', 'bundle', 'external_link', 'lead_magnet', 'membership'];
+    public const TYPES = ['download', 'course', 'software', 'bundle', 'external_link', 'lead_magnet', 'membership', 'gift_card'];
 
     public const STATUSES = ['draft', 'published', 'scheduled', 'private'];
 

@@ -1,0 +1,36 @@
+<?php
+
+return [
+    'statuses' => ['pending' => 'Waiting for approval', 'active' => 'Active', 'suspended' => 'Paused', 'rejected' => 'Not approved'],
+    'commission_statuses' => ['pending' => 'Pending (refund window)', 'approved' => 'Ready to pay', 'paid' => 'Paid', 'rejected' => 'Cancelled'],
+    'payout_statuses' => ['requested' => 'Requested', 'paid' => 'Paid', 'cancelled' => 'Cancelled'],
+    'methods' => ['bkash' => 'bKash', 'nagad' => 'Nagad', 'rocket' => 'Rocket', 'bank' => 'Bank transfer'],
+    'applied' => 'Thanks! We will review your application and e-mail you.',
+    'applied_active' => 'Welcome to the affiliate program! Your link is ready.',
+    'saved' => 'Payout details saved.',
+    'payout_requested' => 'Payout requested. We usually pay within 3 working days.',
+    'payout_minimum' => 'You can request a payout from :amount.',
+    'payout_details_missing' => 'Add your bKash / Nagad / bank details first.',
+    'payout_pending' => 'You already have a payout request in progress.',
+    'gift' => [
+        'subject_buyer' => 'Your ShebaFile gift card (:value)',
+        'subject' => ':name sent you a ShebaFile gift card (:value)',
+        'hello' => 'Hello :name,',
+        'line_buyer' => 'Thanks for buying a :value gift card. Here is the code: give it to someone, or send it from your account.',
+        'line' => 'You have received a :value ShebaFile gift card. Use it at checkout for any product.',
+        'code' => 'Gift card code: :code',
+        'expires' => 'Valid until :date.',
+        'shop' => 'Start shopping',
+        'send_hint' => 'Account → Gift cards lets you e-mail it with a personal message.',
+        'use_hint' => 'Enter the code in the "Gift card" box at checkout. Anything left stays on the card for next time.',
+        'sent' => 'The gift card was sent to :email.',
+    ],
+    'mail' => [
+        'approved_subject' => 'You are now a ShebaFile affiliate',
+        'approved_line' => 'Your application was approved. You earn :rate% on every purchase made through your link or your coupon.',
+        'your_link' => 'Your link:',
+        'dashboard' => 'Open your affiliate dashboard',
+        'paid_subject' => 'We sent you :amount',
+        'paid_line' => ':amount was sent to your :method account. Reference: :reference.',
+    ],
+];

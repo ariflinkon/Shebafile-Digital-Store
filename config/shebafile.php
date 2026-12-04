@@ -234,6 +234,20 @@ return [
             'questions_auto_publish' => false,
         ],
 
+        // Affiliate program (switch it off in Features).
+        'affiliates' => [
+            'auto_approve' => false,   // false = staff approve each application
+            'commission_rate' => 10,   // % of what the customer paid; can be changed per affiliate
+            'cookie_days' => 30,       // a ?ref= link counts for purchases within this many days (last click wins)
+            'hold_days' => 14,         // commissions wait this long (refund window) before they can be paid out
+            'min_payout' => 500,       // BDT
+            'terms_url' => null,
+        ],
+
+        'gift_cards' => [
+            'valid_days' => 365,       // 0 = never expires
+        ],
+
         // Support tickets.
         'support' => [
             'allow_guests' => true,     // visitors without an account can open a ticket (they get a private link)

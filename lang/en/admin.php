@@ -116,6 +116,8 @@ return [
         'seo' => 'SEO',
         'reviews' => 'Reviews & questions',
         'support' => 'Support tickets',
+        'affiliates' => 'Affiliate program',
+        'gift_cards' => 'Gift cards',
     ],
     'seo' => [
         'title' => 'SEO title',
@@ -188,7 +190,7 @@ return [
         'visibility' => ['catalog_search' => 'Shop and search', 'catalog' => 'Shop only', 'search' => 'Search only', 'hidden' => 'Hidden (direct link)'],
         'type' => [
             'download' => 'Digital download', 'course' => 'Course', 'software' => 'Software / license', 'bundle' => 'Bundle',
-            'external_link' => 'External link', 'lead_magnet' => 'Free lead magnet', 'membership' => 'Membership',
+            'external_link' => 'External link', 'lead_magnet' => 'Free lead magnet', 'membership' => 'Membership', 'gift_card' => 'Gift card',
         ],
     ],
     'orders' => [
@@ -393,5 +395,14 @@ return [
         'label' => 'Ticket', 'plural' => 'Support tickets',
         'statuses' => ['open' => 'Waiting for us', 'answered' => 'Answered', 'on_hold' => 'On hold', 'closed' => 'Closed'],
         'priorities' => ['low' => 'Low', 'normal' => 'Normal', 'high' => 'High', 'urgent' => 'Urgent'],
+    ],
+    'affiliates' => [
+        'label' => 'Affiliate', 'plural' => 'Affiliates',
+        'commission' => 'Commission', 'commissions' => 'Commissions',
+        'payout' => 'Payout', 'payouts' => 'Affiliate payouts',
+    ],
+    'gift_cards' => [
+        'label' => 'Gift card', 'plural' => 'Gift cards',
+        'statuses' => ['active' => 'Active', 'disabled' => 'Disabled', 'expired' => 'Expired', 'empty' => 'Used up'],
     ],
 ];

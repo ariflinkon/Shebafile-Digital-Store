@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
+use App\Models\GiftCard;
 use App\Services\Checkout\Cart;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\CouponValidator;
+use App\Services\GiftCards\GiftCardService;
 use App\Services\Tracking\Identity;
 use App\Services\Tracking\Tracker;
 use Illuminate\Http\RedirectResponse;
@@ -74,6 +76,27 @@ class CartController extends Controller
     public function removeCoupon(Cart $cart): RedirectResponse
     {
         $cart->setCoupon(null);
+
+        return back();
+    }
+
+    public function applyGiftCard(Request $request, Cart $cart, GiftCardService $giftCards): RedirectResponse
+    {
+        abort_unless(feature('gift_cards'), 404);
+        $request->validate(['gift_card' => ['required', 'string', 'max:30']]);
+        $card = GiftCard::findByCode($request->input('gift_card'));
+        $problem = $card ? $card->problem() : 'invalid';
+        if ($problem) {
+            return back()->withErrors(['gift_card' => __('checkout.gift_card.'.$problem)])->withInput();
+        }
+        $cart->setGiftCard($card);
+
+        return back()->with('status', __('checkout.gift_card.applied', ['amount' => money($giftCards->usable($card, $cart->subtotal()))]));
+    }
+
+    public function removeGiftCard(Cart $cart): RedirectResponse
+    {
+        $cart->setGiftCard(null);
 
         return back();
     }
