@@ -42,6 +42,12 @@ class AppServiceProvider extends ServiceProvider
 
         $this->applyRuntimeSettings();
         $this->registerAuthLogging();
+
+        // Menus and home sections are cached; rebuild them when the catalogue changes.
+        foreach ([\App\Models\Product::class, \App\Models\Category::class, \App\Models\Tag::class] as $model) {
+            $model::saved(fn () => \App\Support\Storefront::flush());
+            $model::deleted(fn () => \App\Support\Storefront::flush());
+        }
     }
 
     /** Mail (SMTP) and timezone can be changed from the admin without touching .env. */

@@ -11,7 +11,12 @@ use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ThumbnailController;
 use App\Http\Controllers\Shop\CartController;
+use App\Http\Controllers\Shop\CatalogController;
+use App\Http\Controllers\Shop\ExpressCheckoutController;
+use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\DownloadController;
@@ -24,11 +29,18 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | Storefront
 |--------------------------------------------------------------------------
-| The storefront pages (home, shop, product landing pages, checkout) arrive in
-| later phases once the design references are in. Views are placeholders.
 */
 
-Route::view('/', 'home')->name('home');
+Route::get('/', HomeController::class)->name('home');
+Route::get('/shop', [CatalogController::class, 'index'])->name('shop');
+Route::get('/category/{slug}', [CatalogController::class, 'category'])->name('category.show');
+Route::get('/tag/{slug}', [CatalogController::class, 'tag'])->name('tag.show');
+Route::get('/search', [CatalogController::class, 'search'])->middleware('throttle:60,1')->name('search');
+Route::get('/search/suggest', [CatalogController::class, 'suggest'])->middleware('throttle:120,1')->name('search.suggest');
+Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
+// WebP thumbnails of uploaded images, made on first request (then served as static files).
+Route::get('/thumb/{width}/{path}', ThumbnailController::class)->whereNumber('width')->where('path', '.*')
+    ->middleware('throttle:300,1')->name('thumbnail');
 
 // Language & currency switch (?lang=bn|en and ?currency=USD on any URL also work)
 Route::get('/lang/{locale}', [PreferenceController::class, 'locale'])->name('preferences.locale');
@@ -58,6 +70,8 @@ Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
 Route::post('/checkout/capture', [CartRecoveryController::class, 'capture'])->middleware('throttle:20,1')->name('checkout.capture');
 Route::get('/cart/recover/{token}', [CartRecoveryController::class, 'recover'])->middleware('throttle:20,1')->name('cart.recover');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+// Inline checkout form on the product page.
+Route::post('/checkout/express/{product}', ExpressCheckoutController::class)->middleware('throttle:10,1')->name('checkout.express');
 Route::get('/order/{order:number}/received', [CheckoutController::class, 'received'])->name('order.received');
 Route::post('/order/{order:number}/pay', [CheckoutController::class, 'pay'])->middleware('throttle:10,1')->name('order.pay');
 
