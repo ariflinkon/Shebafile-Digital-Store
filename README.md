@@ -98,6 +98,14 @@ The storefront views are placeholders until the design references arrive.
 | SEO | `sitemap.xml` (products, categories, bn/en alternates), `robots.txt` from settings, meta description / canonical / Open Graph / Search Console verification on every page, redirects (301/302, CSV import, automatic when a product or category URL changes, no chains), list of pages not found with one-click redirect. |
 | System | Admin → System health: cron heartbeat, queue backlog, failed jobs (retry / delete), nightly database backup in plain PHP (`shebafile:backup`, keeps 7, download from the panel), clear cache, recent errors from the log. |
 
+## Phase 8: reviews, questions, wishlist
+
+| Area | Details |
+|---|---|
+| Reviews | One review per customer per product (1 to 5 stars, title, text). Only buyers by default (checked against their downloads; refunded orders do not count); "Bought it" badge. Every review waits for approval unless auto-approve is on (buyers only, minimum stars set in Settings → Reviews & questions). The product's star average counts approved reviews only. Admin → Catalog → Reviews: approve, hide, public reply, bulk actions, pending count in the menu. JSON for the product page: `GET /product/{slug}/reviews?sort=&stars=&page=`. |
+| Questions | Anyone can ask on a product page (honeypot, rate limited). Admin → Catalog → Product questions: answering publishes it and e-mails the customer once. |
+| Wishlist | Heart button `POST /wishlist/{product}` (signed-in customers), list at `/account/wishlist`; fires the AddToWishlist pixel event. |
+
 ## Local development
 
 ```bash

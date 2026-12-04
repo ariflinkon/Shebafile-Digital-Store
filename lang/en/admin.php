@@ -113,6 +113,7 @@ return [
         'tracking' => 'Pixels & tracking',
         'marketing' => 'SMS, WhatsApp & marketing',
         'seo' => 'SEO',
+        'reviews' => 'Reviews & questions',
     ],
     'seo' => [
         'title' => 'SEO title',
@@ -363,5 +364,10 @@ return [
             'draft' => 'Draft', 'scheduled' => 'Scheduled', 'sending' => 'Sending', 'sent' => 'Sent', 'cancelled' => 'Cancelled',
             'queued' => 'Queued', 'failed' => 'Failed', 'skipped' => 'Skipped',
         ],
+    ],
+    'reviews' => [
+        'label' => 'Review', 'plural' => 'Reviews',
+        'question' => 'Question', 'questions' => 'Product questions',
+        'statuses' => ['pending' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Rejected', 'published' => 'Published', 'hidden' => 'Hidden'],
     ],
 ];
