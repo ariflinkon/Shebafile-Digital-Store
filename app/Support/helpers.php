@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Menu;
 use App\Services\Integrations\WebhookDispatcher;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
@@ -119,5 +120,16 @@ if (! function_exists('webhook')) {
     function webhook(string $event, array|Closure $data): void
     {
         app(WebhookDispatcher::class)->dispatch($event, $data);
+    }
+}
+
+if (! function_exists('menu')) {
+    /**
+     * A storefront menu from Admin → Content → Menus, resolved for the current language:
+     * ['title' => 'Company', 'items' => [['label', 'url', 'new_tab', 'icon', 'badge', 'children' => [...]], ...]].
+     */
+    function menu(string $location): array
+    {
+        return Menu::for($location);
     }
 }

@@ -72,6 +72,8 @@ return [
             'support_phone' => null,
             'whatsapp' => null,
             'address' => null,
+            // Social profiles shown in the footer (empty = hidden).
+            'social' => ['facebook' => null, 'youtube' => null, 'instagram' => null, 'linkedin' => null, 'tiktok' => null, 'telegram' => null, 'x' => null],
             'logo' => null,
             'logo_dark' => null,
             'favicon' => null,
