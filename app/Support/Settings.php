@@ -45,7 +45,7 @@ class Settings
             $stored = [];
         }
 
-        $all = array_replace_recursive(config('shebafile.defaults', []), $stored);
+        $all = self::merge(config('shebafile.defaults', []), $stored);
 
         foreach ($this->encryptedKeys() as $key) {
             $value = Arr::get($all, $key);
@@ -55,6 +55,22 @@ class Settings
         }
 
         return $this->resolved = $all;
+    }
+
+    /**
+     * Stored values over defaults. Keyed arrays merge key by key; lists (e.g. the events
+     * that are switched on) replace the default list instead of merging by index.
+     */
+    protected static function merge(array $defaults, array $stored): array
+    {
+        foreach ($stored as $key => $value) {
+            $default = $defaults[$key] ?? null;
+            $defaults[$key] = is_array($value) && is_array($default) && ! array_is_list($value) && ! array_is_list($default)
+                ? self::merge($default, $value)
+                : $value;
+        }
+
+        return $defaults;
     }
 
     public function get(string $key, mixed $default = null): mixed

@@ -8,6 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('partials.tracking.head')
     @stack('head')
     <title>@yield('title', t(setting('general.site_name')))</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
@@ -49,6 +50,7 @@
     </style>
 </head>
 <body>
+@include('partials.tracking.body')
 <header>
     <a href="{{ route('home') }}" aria-label="{{ t(setting('general.site_name')) }}">
         <img src="/brand/shebafile-logo.webp" alt="ShebaFile" width="130" height="36">
@@ -81,5 +83,6 @@
     @yield('content')
 </main>
 <footer class="muted">&copy; {{ bn_digits(date('Y')) }} {{ t(setting('general.site_name')) }}</footer>
+@include('partials.tracking.events')
 </body>
 </html>

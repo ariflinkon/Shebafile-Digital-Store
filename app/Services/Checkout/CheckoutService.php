@@ -7,9 +7,11 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Tracking\Identity;
 use App\Support\CurrencyManager;
 use App\Support\Phone;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -80,6 +82,8 @@ class CheckoutService
                 'device_type' => $this->deviceType((string) $request->userAgent()),
                 'locale' => app()->getLocale(),
                 'created_via' => 'checkout',
+                // Browser ids for the server-side Purchase event that fires later, when EPS confirms.
+                'meta' => ['tracking' => Arr::except(Identity::fromRequest($request, $customer), ['email', 'phone', 'name'])],
             ]);
 
             $this->addItems($order, $lines, $discount);

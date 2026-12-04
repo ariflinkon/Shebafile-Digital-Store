@@ -13,6 +13,8 @@ use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\CouponValidator;
 use App\Services\Checkout\PaymentService;
 use App\Services\Delivery\DeliveryService;
+use App\Services\Tracking\Identity;
+use App\Services\Tracking\Tracker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -35,6 +37,13 @@ class CheckoutController extends Controller
         $user = auth('web')->user();
         $coupon = Coupon::findByCode($cart->couponCode());
         $discount = $coupon ? $coupons->check($coupon, $lines, $user?->email, $user?->id)['discount'] : 0.0;
+
+        // Once per cart, not on every reload of the checkout page.
+        $fingerprint = md5($lines->map(fn ($l) => $l->product->id.'x'.$l->quantity)->join(','));
+        if ($request->session()->get('tracking.checkout_started') !== $fingerprint) {
+            $request->session()->put('tracking.checkout_started', $fingerprint);
+            app(Tracker::class)->track('InitiateCheckout', Tracker::cartData($lines, $discount), identity: Identity::fromRequest($request));
+        }
 
         return view('shop.checkout', [
             'lines' => $lines,
@@ -75,6 +84,10 @@ class CheckoutController extends Controller
 
         $order = $checkout->placeOrder($data, $user, $request);
         $cart->clear();
+        if ($order->wasRecentlyCreated && (float) $order->total > 0) {
+            app(Tracker::class)->track('AddPaymentInfo', Tracker::orderData($order), 'add-payment-info-'.$order->number,
+                Identity::fromOrder($order), $order);
+        }
 
         if ((float) $order->total <= 0) {
             $payments->markPaid($order, 'free', __('checkout.free'));
@@ -121,6 +134,8 @@ class CheckoutController extends Controller
             }
         }
 
+        $this->trackPurchaseInBrowser($order);
+
         return view('shop.received', [
             'order' => $order->load(['items', 'user']),
             'key' => $order->order_key,
@@ -135,6 +150,22 @@ class CheckoutController extends Controller
     }
 
     /** Guests open their order with the secret key; signed-in customers by owning it. */
+    /** Browser copy of Purchase (same event id as the server copy), once per order. */
+    protected function trackPurchaseInBrowser(Order $order): void
+    {
+        if (! $order->isPaid() || (float) $order->total <= 0 || ($order->meta['purchase_tracked_browser'] ?? false)) {
+            return;
+        }
+        $order->forceFill(['meta' => [...($order->meta ?? []), 'purchase_tracked_browser' => true]])->saveQuietly();
+
+        $tracker = app(Tracker::class);
+        if ($tracker->enabled('Purchase')) {
+            $tracker->browser('Purchase', Tracker::orderData($order) + ['customer' => [
+                'email' => $order->customer_email, 'phone' => $order->customer_phone,
+            ]], Tracker::purchaseEventId($order));
+        }
+    }
+
     protected function authorizeOrder(Request $request, Order $order): void
     {
         $byKey = $order->order_key && hash_equals($order->order_key, (string) $request->query('key', $request->input('key')));

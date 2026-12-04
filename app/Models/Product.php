@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -165,6 +167,24 @@ class Product extends Model
     public function lessons(): HasMany
     {
         return $this->hasMany(CourseLesson::class)->orderBy('sort')->orderBy('id');
+    }
+
+    /** Public page of the product (the storefront route arrives with the design). */
+    public function url(?string $locale = null): string
+    {
+        $url = Route::has('product.show') ? route('product.show', $this->slug) : url('/product/'.$this->slug);
+
+        return $locale ? $url.'?lang='.$locale : $url;
+    }
+
+    /** Public URL of an uploaded image path (thumbnail, gallery). */
+    public static function imageUrl(?string $path): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        return str_starts_with($path, 'http') ? $path : Storage::disk('uploads')->url($path);
     }
 
     public function isCourse(): bool
