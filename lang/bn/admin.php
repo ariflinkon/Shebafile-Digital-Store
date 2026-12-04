@@ -111,6 +111,7 @@ return [
         'delivery' => 'ডেলিভারি',
         'courses' => 'কোর্স',
         'tracking' => 'পিক্সেল ও ট্র্যাকিং',
+        'marketing' => 'SMS, WhatsApp ও মার্কেটিং',
     ],
     'seo' => [
         'title' => 'SEO টাইটেল',
@@ -323,5 +324,39 @@ return [
     'tracking' => [
         'label' => 'ট্র্যাকিং ইভেন্ট',
         'plural' => 'ট্র্যাকিং লগ',
+    ],
+    'marketing' => [
+        'templates' => ['label' => 'মেসেজ টেমপ্লেট', 'plural' => 'মেসেজ টেমপ্লেট'],
+        'segments' => ['label' => 'সেগমেন্ট', 'plural' => 'সেগমেন্ট'],
+        'campaigns' => ['label' => 'ক্যাম্পেইন', 'plural' => 'ক্যাম্পেইন'],
+        'automations' => ['label' => 'অটোমেশন', 'plural' => 'অটোমেশন'],
+        'messages' => ['label' => 'পাঠানো মেসেজ', 'plural' => 'মেসেজ লগ'],
+        'abandoned' => ['label' => 'অসম্পূর্ণ চেকআউট', 'plural' => 'অসম্পূর্ণ চেকআউট'],
+        'channels' => ['email' => 'ই-মেইল', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp'],
+        'triggers' => [
+            'cart_abandoned' => 'চেকআউট অসম্পূর্ণ',
+            'payment_pending' => 'অর্ডারের পেমেন্ট হয়নি',
+            'order_paid' => 'কেনার পরে',
+            'access_expiring' => 'অ্যাক্সেসের মেয়াদ শেষ হচ্ছে',
+            'win_back' => 'অনেক দিন কেনাকাটা নেই (উইন-ব্যাক)',
+        ],
+        'rules' => [
+            'bought_product' => 'প্রোডাক্ট কিনেছেন',
+            'not_bought_product' => 'প্রোডাক্ট কেনেননি',
+            'bought_category' => 'ক্যাটাগরি থেকে কিনেছেন',
+            'total_spent_gte' => 'মোট খরচ কমপক্ষে (৳)',
+            'orders_count_gte' => 'পেইড অর্ডার কমপক্ষে',
+            'no_order_in_days' => 'গত N দিনে অর্ডার নেই',
+            'ordered_in_days' => 'গত N দিনে অর্ডার করেছেন',
+            'registered_in_days' => 'গত N দিনে অ্যাকাউন্ট খুলেছেন',
+            'locale' => 'ভাষা',
+            'country' => 'দেশের কোড',
+            'source' => 'যেভাবে অ্যাকাউন্ট খুলেছেন',
+            'abandoned_cart' => 'অসম্পূর্ণ চেকআউট আছে',
+        ],
+        'statuses' => [
+            'draft' => 'ড্রাফট', 'scheduled' => 'নির্ধারিত', 'sending' => 'পাঠানো হচ্ছে', 'sent' => 'পাঠানো হয়েছে', 'cancelled' => 'বাতিল',
+            'queued' => 'অপেক্ষমাণ', 'failed' => 'ব্যর্থ', 'skipped' => 'বাদ',
+        ],
     ],
 ];

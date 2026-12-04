@@ -57,6 +57,8 @@ return [
         'tracking.fb_access_token',
         'tracking.ga4_api_secret',
         'tracking.tiktok_access_token',
+        'marketing.sms_api_key',
+        'marketing.whatsapp_token',
     ],
 
     /*
@@ -201,6 +203,27 @@ return [
             'events' => ['PageView', 'ViewContent', 'ViewCategory', 'Search', 'AddToCart', 'AddToWishlist',
                 'InitiateCheckout', 'AddPaymentInfo', 'Purchase', 'Lead', 'CompleteRegistration'],
             'debug_log' => true,              // keep server event answers (Admin → Tracking log, 14 days)
+        ],
+
+        // Marketing only: SMS and WhatsApp never carry product delivery.
+        'marketing' => [
+            'sms_enabled' => false,
+            'sms_provider' => 'bulksmsbd',    // bulksmsbd | smsnetbd | custom
+            'sms_url' => null,                // custom: https://…?key={api_key}&to={to}&msg={message}&from={sender_id}
+            'sms_method' => 'GET',            // GET | POST
+            'sms_api_key' => null,
+            'sms_sender_id' => null,
+            'sms_success_contains' => null,   // text the provider's answer contains when the SMS was accepted
+            'whatsapp_enabled' => false,
+            'whatsapp_phone_number_id' => null,
+            'whatsapp_token' => null,         // permanent system-user token (Meta Business)
+            'whatsapp_graph_version' => 'v26.0',
+            'utm_source' => 'shebafile',
+            'sends_per_minute' => 60,         // campaign speed (shared hosting mail limits)
+            'quiet_start' => 22,              // no SMS / WhatsApp from 10 PM …
+            'quiet_end' => 9,                 // … to 9 AM (Bangladesh time)
+            'double_opt_in' => true,          // newsletter sign-ups confirm by e-mail first
+            'abandoned_after_minutes' => 30,  // a checkout counts as abandoned after this
         ],
 
         'theme' => [

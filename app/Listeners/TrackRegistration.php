@@ -15,7 +15,7 @@ class TrackRegistration
     public function handle(Registered $event): void
     {
         $user = $event->user;
-        if (! $user instanceof User || in_array($user->source, ['guest_checkout', 'import', 'admin'], true) || app()->runningInConsole() && ! app()->runningUnitTests()) {
+        if (! $user instanceof User || in_array($user->source, ['guest_checkout', 'import', 'admin', 'newsletter'], true) || app()->runningInConsole() && ! app()->runningUnitTests()) {
             return;
         }
 

@@ -141,7 +141,7 @@ class UserResource extends Resource
                 TernaryFilter::make('email_verified_at')->label(__('admin.users.verified'))->nullable(),
                 SelectFilter::make('source')->label(__('admin.users.source'))->options([
                     'register' => 'register', 'google' => 'google', 'facebook' => 'facebook',
-                    'guest_checkout' => 'guest_checkout', 'admin' => 'admin', 'lead_magnet' => 'lead_magnet', 'import' => 'import',
+                    'guest_checkout' => 'guest_checkout', 'admin' => 'admin', 'lead_magnet' => 'lead_magnet', 'newsletter' => 'newsletter', 'import' => 'import',
                 ]),
                 TrashedFilter::make(),
             ])

@@ -118,6 +118,7 @@ php artisan shebafile:import-legacy \
 | Settings → Delivery | ইমেইলের ডাউনলোড লিংক কত দিন কাজ করবে (ডিফল্ট ৩০), প্রতিটি ফাইলের লিংক কত মিনিট (ডিফল্ট ৬০), লাইসেন্স কী-এর শুরুর অক্ষর |
 | Settings → Courses | ভিডিওর উপর শিক্ষার্থীর ইমেইল, সার্টিফিকেট, Bunny Stream (ঐচ্ছিক: Library ID ও Token key) |
 | Settings → Pixels & tracking | Facebook Pixel ID + Conversions API token, GA4 Measurement ID + API secret, Google Ads ID/লেবেল, TikTok Pixel ID + token। "Send a test event" দিয়ে যাচাই করুন, তারপর System → Tracking log দেখুন। Facebook/Google ক্যাটালগে ফিড দিন: `https://shebafile.com/feeds/facebook.xml` |
+| Settings → SMS, WhatsApp & marketing | SMS গেটওয়ে (BulkSMSBD / sms.net.bd / অন্য যেকোনো URL), API key, Sender ID; WhatsApp Cloud API-র Phone number ID ও টোকেন। "Send test SMS" দিয়ে যাচাই করুন। SMS/WhatsApp শুধু মার্কেটিংয়ে, ডেলিভারি সবসময় ইমেইলে। Hostinger-এর ইমেইল লিমিট মাথায় রেখে "messages per minute" কম রাখুন |
 | Users → Roles | স্টাফদের রোল: Admin, Manager, Support, Content Editor, Accountant |
 
 ## ৭. Cloudflare (প্রস্তাবিত)

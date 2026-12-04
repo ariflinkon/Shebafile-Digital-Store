@@ -111,6 +111,7 @@ return [
         'delivery' => 'Delivery',
         'courses' => 'Courses',
         'tracking' => 'Pixels & tracking',
+        'marketing' => 'SMS, WhatsApp & marketing',
     ],
     'seo' => [
         'title' => 'SEO title',
@@ -323,5 +324,39 @@ return [
     'tracking' => [
         'label' => 'Tracking event',
         'plural' => 'Tracking log',
+    ],
+    'marketing' => [
+        'templates' => ['label' => 'Message template', 'plural' => 'Message templates'],
+        'segments' => ['label' => 'Segment', 'plural' => 'Segments'],
+        'campaigns' => ['label' => 'Campaign', 'plural' => 'Campaigns'],
+        'automations' => ['label' => 'Automation', 'plural' => 'Automations'],
+        'messages' => ['label' => 'Sent message', 'plural' => 'Message log'],
+        'abandoned' => ['label' => 'Abandoned checkout', 'plural' => 'Abandoned checkouts'],
+        'channels' => ['email' => 'E-mail', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp'],
+        'triggers' => [
+            'cart_abandoned' => 'Checkout abandoned',
+            'payment_pending' => 'Order not paid',
+            'order_paid' => 'After purchase',
+            'access_expiring' => 'Access about to expire',
+            'win_back' => 'No purchase for a while (win-back)',
+        ],
+        'rules' => [
+            'bought_product' => 'Bought product',
+            'not_bought_product' => 'Did not buy product',
+            'bought_category' => 'Bought from category',
+            'total_spent_gte' => 'Total spent at least (৳)',
+            'orders_count_gte' => 'Paid orders at least',
+            'no_order_in_days' => 'No order in the last N days',
+            'ordered_in_days' => 'Ordered in the last N days',
+            'registered_in_days' => 'Signed up in the last N days',
+            'locale' => 'Language',
+            'country' => 'Country code',
+            'source' => 'Signed up through',
+            'abandoned_cart' => 'Has an abandoned checkout',
+        ],
+        'statuses' => [
+            'draft' => 'Draft', 'scheduled' => 'Scheduled', 'sending' => 'Sending', 'sent' => 'Sent', 'cancelled' => 'Cancelled',
+            'queued' => 'Queued', 'failed' => 'Failed', 'skipped' => 'Skipped',
+        ],
     ],
 ];

@@ -19,7 +19,7 @@ return [
     'email_hint' => 'Your files and download links are sent to this address.',
     'phone' => 'Mobile number',
     'note' => 'Note (optional)',
-    'marketing_consent' => 'Send me offers and updates (you can unsubscribe any time)',
+    'marketing_consent' => 'Send me offers and updates by e-mail, SMS and WhatsApp (you can unsubscribe any time)',
     'terms' => 'I agree to the terms and refund policy',
     'bump_title' => 'Add to your order',
     'pay' => 'Pay :amount',
