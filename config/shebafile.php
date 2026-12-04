@@ -24,7 +24,7 @@ return [
     // Typography. Admin panel: Inter. The storefront's Bangla + English pair is chosen with the
     // frontend design; until then the placeholder pages use Inter with the system Bangla font.
     'fonts' => [
-        'admin' => 'Inter',
+        'admin' => 'Plus Jakarta Sans + Anek Bangla',
         'bn' => 'Inter',
         'en' => 'Inter',
         'google_fonts_url' => 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',

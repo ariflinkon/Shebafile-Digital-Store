@@ -106,8 +106,12 @@ class AdminPanelAccessTest extends TestCase
 
         $html = $this->actingAs($admin, 'admin')->get('/admin/users')->getContent();
         $this->assertMatchesRegularExpression('/<html\s+lang="en"/', $html);
-        $this->assertStringContainsString('--sidebar-width: 15rem', $html);
-        $this->assertStringContainsString('--sf-side-bg: #1B1356', $html);
+        $this->assertStringContainsString('--sidebar-width: 15.5rem', $html);
+        $this->assertStringContainsString('--sf-indigo: #1B1356', $html);
+        // Sidebar from the top (no top bar) with the white logo and "ShebaFile Admin" under it.
+        $this->assertStringNotContainsString('fi-body-has-topbar', $html);
+        $this->assertStringContainsString('brand/shebafile-logo-white.webp', $html);
+        $this->assertStringContainsString('ShebaFile Admin', $html);
     }
 
     public function test_admin_panel_uses_the_staff_language(): void
@@ -122,7 +126,9 @@ class AdminPanelAccessTest extends TestCase
         $html = $this->actingAs($admin, 'admin')->get('/admin/users')->getContent();
         $this->assertMatchesRegularExpression('/<html\s+lang="bn"/', $html);
         $this->assertStringNotContainsString('Hind Siliguri', $html);
-        $this->assertStringContainsString('Inter', $html);
+        // Same type as the storefront.
+        $this->assertStringContainsString('Plus Jakarta Sans', $html);
+        $this->assertStringContainsString('Anek+Bangla', $html);
     }
 
     public function test_admin_email_sign_in_code_is_sent_at_once_even_with_a_database_queue(): void

@@ -8,7 +8,8 @@ use App\Http\Middleware\Admin\SetAdminLocale;
 use App\Notifications\Auth\AdminSignInCode;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
-use Filament\FontProviders\GoogleFontProvider;
+use Filament\Enums\GlobalSearchPosition;
+use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -20,7 +21,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -54,18 +54,51 @@ class AdminPanelProvider extends PanelProvider
                 EmailAuthentication::make()->codeNotification(AdminSignInCode::class),
             ], isRequired: true)
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
-            ->brandName('ShebaFile')
-            ->brandLogo(asset('brand/shebafile-logo.webp'))
-            ->brandLogoHeight('2.1rem')
+            ->brandName('ShebaFile Admin')
+            // White logo + "ShebaFile Admin" on the dark sidebar; the normal logo on the sign-in pages.
+            ->brandLogo(fn () => view('filament.admin.logo'))
+            ->brandLogoHeight('auto')
             ->favicon(asset('favicon.ico'))
             ->colors([
-                'primary' => Color::hex(config('shebafile.brand.royal_purple')),
-                'info' => Color::hex(config('shebafile.brand.deep_violet')),
-                'gray' => Color::Slate,
+                // Exact brand shades (Color::hex would re-scale them): 600 = Royal Purple #771095, the storefront button colour.
+                'primary' => [
+                    50 => 'oklch(0.975 0.012 314)', 100 => 'oklch(0.931 0.028 313)', 200 => 'oklch(0.861 0.071 315)',
+                    300 => 'oklch(0.775 0.137 315)', 400 => 'oklch(0.636 0.237 317)', 500 => 'oklch(0.517 0.237 316)',
+                    600 => 'oklch(0.428 0.198 316)', 700 => 'oklch(0.364 0.167 316)', 800 => 'oklch(0.310 0.139 316)',
+                    900 => 'oklch(0.251 0.109 316)', 950 => 'oklch(0.190 0.080 316)',
+                ],
+                // 600 = Deep Violet #402B99.
+                'info' => [
+                    50 => 'oklch(0.970 0.015 284)', 100 => 'oklch(0.935 0.033 284)', 200 => 'oklch(0.870 0.070 284)',
+                    300 => 'oklch(0.780 0.110 284)', 400 => 'oklch(0.640 0.160 284)', 500 => 'oklch(0.520 0.180 284)',
+                    600 => 'oklch(0.389 0.169 284)', 700 => 'oklch(0.330 0.145 284)', 800 => 'oklch(0.280 0.120 284)',
+                    900 => 'oklch(0.235 0.100 284)', 950 => 'oklch(0.180 0.075 284)',
+                ],
+                // Neutral greys with the storefront's faint violet tint (ink #1B1356, text #3E3863, muted #6E6893, lines #E3DFEE).
+                'gray' => [
+                    50 => 'oklch(0.975 0.006 295)',
+                    100 => 'oklch(0.952 0.010 295)',
+                    200 => 'oklch(0.912 0.016 295)',
+                    300 => 'oklch(0.850 0.022 295)',
+                    400 => 'oklch(0.700 0.035 292)',
+                    500 => 'oklch(0.545 0.050 290)',
+                    600 => 'oklch(0.455 0.058 288)',
+                    700 => 'oklch(0.370 0.065 286)',
+                    800 => 'oklch(0.290 0.075 284)',
+                    900 => 'oklch(0.225 0.085 282)',
+                    950 => 'oklch(0.160 0.065 282)',
+                ],
+                'success' => Color::hex('#13804A'),
+                'danger' => Color::hex('#D3263F'),
             ])
-            ->font(config('shebafile.fonts.admin', 'Inter'), provider: GoogleFontProvider::class)
-            // Narrow, deep-coloured sidebar so the content area gets the width.
-            ->sidebarWidth('15rem')
+            // Same type as the storefront: Plus Jakarta Sans for Latin, Anek Bangla for Bangla.
+            ->font('Plus Jakarta Sans', url: 'https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap')
+            // Narrow, deep-coloured sidebar from the top of the page down, so the content area gets the width.
+            // No top bar: search and the user menu live in the sidebar.
+            ->topbar(false)
+            ->globalSearch(position: GlobalSearchPosition::Sidebar)
+            ->userMenu(position: UserMenuPosition::Sidebar)
+            ->sidebarWidth('15.5rem')
             ->sidebarCollapsibleOnDesktop()
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.admin.theme'))
             ->maxContentWidth('full')
@@ -92,7 +125,6 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([Dashboard::class])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([AccountWidget::class])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
