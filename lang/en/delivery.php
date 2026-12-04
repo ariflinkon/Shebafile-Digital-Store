@@ -27,6 +27,7 @@ return [
         'customer' => 'there',
         'intro' => 'Thank you for your order :number. Your purchase is ready:',
         'license' => 'License key for **:product**: `:key`',
+        'course' => '[Start the course](:url) (sign in with this e-mail).',
         'action' => 'Open my downloads',
         'link_valid' => 'This button works for :days days. You can always ask for a fresh link from the page it opens.',
         'claim' => 'Want to see your purchases any time? [Set a password for your account](:url).',

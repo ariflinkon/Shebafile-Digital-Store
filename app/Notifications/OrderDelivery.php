@@ -46,6 +46,9 @@ class OrderDelivery extends Notification implements ShouldQueue
                 $line .= ' · '.__('delivery.available_until', ['date' => $entitlement->expires_at->translatedFormat('j F Y')]);
             }
             $mail->line($line);
+            if ($product->isCourse()) {
+                $mail->line(__('delivery.mail.course', ['url' => route('learn.start', $product->slug)]));
+            }
             if ($note = t($product->purchase_note)) {
                 $mail->line($note);
             }

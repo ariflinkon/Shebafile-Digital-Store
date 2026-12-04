@@ -155,6 +155,8 @@ class ProductResource extends Resource
                                 ->helperText(__('admin.products.has_license_hint')),
                             TextInput::make('license_activation_limit')->label(__('admin.licenses.activation_limit'))->numeric()->minValue(1)
                                 ->placeholder(__('admin.products.unlimited'))->visible(fn (Get $get) => (bool) $get('has_license')),
+                            Toggle::make('certificate_enabled')->label(__('admin.courses.certificate_enabled'))->inline(false)
+                                ->visible(fn (Get $get) => $get('type') === 'course')->default(true),
                             TextInput::make('license_validity_days')->label(__('admin.products.license_validity_days'))->numeric()->minValue(1)
                                 ->placeholder(__('admin.delivery.lifetime'))->visible(fn (Get $get) => (bool) $get('has_license')),
                         ]),
@@ -299,6 +301,15 @@ class ProductResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            RelationManagers\SectionsRelationManager::class,
+            RelationManagers\LessonsRelationManager::class,
+            RelationManagers\StudentsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

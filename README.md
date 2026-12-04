@@ -45,6 +45,16 @@ Digital product store for Bangladesh (and international buyers): courses, templa
 | Admin | Order page: downloads/licenses section, "Resend delivery e-mail", "Reset downloads" (optionally extend days). Licenses (list, issue by hand, revoke, free activations). Product: license settings and "E-mail buyers about an update" for new versions. Settings → Delivery. |
 | Old shop | `shebafile:grant-access` gives the imported paid orders download access counted from the import day, with no e-mails; the importer runs it automatically. |
 
+## Phase 4b: courses
+
+| Area | Details |
+|---|---|
+| Curriculum | Course products get Sections and Lessons tabs on the product page: video, text or file lessons, free preview lessons, drip (opens N days after purchase), drag to reorder, drafts. |
+| Video | YouTube (unlisted, no-cookie embed), Vimeo (private, domain-locked), Bunny Stream (token-signed embed links), or a privately uploaded MP4 streamed with seeking through a signed link (4 h). Student's e-mail shown over the video. |
+| Learning | `/learn/{course}` continues at the next unfinished lesson; mark done/not done; progress %; Account → Courses. Purchase = enrolment, so refunds remove access. |
+| Certificate | Issued when every published lesson is done (global and per-course switch), printable, verifiable at `/certificate/{code}`. |
+| Admin | Students tab (progress, access), Settings → Courses (watermark, certificates, Bunny Stream library + encrypted token key). |
+
 The storefront views are placeholders until the design references arrive.
 
 ## Local development
