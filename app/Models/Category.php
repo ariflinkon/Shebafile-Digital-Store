@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Route;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -36,6 +37,23 @@ class Category extends Model
                 $category->slug = Slug::unique(static::class, Slug::source($category->name), $category->getKey());
             }
         });
+        static::updated(function (Category $category) {
+            if ($category->wasChanged('slug') && filled($category->getOriginal('slug')) && setting('seo.auto_redirect_slugs', true)) {
+                Redirect::point(static::path($category->getOriginal('slug')), static::path($category->slug), 'auto');
+            }
+        });
+    }
+
+    public static function path(string $slug): string
+    {
+        return '/category/'.$slug;
+    }
+
+    public function url(?string $locale = null): string
+    {
+        $url = Route::has('category.show') ? route('category.show', $this->slug) : url(static::path($this->slug));
+
+        return $locale ? $url.'?lang='.$locale : $url;
     }
 
     public function parent(): BelongsTo

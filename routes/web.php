@@ -10,6 +10,7 @@ use App\Http\Controllers\FeedController;
 use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PreferenceController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Controllers\Shop\CheckoutController;
@@ -30,6 +31,10 @@ Route::view('/', 'home')->name('home');
 // Language & currency switch (?lang=bn|en and ?currency=USD on any URL also work)
 Route::get('/lang/{locale}', [PreferenceController::class, 'locale'])->name('preferences.locale');
 Route::get('/currency/{code}', [PreferenceController::class, 'currency'])->name('preferences.currency');
+
+// Search engines. (public/robots.txt must not exist, or the web server serves that file instead.)
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
 // Product catalogue feeds for Facebook Commerce Manager and Google Merchant Center.
 Route::get('/feeds/{channel}.xml', [FeedController::class, 'products'])->whereIn('channel', ['facebook', 'google'])

@@ -30,3 +30,9 @@ Schedule::command('orders:expire-pending')->hourly()->withoutOverlapping(30);
 
 // Marketing: scheduled campaigns + automations (abandoned cart, unpaid order, follow-up, expiring access, win-back).
 Schedule::command('marketing:dispatch')->everyFiveMinutes()->withoutOverlapping(15);
+
+// Database backup every night (keeps 7). Hostinger also keeps its own daily backups of files + database.
+Schedule::command('shebafile:backup --keep=7')->dailyAt('03:30')->withoutOverlapping(60);
+
+// Heartbeat: Admin → System shows when the cron last ran (a stopped cron means no e-mails are sent).
+Schedule::call(fn () => cache()->forever('system.scheduler_last_run', now()->timestamp))->name('scheduler-heartbeat')->everyMinute();
