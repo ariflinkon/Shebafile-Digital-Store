@@ -51,6 +51,8 @@ class AdminNavigation
             // Channels: e-mail, SMS and WhatsApp together.
             R\MarketingMessages\MarketingMessageResource::class => ['channels', 1],
             Settings\MailSettings::class => ['channels', 2],
+            R\EmailTemplates\EmailTemplateResource::class => ['channels', 2, Settings\MailSettings::class],
+            R\EmailLogs\EmailLogResource::class => ['channels', 2, Settings\MailSettings::class],
             R\SmsMessages\SmsMessageResource::class => ['channels', 10],
             R\SmsDevices\SmsDeviceResource::class => ['channels', 11, R\SmsMessages\SmsMessageResource::class],
             R\SmsInbox\SmsInboxResource::class => ['channels', 12, R\SmsMessages\SmsMessageResource::class],
@@ -97,6 +99,7 @@ class AdminNavigation
             Settings\SupportSettings::class => ['settings', 12],
             Settings\GiftCardSettings::class => ['settings', 13],
             Settings\SocialProofSettings::class => ['settings', 14],
+            Settings\SecuritySettings::class => ['settings', 15],
 
             // System: staff, security, integrations, maintenance.
             R\Roles\RoleResource::class => ['system', 1],

@@ -5,7 +5,6 @@ namespace App\Services\Checkout;
 use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Middleware\CaptureAttribution;
 use App\Models\AbandonedCart;
-use App\Models\Coupon;
 use App\Models\GiftCard;
 use App\Models\Order;
 use App\Models\Product;
@@ -48,16 +47,13 @@ class CheckoutService
         $lines = $lines->concat($this->cart->bumps()->filter(fn (CartLine $l) => in_array($l->product->id, $bumpIds, true)));
 
         $email = strtolower(trim($data['email']));
-        $coupon = Coupon::findByCode($this->cart->couponCode());
-        $discount = 0.0;
-        if ($coupon) {
-            $check = $this->coupons->check($coupon, $lines, $email, $user?->id);
-            if ($check['error']) {
-                $this->cart->setCoupon(null);
-                throw ValidationException::withMessages(['coupon' => $check['error']]);
-            }
-            $discount = $check['discount'];
+        $offer = $this->coupons->resolve($this->cart->couponCode(), $lines, $email, $user?->id);
+        if ($offer['error']) {
+            $this->cart->setCoupon(null);
+            throw ValidationException::withMessages(['coupon' => $offer['error']]);
         }
+        $coupon = $offer['coupon'];
+        $discount = $offer['discount'];
 
         $subtotal = round($lines->sum(fn (CartLine $l) => $l->total()), 2);
         $total = max(0, round($subtotal - $discount, 2));
@@ -106,6 +102,7 @@ class CheckoutService
                     'tracking' => Arr::except(Identity::fromRequest($request, $customer), ['email', 'phone', 'name']),
                     'affiliate' => $affiliate,
                     'gift_card' => $giftCard?->maskedCode(),
+                    'fields' => $data['custom_fields'] ?? null,
                 ]),
             ]);
 

@@ -206,6 +206,7 @@ class OrderResource extends Resource
                         ->url(fn (Order $record) => $record->user_id
                             ? UserResource::getUrl('edit', ['record' => $record->user_id]) : null),
                     TextEntry::make('customer_note')->label(__('admin.orders.customer_note'))->placeholder('—'),
+                    KeyValueEntry::make('meta.fields')->label(__('Checkout answers'))->visible(fn ($record) => filled($record->meta['fields'] ?? null))->columnSpanFull(),
                 ]),
                 Section::make(__('admin.orders.attribution'))->collapsed()->schema([
                     KeyValueEntry::make('attribution')->hiddenLabel()->placeholder('—'),

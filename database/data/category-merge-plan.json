@@ -1,0 +1,26 @@
+{
+  "_note": "Run: php artisan shebafile:merge-categories --dry-run (then without --dry-run). 'from' entries are 'Parent > Child' paths, matched on the Bangla or English name. Approved by the store owner before running on the live site.",
+  "categories": [
+    {"bn": "অনলাইন কোর্স", "en": "Online Courses", "from": ["অনলাইন কোর্স", "Education & Career > Courses", "Education & Career"], "children": [
+      {"bn": "আর্কিটেকচার ও সিভিল ইঞ্জিনিয়ারিং", "en": "Architecture & Civil Engineering", "from": ["অনলাইন কোর্স > আর্কিটেকচার ও সিভিল ইঞ্জিনিয়ারিং", "Education & Career > Architecture", "Education & Career > Civil Engineering"]},
+      {"bn": "AI ও অটোমেশন", "en": "AI & Automation", "from": ["অনলাইন কোর্স > AI ও অটোমেশন"]},
+      {"bn": "GIS, ভূমি জরিপ ও ম্যাপিং", "en": "GIS, Land Survey & Mapping", "from": ["অনলাইন কোর্স > GIS ও রিমোট সেন্সিং", "অনলাইন কোর্স > ভূমি জরিপ ও ম্যাপিং"]},
+      {"bn": "অনলাইন বিজনেস ও ক্যারিয়ার", "en": "Online Business & Career", "from": ["অনলাইন কোর্স > অনলাইন বিজনেস", "অনলাইন কোর্স > ব্যবসা ও ক্যারিয়ার", "অনলাইন কোর্স > সোশ্যাল মিডিয়া ও ক্রিয়েটর স্কিল"]},
+      {"bn": "আইটি, ইলেকট্রিক্যাল ও টেকনিক্যাল", "en": "IT, Electrical & Technical", "from": ["অনলাইন কোর্স > আইটি ও সাইবার সিকিউরিটি", "অনলাইন কোর্স > ইলেকট্রিক্যাল ও টেকনিক্যাল স্কিল"]},
+      {"bn": "চাকরি, বিসিএস ও একাডেমিক", "en": "Jobs, BCS & Academic", "from": ["অনলাইন কোর্স > চাকরি ও বিসিএস প্রস্তুতি", "অনলাইন কোর্স > একাডেমিক প্রোগ্রাম", "অনলাইন কোর্স > মেডিক্যাল শিক্ষা"]},
+      {"bn": "ডিজাইন ও অ্যানিমেশন", "en": "Design & Animation", "from": ["অনলাইন কোর্স > ডিজাইন ও অ্যানিমেশন"]},
+      {"bn": "ফাইন্যান্স, ট্যাক্স ও ব্যক্তিগত উন্নয়ন", "en": "Finance, Tax & Personal Growth", "from": ["অনলাইন কোর্স > ফাইন্যান্স ও ট্যাক্স", "অনলাইন কোর্স > ব্যক্তিগত উন্নয়ন"]},
+      {"bn": "ভাষা শিক্ষা", "en": "Language Learning", "from": ["অনলাইন কোর্স > ভাষা শিক্ষা"]}
+    ]},
+    {"bn": "ই-বুক ও শিক্ষা উপকরণ", "en": "Ebooks & Study Materials", "from": ["Education & Career > Ebooks", "বই ও ই-বুক > ভাষা শিক্ষা", "বই ও ই-বুক", "ডিজিটাল ডাউনলোড > শিক্ষা উপকরণ"]},
+    {"bn": "টেমপ্লেট ও অফিস ফাইল", "en": "Templates & Office Files", "from": ["Office & Business"], "children": [
+      {"bn": "Excel ফাইল", "en": "Excel Files", "from": ["Office & Business > Excel Files"]},
+      {"bn": "Word ও অফিস ডকুমেন্ট", "en": "Word & Office Documents", "from": ["Office & Business > Word Templates", "Office & Business > Office Documents", "ডিজিটাল ডাউনলোড > টেমপ্লেট"]},
+      {"bn": "গ্রাফিক্স ও ভিডিও বান্ডেল", "en": "Graphics & Video Bundles", "from": ["Creative & Design > Graphics Bundle", "Creative & Design", "ডিজিটাল ডাউনলোড > ভিডিও বান্ডেল"]}
+    ]},
+    {"bn": "ভূমি তথ্য ও ম্যাপ", "en": "Land Records & Maps", "from": ["ভূমি তথ্য > মৌজা ম্যাপ", "ভূমি তথ্য", "ডিজিটাল ডাউনলোড > ম্যাপ ও ভূমি তথ্য", "ডিজিটাল ডাউনলোড > আইনি ও ভূমি নথি"]},
+    {"bn": "সফটওয়্যার ও অ্যাপ", "en": "Software & Apps", "from": ["Tech & Developer > Software", "Tech & Developer > APK", "Tech & Developer", "সফটওয়্যার > ব্যবসা ও হিসাব", "সফটওয়্যার"]},
+    {"bn": "প্রিমিয়াম অ্যাকাউন্ট", "en": "Premium Accounts", "from": ["সাবস্ক্রিপশন ও অ্যাকাউন্ট", "সাবস্ক্রিপশন ও অ্যাকাউন্ট > ডিজাইন টুলস", "সাবস্ক্রিপশন ও অ্যাকাউন্ট > ভিডিও এডিটিং", "সাবস্ক্রিপশন ও অ্যাকাউন্ট > মোবাইল অ্যাপ", "সাবস্ক্রিপশন ও অ্যাকাউন্ট > লার্নিং অ্যাপ"]}
+  ],
+  "remove_if_empty": ["ডিজিটাল ডাউনলোড", "Uncategorized"]
+}

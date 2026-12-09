@@ -50,6 +50,7 @@ return [
         'auth.google_client_secret',
         'auth.facebook_client_secret',
         'mail.password',
+        'security.turnstile_secret',
         'mail.brevo_key',
         'mail.sendlayer_key',
         'locale.geo_api_key',

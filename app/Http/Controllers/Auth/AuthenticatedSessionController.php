@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Auth\AccountProvisioner;
 use App\Services\Auth\LoginService;
 use App\Services\Auth\SocialAuthService;
+use App\Services\Security\Captcha;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class AuthenticatedSessionController extends Controller
             'email' => ['required', 'string', 'email', 'max:191'],
             'password' => ['required', 'string', 'max:255'],
         ]);
+        Captcha::verify($request, 'login');
 
         $throttleKey = Str::transliterate(Str::lower($data['email']).'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
