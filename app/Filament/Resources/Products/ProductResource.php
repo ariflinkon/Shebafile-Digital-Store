@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\BlockBuilder;
+use App\Filament\Support\PageScriptFields;
 use App\Filament\Support\PlacedInNavigation;
 use App\Models\Category;
 use App\Models\Product;
@@ -145,7 +146,12 @@ class ProductResource extends Resource
                         TextInput::make('slug')->label(__('admin.common.slug'))->maxLength(150)
                             ->helperText(__('admin.common.slug_hint'))
                             ->dehydrateStateUsing(fn ($state) => filled($state) ? Slug::make($state) : null)
-                            ->unique(ignoreRecord: true),
+                            ->unique(ignoreRecord: true)
+                            ->rule(fn (?Product $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                                if (filled($value) && Slug::takenAtRoot(Slug::make($value), $record)) {
+                                    $fail(__('This address is already used by a page, another product or the store. Choose another one.'));
+                                }
+                            }),
                         RichEditor::make('short_description.bn')->label(__('admin.products.short_description').' (বাংলা)')
                             ->toolbarButtons([['bold', 'italic', 'link'], ['bulletList', 'orderedList'], ['undo', 'redo']]),
                         RichEditor::make('short_description.en')->label(__('admin.products.short_description').' (English)')
@@ -228,6 +234,9 @@ class ProductResource extends Resource
                             ->disk('uploads')->directory('products')->maxSize(4096),
                         FileUpload::make('gallery')->label(__('admin.products.gallery'))->image()->multiple()->reorderable()
                             ->disk('uploads')->directory('products')->maxSize(4096)->maxFiles(12),
+                        FileUpload::make('sample_file')->label(__('Free sample (PDF or image)'))
+                            ->helperText(__('A preview anyone can download from the product page, e.g. the first pages of an e-book.'))
+                            ->disk('uploads')->directory('samples')->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])->maxSize(20 * 1024),
                         Grid::make(2)->schema([
                             TextInput::make('demo_video_url')->label(__('admin.products.demo_video_url'))->url(),
                             TextInput::make('live_preview_url')->label(__('admin.products.live_preview_url'))->url(),
@@ -297,6 +306,7 @@ class ProductResource extends Resource
                         TextInput::make('seo.title')->label(__('admin.seo.title'))->maxLength(70),
                         Textarea::make('seo.description')->label(__('admin.seo.description'))->rows(2)->maxLength(170),
                         Toggle::make('seo.noindex')->label(__('admin.seo.noindex')),
+                        PageScriptFields::make(),
                     ]),
                 ]),
             ]),

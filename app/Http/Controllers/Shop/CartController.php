@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
 use App\Models\GiftCard;
+use App\Models\Product;
 use App\Models\ProductDailyStat;
 use App\Services\Checkout\Cart;
 use App\Services\Checkout\CheckoutService;
@@ -45,7 +46,7 @@ class CartController extends Controller
         // "Frequently bought together": extra products ticked on the product page.
         $extra = collect((array) $request->input('with', []))->map(fn ($id) => (int) $id)->filter()->unique()->take(5);
         if ($extra->isNotEmpty()) {
-            foreach (\App\Models\Product::query()->live()->whereKey($extra->all())->whereKeyNot($found->id)->get() as $more) {
+            foreach (Product::query()->live()->whereKey($extra->all())->whereKeyNot($found->id)->get() as $more) {
                 $cart->add($more);
                 ProductDailyStat::cart($more);
             }

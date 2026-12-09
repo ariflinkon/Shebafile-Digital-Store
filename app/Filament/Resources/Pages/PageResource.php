@@ -5,8 +5,10 @@ namespace App\Filament\Resources\Pages;
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\BlockBuilder;
 use App\Filament\Support\ContentFields;
+use App\Filament\Support\PageScriptFields;
 use App\Filament\Support\PlacedInNavigation;
 use App\Models\Page;
+use App\Models\Product;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -75,10 +77,13 @@ class PageResource extends Resource
                     ContentFields::slug(fn () => function (string $attribute, $value, \Closure $fail) {
                         if (filled($value) && in_array(mb_strtolower($value), static::reservedSlugs(), true)) {
                             $fail(__('This address is used by the store. Choose another one.'));
+                        } elseif (filled($value) && Product::withTrashed()->where('slug', mb_strtolower($value))->exists()) {
+                            $fail(__('A product already uses this address. Choose another one.'));
                         }
                     }),
                 ]),
                 Section::make(__('Sections'))->schema([BlockBuilder::make()]),
+                PageScriptFields::make(),
             ]),
             Group::make()->columnSpan(['lg' => 1])->schema([
                 Section::make(__('admin.products.publish'))->schema([

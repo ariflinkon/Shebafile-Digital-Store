@@ -60,6 +60,8 @@ return [
         'tracking.fb_access_token',
         'tracking.ga4_api_secret',
         'tracking.tiktok_access_token',
+        'tracking.pinterest_access_token',
+        'tracking.snapchat_access_token',
     ],
 
     /*

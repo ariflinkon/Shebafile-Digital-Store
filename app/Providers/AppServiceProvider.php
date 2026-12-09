@@ -8,12 +8,15 @@ use App\Models\Menu;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\Geo\GeoLocator;
 use App\Services\Mail\MailSetup;
 use App\Services\Mail\TemplatedMailChannel;
+use App\Services\Tracking\PageScripts;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
+use App\Support\Storefront;
 use App\Support\VisitorContext;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -40,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(GeoLocator::class);
         // One per request (also correct under Octane / queue workers).
         $this->app->scoped(VisitorContext::class);
+        $this->app->scoped(PageScripts::class);
         // Staff wording from Admin → Channels → E-mail templates, and failures in the e-mail log.
         $this->app->bind(MailChannel::class, TemplatedMailChannel::class);
     }
@@ -70,9 +74,9 @@ class AppServiceProvider extends ServiceProvider
         $this->registerAuthLogging();
 
         // Menus and home sections are cached; rebuild them when the catalogue changes.
-        foreach ([\App\Models\Product::class, \App\Models\Category::class, \App\Models\Tag::class] as $model) {
-            $model::saved(fn () => \App\Support\Storefront::flush());
-            $model::deleted(fn () => \App\Support\Storefront::flush());
+        foreach ([Product::class, Category::class, Tag::class] as $model) {
+            $model::saved(fn () => Storefront::flush());
+            $model::deleted(fn () => Storefront::flush());
         }
 
         // E-mail driver from Admin → Settings → E-mail (own server SMTP, PHP mail, Brevo, SendLayer), read only when mail is used.

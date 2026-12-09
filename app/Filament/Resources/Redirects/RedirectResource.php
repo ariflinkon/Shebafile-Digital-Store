@@ -71,7 +71,7 @@ class RedirectResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
-            TextInput::make('from_path')->label(__('Old address'))->required()->maxLength(500)->placeholder('/product/old-name')
+            TextInput::make('from_path')->label(__('Old address'))->required()->maxLength(500)->placeholder('/old-name')
                 ->helperText(__('Path only; the domain and ?query are ignored.'))
                 ->rule(fn (?Redirect $record) => function ($attribute, $value, $fail) use ($record) {
                     $exists = Redirect::query()->where('from_path', Redirect::normalize($value))
@@ -80,7 +80,7 @@ class RedirectResource extends Resource
                         $fail(__('This old address already has a redirect.'));
                     }
                 }),
-            TextInput::make('to_url')->label(__('New address'))->required()->maxLength(500)->placeholder('/product/new-name')
+            TextInput::make('to_url')->label(__('New address'))->required()->maxLength(500)->placeholder('/new-name')
                 ->rule(fn () => fn ($attribute, $value, $fail) => preg_match('~^(/|https?://)~i', (string) $value) ? null : $fail(__('Start with / or https://'))),
             Radio::make('status_code')->label(__('Type'))->inline()->default(301)
                 ->options([301 => __('301 permanent'), 302 => __('302 temporary')]),

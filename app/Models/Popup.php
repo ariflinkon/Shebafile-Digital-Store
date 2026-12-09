@@ -54,11 +54,11 @@ class Popup extends Model
         $route ??= match (true) {
             str_starts_with($path, '/checkout') => 'checkout',
             $path === '/cart' => 'cart',
-            str_starts_with($path, '/product/') => 'product.show',
             $path === '/shop' || str_starts_with($path, '/category/') => 'shop',
             str_starts_with($path, '/blog') => 'blog.index',
             str_starts_with($path, '/help') => 'help.index',
             str_starts_with($path, '/account') => 'account.dashboard',
+            substr_count(trim($path, '/'), '/') === 0 && trim($path, '/') !== '' && Product::query()->where('slug', rawurldecode(trim($path, '/')))->exists() => 'product.show',
             default => null,
         };
 
@@ -115,7 +115,7 @@ class Popup extends Model
                 ->setRelation('coupon', $row['coupon'] ? (new Coupon)->newFromBuilder($row['coupon']) : null));
 
             $path = '/'.ltrim($request->path(), '/');
-            $kind = static::pageKind($request->route()?->getName(), $path);
+            $kind = $request->attributes->get('page_kind') ?? static::pageKind($request->route()?->getName(), $path);
             $signedIn = (bool) $request->user('web');
             $mobile = (bool) preg_match('/Mobile|Android|iPhone|iPad/i', (string) $request->userAgent());
             $locale = app()->getLocale();
