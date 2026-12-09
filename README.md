@@ -34,6 +34,17 @@ Digital product store for Bangladesh (and international buyers): courses, templa
 | Payments | Gateway abstraction (`app/Payments`); EPS built from EPS's API guide V5/V4 (token → InitializeEPS → CheckMerchantTransactionStatus, x-hash HMAC-SHA512). Orders are paid only after a server-side verification with amount check; idempotent and locked. Retry page, thank-you page, `payments:reconcile` every 5 min, unpaid orders cancelled after 24 h. Every request/callback is logged (`payment_events`). A fake test gateway exists for development only. |
 | Admin | Coupons, Settings → Payments (EPS sandbox/live, encrypted secrets, "Test EPS connection"), Settings → Checkout, payment attempts and "Check payment with gateway" on the order page. |
 
+## Phase 4: delivery, downloads, licenses
+
+| Area | Details |
+|---|---|
+| Access | Paying an order (EPS or staff marking it paid) creates download rights per product (bundles give every product inside) with the product's download limit and expiry. Refunded/cancelled/failed/on-hold orders lose access; completing them again gives it back. |
+| Delivery | E-mail only: a queued e-mail in the customer's language links to the order's download page (signed, 30 days by default). Each file there is a signed link valid for 60 minutes that checks limit/expiry, counts once per 15 minutes per IP, and is logged. Expired e-mail links let the customer ask for a fresh one. Private files are streamed from `storage/app/private`; never public. |
+| Licenses | Products with "Issue a license key" get one key per unit (`SF-XXXXX-XXXXX-XXXXX-XXXXX`), activation limit (variant or product) and validity. License API: `POST /api/v1/licenses/activate`, `/deactivate`, `/check` with `key`, `instance` (domain/device) and optional `product` (id or SKU). |
+| Customer | Account → Orders, order details with downloads, Downloads, Licenses. Guest orders show in the account once the e-mail is verified. |
+| Admin | Order page: downloads/licenses section, "Resend delivery e-mail", "Reset downloads" (optionally extend days). Licenses (list, issue by hand, revoke, free activations). Product: license settings and "E-mail buyers about an update" for new versions. Settings → Delivery. |
+| Old shop | `shebafile:grant-access` gives the imported paid orders download access counted from the import day, with no e-mails; the importer runs it automatically. |
+
 The storefront views are placeholders until the design references arrive.
 
 ## Local development

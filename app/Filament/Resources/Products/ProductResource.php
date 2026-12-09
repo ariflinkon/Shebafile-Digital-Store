@@ -150,6 +150,14 @@ class ProductResource extends Resource
                             TextInput::make('download_expiry_days')->label(__('admin.products.download_expiry_days'))->numeric()->minValue(1)
                                 ->placeholder(__('admin.products.never')),
                         ]),
+                        Grid::make(3)->schema([
+                            Toggle::make('has_license')->label(__('admin.products.has_license'))->live()->inline(false)
+                                ->helperText(__('admin.products.has_license_hint')),
+                            TextInput::make('license_activation_limit')->label(__('admin.licenses.activation_limit'))->numeric()->minValue(1)
+                                ->placeholder(__('admin.products.unlimited'))->visible(fn (Get $get) => (bool) $get('has_license')),
+                            TextInput::make('license_validity_days')->label(__('admin.products.license_validity_days'))->numeric()->minValue(1)
+                                ->placeholder(__('admin.delivery.lifetime'))->visible(fn (Get $get) => (bool) $get('has_license')),
+                        ]),
                         Grid::make(2)->schema([
                             Textarea::make('purchase_note.bn')->label(__('admin.products.purchase_note').' (বাংলা)')->rows(3),
                             Textarea::make('purchase_note.en')->label(__('admin.products.purchase_note').' (English)')->rows(3),

@@ -90,5 +90,20 @@ return [
         'linked_accounts' => 'Linked sign-in methods',
         'save' => 'Save',
     ],
+    'orders' => [
+        'title' => 'My orders',
+        'empty' => 'You have no orders yet.',
+        'date' => 'Date',
+        'status' => 'Status',
+        'updates' => 'Order updates',
+        'statuses' => [
+            'pending' => 'Awaiting payment', 'processing' => 'Processing', 'completed' => 'Completed', 'on_hold' => 'On hold',
+            'cancelled' => 'Cancelled', 'refunded' => 'Refunded', 'failed' => 'Payment failed',
+        ],
+    ],
+    'licenses' => [
+        'empty' => 'You have no license keys.',
+        'activations' => ':used / :limit activations',
+    ],
     'maintenance' => 'Maintenance',
 ];

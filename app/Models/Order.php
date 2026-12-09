@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Delivery\DeliveryService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -82,6 +83,8 @@ class Order extends Model
                 $order->saveQuietly();
             }
         });
+        // Download rights and licenses follow the status (refund/cancel takes them away).
+        static::updated(fn (Order $order) => app(DeliveryService::class)->statusChanged($order));
     }
 
     public function user(): BelongsTo
@@ -96,7 +99,7 @@ class Order extends Model
 
     public function notes(): HasMany
     {
-        return $this->hasMany(OrderNote::class)->latest();
+        return $this->hasMany(OrderNote::class)->with('user:id,name')->latest();
     }
 
     public function payments(): HasMany
@@ -109,6 +112,16 @@ class Order extends Model
         return $this->hasMany(CouponUsage::class);
     }
 
+    public function entitlements(): HasMany
+    {
+        return $this->hasMany(Entitlement::class);
+    }
+
+    public function licenses(): HasMany
+    {
+        return $this->hasMany(License::class);
+    }
+
     /** Orders that can still be paid (pending, or failed and retried). */
     public function isPayable(): bool
     {
@@ -118,6 +131,14 @@ class Order extends Model
     public function scopePaid(Builder $query): Builder
     {
         return $query->whereIn('status', self::PAID_STATUSES);
+    }
+
+    /** The customer's orders: by account, or by verified e-mail for guest orders placed before the account existed. */
+    public function scopeOwnedBy(Builder $query, User $user): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->where('user_id', $user->getKey())
+            ->when($user->hasVerifiedEmail(), fn (Builder $q) => $q
+                ->orWhere(fn (Builder $q) => $q->whereNull('user_id')->where('customer_email', mb_strtolower($user->email)))));
     }
 
     public function isPaid(): bool

@@ -5,9 +5,11 @@ namespace App\Filament\Resources\Orders\Pages;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Services\Checkout\PaymentService;
+use App\Services\Delivery\DeliveryService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -53,6 +55,38 @@ class ViewOrder extends ViewRecord
                     $payment = app(PaymentService::class)->confirm($record->payments()->whereIn('status', ['initiated', 'pending'])->firstOrFail(), 'admin');
                     $this->refreshFormData([]);
                     Notification::make()->title(__('admin.payments.verified', ['status' => $payment->status]))->success()->send();
+                }),
+            Action::make('resendDelivery')->label(__('admin.delivery.resend'))->icon('heroicon-o-envelope')->color('gray')
+                ->visible(fn (Order $record) => $record->isPaid())
+                ->authorize(fn () => auth('admin')->user()?->can('orders.resend_delivery'))
+                ->requiresConfirmation()
+                ->modalDescription(fn (Order $record) => __('admin.delivery.resend_confirm', ['email' => $record->customer_email ?: '—']))
+                ->action(function (Order $record) {
+                    $delivery = app(DeliveryService::class);
+                    $delivery->grant($record); // make sure access exists (e.g. product files added after the sale)
+                    if (! $delivery->sendDeliveryEmail($record)) {
+                        Notification::make()->title(__('admin.delivery.no_email'))->danger()->send();
+
+                        return;
+                    }
+                    $record->addNote(__('admin.delivery.resent_note', ['email' => $record->customer_email]), auth('admin')->user());
+                    Notification::make()->title(__('admin.delivery.resent'))->success()->send();
+                }),
+            Action::make('resetDownloads')->label(__('admin.delivery.reset'))->icon('heroicon-o-arrow-uturn-left')->color('gray')
+                ->visible(fn (Order $record) => $record->entitlements()->exists())
+                ->authorize(fn () => auth('admin')->user()?->can('orders.update'))
+                ->requiresConfirmation()
+                ->modalDescription(__('admin.delivery.reset_confirm'))
+                ->schema([
+                    TextInput::make('extend_days')->label(__('admin.delivery.extend_days'))->numeric()->minValue(1)->maxValue(3650),
+                ])
+                ->action(function (Order $record, array $data) {
+                    $record->entitlements()->update(array_filter([
+                        'downloads_used' => 0,
+                        'expires_at' => filled($data['extend_days'] ?? null) ? now()->addDays((int) $data['extend_days']) : null,
+                    ], fn ($v) => $v !== null));
+                    $record->addNote(__('admin.delivery.reset_note'), auth('admin')->user());
+                    Notification::make()->title(__('admin.common.saved'))->success()->send();
                 }),
             Action::make('addNote')->label(__('admin.orders.add_note'))->icon('heroicon-o-chat-bubble-left-ellipsis')->color('gray')
                 ->authorize(fn () => auth('admin')->user()?->can('orders.view'))

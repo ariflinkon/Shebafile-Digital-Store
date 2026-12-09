@@ -100,6 +100,8 @@ php artisan shebafile:import-legacy \
 
 3. শেষ হলে `~/import/` ফোল্ডারের CSV মুছে দিন (এতে কাস্টমারের ব্যক্তিগত তথ্য আছে)।
 
+ইমপোর্ট শেষে পুরোনো পেইড অর্ডারের কাস্টমাররা নিজে থেকেই ডাউনলোড অ্যাক্সেস পান (ইমেইল যায় না; ডাউনলোডের মেয়াদ ইমপোর্টের দিন থেকে গোনা হয়)। পরে প্রোডাক্টে ফাইল যোগ করলে আবার চালাতে পারেন: `php artisan shebafile:grant-access`
+
 ইমপোর্ট করা কাস্টমারদের পাসওয়ার্ড নেই; তারা Google/Facebook দিয়ে অথবা "পাসওয়ার্ড ভুলে গেছি" থেকে লগইন করবেন। যে অর্ডারের প্রোডাক্ট পুরোনো ক্যাটালগে আর নেই, সেগুলো "Draft + Hidden" প্রোডাক্ট হিসেবে তৈরি হয়; অ্যাডমিন → Products-এ Source = import ফিল্টারে দেখা যাবে।
 
 ## ৬. লাইভের আগে অ্যাডমিনে যা সেট করবেন
@@ -113,6 +115,7 @@ php artisan shebafile:import-legacy \
 | Settings → E-mail | SMTP (না দিলে `.env` ব্যবহার হবে), "Send test e-mail" দিয়ে যাচাই |
 | Settings → Payments | EPS-এর Merchant ID, Store ID, User name, Password, Hash key। প্রথমে Sandbox মোডে "Test EPS connection" ও একটা টেস্ট অর্ডার, তারপর Live |
 | Settings → Checkout | পেমেন্ট না হলে কত ঘণ্টা পর অর্ডার বাতিল, মোবাইল নম্বর বাধ্যতামূলক কিনা, শর্তাবলি পেজ |
+| Settings → Delivery | ইমেইলের ডাউনলোড লিংক কত দিন কাজ করবে (ডিফল্ট ৩০), প্রতিটি ফাইলের লিংক কত মিনিট (ডিফল্ট ৬০), লাইসেন্স কী-এর শুরুর অক্ষর |
 | Users → Roles | স্টাফদের রোল: Admin, Manager, Support, Content Editor, Accountant |
 
 ## ৭. Cloudflare (প্রস্তাবিত)
@@ -141,6 +144,6 @@ php artisan up
 3. `.env` as above: `APP_DEBUG=false`, MySQL, `CACHE_STORE=file`, `QUEUE_CONNECTION=database`, Hostinger SMTP.
 4. `php artisan shebafile:install --email=you@shebafile.com`, then `php artisan optimize`. Staff must set up 2FA at first sign-in.
 5. Cron every minute: `php artisan schedule:run` (drains the database queue; no daemon needed).
-5a. One-time import of the old WooCommerce shop (no e-mails are sent): put the two CSVs in `~/import/`, run `php artisan shebafile:import-legacy --products=~/import/wc-products.csv --orders=~/import/orders_full.csv --wp-uploads=~/domains/shebafile.com/public_html_old/wp-content/uploads` (add `--dry-run` to preview), then delete the CSVs.
+5a. One-time import of the old WooCommerce shop (no e-mails are sent): put the two CSVs in `~/import/`, run `php artisan shebafile:import-legacy --products=~/import/wc-products.csv --orders=~/import/orders_full.csv --wp-uploads=~/domains/shebafile.com/public_html_old/wp-content/uploads` (add `--dry-run` to preview), then delete the CSVs. The import also gives the old paid orders download access (counted from the import day, no e-mails); re-run `php artisan shebafile:grant-access` after adding files to products.
 6. In `/admin`: General, Language & currency, Currencies (real USD rate), Login (Google/Facebook keys), E-mail, Payments (EPS credentials: test in Sandbox with "Test EPS connection" and one order, then switch to Live), Checkout.
 7. Cloudflare in front is recommended (free country header, CDN).

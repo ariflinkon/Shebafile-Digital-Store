@@ -157,6 +157,14 @@ return [
             'terms_page_url' => null,
         ],
 
+        // Delivery is by e-mail only (SMS/WhatsApp are for marketing).
+        'delivery' => [
+            'send_email' => true,       // e-mail the download page link after payment
+            'order_link_days' => 30,    // how long the link in the e-mail works (customers can ask for a fresh one)
+            'file_link_minutes' => 60,  // each file link on the download page
+            'license_prefix' => 'SF',   // license keys look like SF-ABCDE-FGHJK-MNPQR-STUVW
+        ],
+
         'theme' => [
             'primary' => '#771095',
             'secondary' => '#402B99',

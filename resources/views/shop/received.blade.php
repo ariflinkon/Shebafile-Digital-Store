@@ -11,6 +11,7 @@
     @if ($order->isPaid())
         <h1>{{ __('checkout.received.paid_title') }}</h1>
         <p>{{ __('checkout.received.paid_text', ['email' => $order->customer_email]) }}</p>
+        @include('shop.partials.entitlements', ['entitlements' => $entitlements, 'licenses' => $licenses])
         @if ($order->user && ! $order->user->hasPassword() && ! auth('web')->check())
             <p><a href="{{ route('password.request') }}">{{ __('checkout.received.claim_account') }}</a></p>
         @endif

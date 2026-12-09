@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\Orders;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Resources\Licenses\LicenseResource;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Models\Entitlement;
+use App\Models\License;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderNote;
@@ -128,6 +131,40 @@ class OrderResource extends Resource
                             TextEntry::make('method')->placeholder('—'),
                             TextEntry::make('amount')->alignEnd()->formatStateUsing(fn ($state) => static::bdt($state)),
                         ]),
+                    ]),
+                Section::make(__('admin.delivery.title'))->collapsible()
+                    ->visible(fn (Order $record) => $record->entitlements()->exists())
+                    ->schema([
+                        RepeatableEntry::make('entitlements')->hiddenLabel()->contained(false)->table([
+                            RepeatableEntry\TableColumn::make(__('admin.orders.product')),
+                            RepeatableEntry\TableColumn::make(__('admin.delivery.downloads'))->alignment('center'),
+                            RepeatableEntry\TableColumn::make(__('admin.delivery.expires')),
+                            RepeatableEntry\TableColumn::make(__('admin.common.status')),
+                        ])->schema([
+                            TextEntry::make('product.name')->formatStateUsing(fn ($state, Entitlement $record) => t($record->product?->name))
+                                ->helperText(fn (Entitlement $record) => $record->last_downloaded_at
+                                    ? __('admin.delivery.last_download', ['time' => $record->last_downloaded_at->diffForHumans()]) : null),
+                            TextEntry::make('downloads_used')->alignCenter()
+                                ->formatStateUsing(fn ($state, Entitlement $record) => $state.' / '.($record->download_limit ?? '∞')),
+                            TextEntry::make('expires_at')->dateTime('d M Y')->placeholder(__('admin.delivery.lifetime')),
+                            TextEntry::make('revoked_at')->badge()
+                                ->getStateUsing(fn (Entitlement $record) => $record->blockReason() ?? 'active')
+                                ->formatStateUsing(fn (string $state) => __("admin.delivery.state.{$state}"))
+                                ->color(fn (string $state) => $state === 'active' ? 'success' : 'danger'),
+                        ]),
+                        RepeatableEntry::make('licenses')->label(__('admin.licenses.plural'))->contained(false)
+                            ->visible(fn (Order $record) => $record->licenses()->exists())
+                            ->table([
+                                RepeatableEntry\TableColumn::make(__('admin.licenses.key')),
+                                RepeatableEntry\TableColumn::make(__('admin.common.status')),
+                            ])->schema([
+                                TextEntry::make('key')->copyable()->fontFamily('mono')
+                                    ->url(fn (License $record) => LicenseResource::getUrl('edit', ['record' => $record])),
+                                TextEntry::make('status')->badge()
+                                    ->getStateUsing(fn (License $record) => $record->state())
+                                    ->formatStateUsing(fn (string $state) => __("admin.licenses.state.{$state}"))
+                                    ->color(fn (string $state) => $state === 'active' ? 'success' : 'danger'),
+                            ]),
                     ]),
                 Section::make(__('admin.orders.notes'))->schema([
                     RepeatableEntry::make('notes')->hiddenLabel()->placeholder(__('admin.orders.no_notes'))->schema([

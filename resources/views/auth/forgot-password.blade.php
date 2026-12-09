@@ -10,7 +10,7 @@
         <form method="post" action="{{ route('password.email') }}">
             @csrf
             <label for="email">{{ __('account.login.email') }}</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus>
+            <input id="email" type="email" name="email" value="{{ old('email', request()->query('email')) }}" required autofocus>
             <button class="btn" type="submit">{{ __('account.forgot.submit') }}</button>
         </form>
     </div>

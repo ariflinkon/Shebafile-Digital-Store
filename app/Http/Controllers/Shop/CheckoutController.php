@@ -12,6 +12,7 @@ use App\Services\Checkout\Cart;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\CouponValidator;
 use App\Services\Checkout\PaymentService;
+use App\Services\Delivery\DeliveryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -120,7 +121,12 @@ class CheckoutController extends Controller
             }
         }
 
-        return view('shop.received', ['order' => $order->load(['items', 'user']), 'key' => $order->order_key]);
+        return view('shop.received', [
+            'order' => $order->load(['items', 'user']),
+            'key' => $order->order_key,
+            'entitlements' => $order->isPaid() ? app(DeliveryService::class)->entitlementsFor($order) : collect(),
+            'licenses' => $order->licenses()->with('product')->get(),
+        ]);
     }
 
     public static function receivedUrl(Order $order): string
