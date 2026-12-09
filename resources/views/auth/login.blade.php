@@ -13,6 +13,8 @@
             <label class="ck"><input type="checkbox" name="remember" value="1" checked>{{ __('account.login.remember') }}</label>
             <a class="lk small" href="{{ route('password.request') }}">{{ __('account.login.forgot') }}</a>
         </div>
+        <div class="capt">{{ captcha('login') }}</div>
+        @error('captcha')<p class="err small">{{ $message }}</p>@enderror
         <button class="btn wide xl" type="submit">{{ __('account.login.submit') }}</button>
     </form>
     <p class="muted small mt-s">{{ __('store.auth.guest_note') }}</p>

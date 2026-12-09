@@ -256,16 +256,34 @@
 
   /* ── Order bumps: keep the shown total in step with the ticked boxes ── */
   $$('[data-total]').forEach(total => {
-    const form = total.closest('form'), base = +total.dataset.total;
+    const form = total.closest('form');
     const fmt = total.dataset.format ? JSON.parse(total.dataset.format) : null;
     const update = () => {
-      let sum = base;
+      let sum = +total.dataset.total; // the price tier picker can change it
       $$('input[data-bump-price]', form).forEach(c => { if (c.checked) sum += +c.dataset.bumpPrice; });
       const text = fmt ? fmt.pattern.replace('{n}', Number(sum * fmt.rate).toLocaleString(fmt.locale, {minimumFractionDigits: 0, maximumFractionDigits: fmt.decimals})) : sum;
       $$('[data-total-text]', form).forEach(t => t.textContent = text);
       $$('[data-sum-total]').forEach(t => t.textContent = text);
     };
     $$('input[data-bump-price]', form).forEach(c => c.addEventListener('change', update));
+    form.addEventListener('sf:recalc', update);
+  });
+
+  /* ── Price tiers (licence / version): swap prices and the chosen tier into every buy form ── */
+  $$('[data-tiers]').forEach(box => {
+    const fmt = JSON.parse(box.dataset.format);
+    const show = n => n <= 0 ? box.dataset.free : fmt.pattern.replace('{n}', Number(n * fmt.rate).toLocaleString(fmt.locale, {minimumFractionDigits: 0, maximumFractionDigits: fmt.decimals}));
+    box.addEventListener('change', () => {
+      const r = $('input[name=tier]:checked', box);
+      if (!r) return;
+      const price = +r.dataset.price, was = +r.dataset.regular;
+      $$('[data-variant-input]').forEach(i => i.value = r.value);
+      $$('[data-tier-price]').forEach(t => t.textContent = show(price));
+      $$('[data-tier-was]').forEach(t => { t.hidden = !(was > price); t.textContent = was > price ? show(was) : ''; });
+      $$('[data-tier-name]').forEach(t => t.textContent = r.dataset.name);
+      $$('.ic-co [data-total]').forEach(t => { t.dataset.total = price; t.closest('form').dispatchEvent(new Event('sf:recalc')); });
+      $$('[data-fbt-self]').forEach(c => { c.dataset.fbtPrice = price; c.closest('form').dispatchEvent(new Event('change')); });
+    });
   });
 
   /* ── Submit buttons: one click only ─────────────────────────────────── */

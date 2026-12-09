@@ -83,4 +83,23 @@ class StorefrontEngagementViewsTest extends TestCase
             ->assertSee('<style>#cx{color:red}</style>', false)
             ->assertSee('<script>window.cx=1</script>', false);
     }
+
+    public function test_price_tiers_custom_checkout_fields_and_automatic_offer(): void
+    {
+        $product = Product::create(['name' => ['en' => 'Theme'], 'status' => 'published', 'regular_price' => 1000]);
+        $single = $product->variants()->create(['name' => ['en' => 'Single site'], 'regular_price' => 1000, 'is_default' => true, 'is_active' => true, 'sort' => 0]);
+        $five = $product->variants()->create(['name' => ['en' => '5 sites'], 'regular_price' => 2500, 'activation_limit' => 5, 'is_active' => true, 'sort' => 1]);
+        app(Settings::class)->set('checkout.custom_fields', [['key' => 'source', 'label' => ['en' => 'Where did you find us?'], 'type' => 'select', 'required' => true, 'options' => 'Facebook, Google']]);
+        Coupon::create(['code' => 'auto10', 'description' => 'Ten off', 'type' => 'percent', 'amount' => 10, 'is_active' => true, 'auto_apply' => true]);
+
+        $this->get('/product/'.$product->slug.'?lang=en')->assertOk()
+            ->assertSee('data-tiers', false)
+            ->assertSee('value="'.$single->id.'" data-variant-input', false)
+            ->assertSee('5 sites')
+            ->assertSee('name="fields[source]"', false); // required custom question also on the product-page checkout
+
+        $this->post(route('cart.add', $product->id), ['variant' => $five->id])->assertRedirect();
+        $this->get('/cart')->assertOk()->assertSee('5 sites')->assertSee(__('store.flow.offer_applied'))->assertDontSee(route('cart.coupon.remove'), false);
+        $this->get('/checkout')->assertOk()->assertSee('Theme (5 sites)')->assertSee('name="fields[source]"', false);
+    }
 }

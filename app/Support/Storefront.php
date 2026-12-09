@@ -146,7 +146,8 @@ class Storefront
     /** Products a visitor can browse, with what product cards need. */
     public static function catalog(): Builder
     {
-        return Product::query()->inCatalog()->with(['categories' => fn ($q) => $q->select('categories.id', 'categories.parent_id', 'categories.name', 'categories.slug', 'categories.icon')]);
+        return Product::query()->inCatalog()->with(['categories' => fn ($q) => $q->select('categories.id', 'categories.parent_id', 'categories.name', 'categories.slug', 'categories.icon'),
+            'variants' => fn ($q) => $q->where('is_active', true)]);
     }
 
     /** Products on sale right now. */

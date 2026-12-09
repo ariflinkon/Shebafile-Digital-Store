@@ -3,7 +3,8 @@
     $p = $product;
     $category = $p->relationLoaded('categories') ? $p->categories->first() : null;
     $url = $p->url();
-    $price = $p->price();
+    $tiered = $p->relationLoaded('variants') && $p->variants->where('is_active', true)->count() > 1;
+    $price = $tiered ? $p->fromPrice() : $p->price();
     $saved = in_array($p->id, \App\Support\Storefront::wishlistIds(), true);
     $inCart = app(\App\Services\Checkout\Cart::class)->has($p->id);
 @endphp
@@ -30,7 +31,7 @@
             </div>
         @endif
         <div class="pfoot">
-            <span class="pp"><b>{{ $price > 0 ? money($price) : __('store.free') }}</b>@if ($p->isOnSale())<s>{{ money($p->regular_price) }}</s>@endif</span>
+            <span class="pp">@if ($tiered)<small>{{ __('store.from') }}</small> @endif<b>{{ $price > 0 ? money($price) : __('store.free') }}</b>@if (! $tiered && $p->isOnSale())<s>{{ money($p->regular_price) }}</s>@endif</span>
             <span class="row nw">
                 <a class="lk" href="{{ $url }}">{{ __('store.details') }}<x-ico n="right"/></a>
                 <form method="post" action="{{ route('cart.add', $p->id) }}" data-cart>

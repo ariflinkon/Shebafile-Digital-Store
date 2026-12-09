@@ -81,6 +81,8 @@
                             <label class="upl"><x-ico n="clip"/><span><b>{{ __('store.ct.attach') }}</b><small>{{ __('store.ct.attach_hint') }}</small></span><input type="file" name="attachments[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.zip" data-files></label>
                             <output class="upl-list small muted"></output>
                         </div>
+                        <div class="capt">{{ captcha('support') }}</div>
+                        @error('captcha')<p class="err small">{{ $message }}</p>@enderror
                         <button class="btn xl" type="submit"><x-ico n="plane"/>{{ __('store.ct.send') }}</button>
                     </div>
                 </form>

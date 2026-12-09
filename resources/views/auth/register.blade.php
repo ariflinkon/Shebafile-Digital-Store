@@ -15,6 +15,8 @@
                 <div class="fld"><label class="l" for="password_confirmation">{{ __('account.register.password_confirmation') }}</label><input class="f" id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"></div>
             </div>
             <label class="ck sm mb"><input type="checkbox" name="email_marketing_consent" value="1" @checked(old('email_marketing_consent'))>{{ __('account.register.marketing') }}</label>
+            <div class="capt">{{ captcha('register') }}</div>
+            @error('captcha')<p class="err small">{{ $message }}</p>@enderror
             <button class="btn wide xl" type="submit">{{ __('account.register.submit') }}</button>
         </form>
         <p class="muted small mt-s">{{ __('store.auth.guest_note') }}</p>

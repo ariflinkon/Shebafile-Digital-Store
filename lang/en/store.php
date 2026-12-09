@@ -5,6 +5,7 @@ return [
     'skip' => 'Skip to content',
     'menu' => 'Menu',
     'theme' => ['toggle' => 'Light / dark mode', 'dark' => 'Switch to dark mode', 'light' => 'Switch to light mode'],
+    'from' => 'From',
     'more' => 'More',
     'close' => 'Close',
     'categories' => 'Categories',
@@ -180,6 +181,8 @@ return [
         'from' => ':name from :place',
     ],
     'product' => [
+        'choose_tier' => 'Choose a licence',
+        'activations' => '{1} :count activation|[2,*] :count activations',
         'notify_title' => 'Get notified at launch',
         'notify_text' => 'This one is not out yet. Leave your e-mail and we will write once, the moment it is ready.',
         'notify_me' => 'Notify me',
@@ -326,6 +329,9 @@ return [
 
     'steps' => ['Cart', 'Details & payment', 'Payment check', 'Download'],
     'flow' => [
+        'optional' => 'optional',
+        'choose' => 'Choose…',
+        'offer_applied' => 'Offer applied',
         'next_step' => 'Your next step',
         'summary' => 'Order summary',
         'contact' => 'Contact details',

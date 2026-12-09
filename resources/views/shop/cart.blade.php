@@ -27,11 +27,13 @@
                                 <a href="{{ $p->url() }}" tabindex="-1" aria-hidden="true">@include('partials.store.thumb', ['src' => Storefront::image($p, 96), 'type' => $p->type, 'w' => 64])</a>
                                 <span>
                                     <a href="{{ $p->url() }}"><b>{{ t($p->name) }}</b></a>
+                                    @if ($line->variant)<em class="tierl">{{ t($line->variant->name) }}</em>@endif
                                     <small>{{ Storefront::typeLabel($p) }}@if ($line->quantity > 1) · × {{ bn_digits($line->quantity) }}@endif</small>
                                 </span>
                                 <span class="pr">
                                     <b>{{ $line->total() > 0 ? money($line->total()) : __('store.free') }}</b>
-                                    @if ($p->isOnSale())<s>{{ money($p->regular_price * $line->quantity) }}</s>@endif
+                                    @php($was = $line->variant ? (float) $line->variant->regular_price : (float) $p->regular_price)
+                                    @if ($was > $line->unitPrice)<s>{{ money($was * $line->quantity) }}</s>@endif
                                 </span>
                                 <form method="post" action="{{ route('cart.remove', $p->id) }}">@csrf @method('delete')
                                     <button class="x" type="submit" aria-label="{{ __('checkout.remove') }}: {{ t($p->name) }}"><x-ico n="x"/>{{ __('checkout.remove') }}</button>
@@ -44,7 +46,9 @@
                 <aside class="sum">
                     <h3>{{ __('store.flow.summary') }}</h3>
                     <div>
-                        @if ($coupon)
+                        @if ($coupon && ($automaticOffer ?? false))
+                            <div class="cpn-on auto"><span><x-ico n="sparkle"/> {{ __('store.flow.offer_applied') }}@if ($coupon->description): <b>{{ $coupon->description }}</b>@endif</span></div>
+                        @elseif ($coupon)
                             <form method="post" action="{{ route('cart.coupon.remove') }}" class="cpn-on">@csrf @method('delete')
                                 <span><x-ico n="tag"/> {{ __('checkout.coupon.label') }}: <b>{{ strtoupper($coupon->code) }}</b></span>
                                 <button type="submit">{{ __('checkout.coupon.remove') }}</button>

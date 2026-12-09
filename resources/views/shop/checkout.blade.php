@@ -21,11 +21,7 @@
                             <div class="fld"><label class="l" for="name">{{ __('checkout.name') }} <i>*</i></label><input class="f" type="text" id="name" name="name" value="{{ old('name', $user?->name) }}" required maxlength="120" autocomplete="name"></div>
                             <div class="fld"><label class="l" for="email">{{ __('checkout.email') }} <i>*</i></label><input class="f" type="email" id="email" name="email" value="{{ old('email', $user?->email) }}" required maxlength="191" autocomplete="email" @if ($user) readonly @endif></div>
                         </div>
-                        @php($phoneRequired = setting('checkout.require_phone', true))
-                        <div class="fld"><label class="l" for="phone">{{ $phoneRequired ? __('checkout.phone') : __('store.product.phone_optional') }} @if ($phoneRequired)<i>*</i>@endif</label><input class="f" type="tel" id="phone" name="phone" value="{{ old('phone', $user?->phone) }}" @if ($phoneRequired) required @endif maxlength="20" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX"></div>
-                        @if (feature('social_proof') && setting('social_proof.show_place', true))
-                            <div class="fld"><label class="l" for="district">{{ __('checkout.district') }}</label><input class="f" id="district" name="district" value="{{ old('district') }}" maxlength="60" autocomplete="address-level2"></div>
-                        @endif
+                        @include('partials.store.checkout-fields', ['prefix' => 'co'])
                         <label class="ck sm"><input type="checkbox" name="marketing_consent" value="1" @checked(old('marketing_consent'))>{{ __('checkout.marketing_consent') }}</label>
                         <p class="muted small mt-s">{{ __('checkout.email_hint') }}
                             @guest('web') {{ __('store.flow.account_note') }} {{ __('checkout.have_account') }} <a class="lk" href="{{ route('login') }}">{{ __('store.login') }}</a>@endguest
@@ -58,6 +54,8 @@
                     <label class="ck" style="margin-bottom:16px"><input type="checkbox" name="terms" value="1" required><a class="lk" href="{{ $terms }}" target="_blank" rel="noopener">{{ __('checkout.terms') }}</a></label>
                 @endif
 
+                <div class="capt">{{ captcha('checkout') }}</div>
+                @error('captcha')<p class="err small">{{ $message }}</p>@enderror
                 @if ($total <= 0 && $bumps->isEmpty())
                     <button class="btn wide xl" type="submit"><x-ico n="check"/>{{ __('checkout.place_free') }}</button>
                 @elseif ($gateway || $total <= 0)
@@ -75,7 +73,7 @@
                     @foreach ($lines as $line)
                         <div class="li">
                             @include('partials.store.thumb', ['src' => Storefront::image($line->product, 96), 'type' => $line->product->type, 'w' => 56])
-                            <span><b>{{ t($line->product->name) }}</b><small>{{ Storefront::typeLabel($line->product) }}@if ($line->quantity > 1) · × {{ bn_digits($line->quantity) }}@endif</small></span>
+                            <span><b>{{ $line->name() }}</b><small>{{ Storefront::typeLabel($line->product) }}@if ($line->quantity > 1) · × {{ bn_digits($line->quantity) }}@endif</small></span>
                             <b class="num">{{ $line->total() > 0 ? money($line->total()) : __('store.free') }}</b>
                         </div>
                     @endforeach
@@ -97,7 +95,7 @@
                     @endif
                     <div class="tot">
                         <div><span>{{ __('checkout.subtotal') }}</span><span class="num">{{ money($subtotal) }}</span></div>
-                        @if ($discount > 0)<div class="dc"><span>{{ __('checkout.discount') }} ({{ strtoupper($coupon->code) }})</span><span class="num">− {{ money($discount) }}</span></div>@endif
+                        @if ($discount > 0)<div class="dc"><span>@if ($automaticOffer ?? false){{ __('store.flow.offer_applied') }}@else{{ __('checkout.discount') }} ({{ strtoupper($coupon->code) }})@endif</span><span class="num">− {{ money($discount) }}</span></div>@endif
                         @if (($giftCardAmount ?? 0) > 0)<div class="dc"><span>{{ __('checkout.gift_card.method') }}</span><span class="num">− {{ money($giftCardAmount) }}</span></div>@endif
                         <div class="gt"><span>{{ __('checkout.total') }}</span><span class="num" data-sum-total>{{ $total > 0 ? money($total) : __('store.free') }}</span></div>
                     </div>

@@ -6,8 +6,14 @@
     $p = $product;
     $name = t($p->name);
     $price = $p->price();
+    // Price tiers (license / version): the default tier is shown first; the picker swaps prices in place.
+    $tiers = $p->variants->where('is_active', true)->values();
+    $tier = $tiers->isNotEmpty() ? $p->defaultVariant() : null;
+    $regular = $tier ? (float) $tier->regular_price : (float) $p->regular_price;
+    $price = $tier ? $tier->price() : $price;
     $isFree = $price <= 0;
-    $onSale = $p->isOnSale();
+    $onSale = $tier ? $price < $regular : $p->isOnSale();
+    $fmt = Storefront::moneyFormat();
     $saleEnds = $onSale && $p->sale_ends_at?->isFuture() && $p->sale_ends_at->diffInDays() < 30 ? $p->sale_ends_at : null;
     $preorder = $p->is_preorder && $p->available_at?->isFuture() ? $p->available_at : null;
     $isCourse = $p->isCourse();
@@ -159,7 +165,7 @@
             @if ($description !== '' || $blocks)
                 <section id="details">
                     <h2>{{ __('store.product.details') }}</h2>
-                    @if ($description !== '')<div class="prose">{!! $description !!}</div>@endif
+                    @if ($description !== '')<div @class(['prose' => ! ($p->meta['description_is_html'] ?? false), 'dhtml' => $p->meta['description_is_html'] ?? false])>{!! $description !!}</div>@endif
                     @if ($blocks)
                         <div class="pblocks">
                             @foreach ($blocks as $b)
@@ -325,6 +331,8 @@
                                     @error('rating')<p class="err">{{ $message }}</p>@enderror
                                     <div class="fld"><label class="l" for="rv-title">{{ __('store.product.review_title') }}</label><input class="f" id="rv-title" name="title" maxlength="120" value="{{ old('title') }}"></div>
                                     <div class="fld"><label class="l" for="rv-body">{{ __('store.product.review_body') }}</label><textarea class="f" id="rv-body" name="body" rows="4" maxlength="3000">{{ old('body') }}</textarea></div>
+                                    <div class="capt">{{ captcha('review') }}</div>
+                                    @error('captcha')<p class="err small">{{ $message }}</p>@enderror
                                     <button class="btn" type="submit">{{ __('store.product.submit_review') }}</button>
                                 </form>
                             </details>
@@ -402,14 +410,14 @@
                 <form class="ic-co" method="post" action="{{ route('checkout.express', $p->id) }}" data-once data-capture="{{ route('checkout.capture') }}">
                     @csrf
                     <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
+                    @if ($tier)<input type="hidden" name="variant" value="{{ $tier->id }}" data-variant-input>@endif
                     <div class="stack">
                         @if ($errors->any() && ! $errors->has('rating'))
                             <div class="alert err-box">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
                         @endif
                         <div class="fld"><label class="l" for="co-name">{{ __('store.product.your_name') }} <i>*</i></label><input class="f" id="co-name" name="name" required maxlength="120" autocomplete="name" value="{{ old('name', $user?->name) }}"></div>
                         <div class="fld"><label class="l" for="co-email">{{ __('checkout.email') }} <i>*</i></label><input class="f" id="co-email" type="email" name="email" required maxlength="191" autocomplete="email" placeholder="{{ __('store.product.email_note') }}" value="{{ old('email', $userEmail) }}" @if ($user) readonly @endif></div>
-                        @php($phoneRequired = setting('checkout.require_phone', true))
-                        <div class="fld"><label class="l" for="co-phone">{{ $phoneRequired ? __('checkout.phone') : __('store.product.phone_optional') }} @if ($phoneRequired)<i>*</i>@endif</label><input class="f" id="co-phone" type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="20" value="{{ old('phone', $user?->phone) }}" @if ($phoneRequired) required @endif></div>
+                        @include('partials.store.checkout-fields', ['prefix' => 'ic', 'compact' => true])
                         @foreach ($bumps as $bump)
                             @php($bp = (float) ($bump->pivot->special_price ?? $bump->price()))
                             <div class="bump">
@@ -421,6 +429,8 @@
                         @if ($terms = setting('checkout.terms_page_url'))
                             <label class="ck sm"><input type="checkbox" name="terms" value="1" required><a href="{{ $terms }}" target="_blank" rel="noopener">{{ __('checkout.terms') }}</a></label>
                         @endif
+                        <div class="capt">{{ captcha('checkout') }}</div>
+                        @error('captcha')<p class="err small">{{ $message }}</p>@enderror
                         <button class="btn wide xl" type="submit"><x-ico n="lock"/>
                             @if ($isFree && $bumps->isEmpty())
                                 {{ __('store.product.get_free') }}
@@ -434,10 +444,10 @@
                         <img class="paywith" src="/store/img/pay/checkout-pay-with.webp" width="1600" height="276" alt="EPS: bKash, Nagad, Rocket, Visa, Mastercard" loading="lazy">
                         <div class="li">
                             @include('partials.store.thumb', ['src' => Storefront::image($p, 96), 'type' => $p->type, 'w' => 56])
-                            <span><b>{{ $name }}</b><small>{{ $access }}</small></span>
-                            <b class="num">{{ $isFree ? __('store.free') : money($price) }}</b>
+                            <span><b>{{ $name }}</b><small>@if ($tier)<span data-tier-name>{{ t($tier->name) }}</span> · @endif{{ $access }}</small></span>
+                            <b class="num" data-tier-price>{{ $isFree ? __('store.free') : money($price) }}</b>
                         </div>
-                        <div class="tot"><div class="gt"><span>{{ __('store.product.total') }}</span><span class="num" data-total-text data-total="{{ $price }}" data-format='@json(Storefront::moneyFormat())'>{{ $isFree ? __('store.free') : money($price) }}</span></div></div>
+                        <div class="tot"><div class="gt"><span>{{ __('store.product.total') }}</span><span class="num" data-total-text data-total="{{ $price }}" data-format='@json($fmt)'>{{ $isFree ? __('store.free') : money($price) }}</span></div></div>
                         @guest('web')<p class="muted small">{{ __('checkout.have_account') }} <a class="lk" href="{{ route('login') }}">{{ __('store.login') }}</a></p>@endguest
                     </div>
                 </form>
@@ -450,13 +460,14 @@
                     <h2>{{ __('store.product.together') }}</h2>
                     <form method="post" action="{{ route('cart.add', $p->id) }}" data-fbt>
                         @csrf
+                        @if ($tier)<input type="hidden" name="variant" value="{{ $tier->id }}" data-variant-input>@endif
                         <div class="fbtrow">
                             @foreach ($together->prepend($p) as $item)
                                 @php($thumb = Storefront::image($item, 240))
                                 @if (! $loop->first)<span class="fbtplus" aria-hidden="true"><x-ico n="plus"/></span>@endif
                                 <label @class(['fbti', 'self' => $loop->first])>
                                     @if ($loop->first)
-                                        <input type="checkbox" checked disabled data-fbt-price="{{ $item->price() }}">
+                                        <input type="checkbox" checked disabled data-fbt-price="{{ $price }}" data-fbt-self>
                                     @else
                                         <input type="checkbox" name="with[]" value="{{ $item->id }}" checked data-fbt-price="{{ $item->price() }}">
                                     @endif
@@ -517,8 +528,21 @@
                 </div>
             @endif
             @unless ($comingSoon)
-            <div class="bp"><b>{{ $isFree ? __('store.free') : money($price) }}</b>@if ($onSale)<s>{{ money($p->regular_price) }}</s>@endif</div>
-            @if ($onSale)<div class="sv">{{ __('store.product.save', ['percent' => bn_digits($p->discountPercent()), 'amount' => money($p->regular_price - $price)]) }}</div>@endif
+            <div class="bp"><b data-tier-price>{{ $isFree ? __('store.free') : money($price) }}</b><s data-tier-was @if (! $onSale) hidden @endif>{{ $onSale ? money($regular) : '' }}</s></div>
+            @if ($onSale && ! $tier)<div class="sv">{{ __('store.product.save', ['percent' => bn_digits($p->discountPercent()), 'amount' => money($regular - $price)]) }}</div>@endif
+            @if ($tier)
+                <fieldset class="tiers" data-tiers data-format='@json($fmt)' data-free="{{ __('store.free') }}">
+                    <legend>{{ __('store.product.choose_tier') }}</legend>
+                    @foreach ($tiers as $t)
+                        @php($tp = $t->price())
+                        <label class="tier">
+                            <input type="radio" name="tier" value="{{ $t->id }}" data-price="{{ $tp }}" data-regular="{{ (float) $t->regular_price }}" data-name="{{ t($t->name) }}" @checked($t->id === $tier->id)>
+                            <span class="tn"><b>{{ t($t->name) }}</b>@if ($t->activation_limit)<small>{{ trans_choice('store.product.activations', $t->activation_limit, ['count' => bn_digits($t->activation_limit)]) }}</small>@endif</span>
+                            <span class="tp"><b>{{ $tp > 0 ? money($tp) : __('store.free') }}</b>@if ($tp < (float) $t->regular_price)<s>{{ money($t->regular_price) }}</s>@endif</span>
+                        </label>
+                    @endforeach
+                </fieldset>
+            @endif
             @if ($preorder)<div class="pre"><x-ico n="clock"/>{{ __('store.product.available_from', ['date' => $date($preorder)]) }}</div>@endif
             <ul>
                 @foreach ($includes as [$icon, $text])<li><x-ico n="{{ $icon }}" class="two"/>{{ $text }}</li>@endforeach
@@ -537,6 +561,7 @@
                 <a class="btn wide xl" href="#order">{{ $isFree ? __('store.product.get_free') : __('store.buy_now') }}</a>
                 <div class="row">
                     <form method="post" action="{{ route('cart.add', $p->id) }}" data-cart>@csrf
+                        @if ($tier)<input type="hidden" name="variant" value="{{ $tier->id }}" data-variant-input>@endif
                         <button class="btn out wide" type="submit"><x-ico n="cart"/>{{ __('store.add_to_cart') }}</button>
                     </form>
                     @if (feature('wishlist'))
@@ -563,7 +588,7 @@
         <div><b>{{ __('store.product.coming_soon') }}</b></div>
         @if ($waitlist)<a class="btn" href="#order"><x-ico n="bell"/>{{ __('store.product.notify_me') }}</a>@endif
     @else
-        <div><b>{{ $isFree ? __('store.free') : money($price) }}</b>@if ($onSale)<s>{{ money($p->regular_price) }}</s>@endif</div>
+        <div><b data-tier-price>{{ $isFree ? __('store.free') : money($price) }}</b><s data-tier-was @if (! $onSale) hidden @endif>{{ $onSale ? money($regular) : '' }}</s></div>
         <a class="btn" href="#order">{{ $isFree ? __('store.product.get_free') : __('store.buy_now') }}</a>
     @endif
 </div>

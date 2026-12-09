@@ -28,7 +28,7 @@
             @if ($reason = $entitlement->blockReason())
                 <div class="alert">{{ __('delivery.blocked.'.$reason) }}</div>
             @else
-                @php($files = $product?->activeFiles ?? collect())
+                @php($files = $entitlement->files())
                 @if ($files->isNotEmpty() || ! empty($product?->external_delivery) || ! $product?->isCourse())
                     <ul class="flist">
                         @if ($files->isNotEmpty())

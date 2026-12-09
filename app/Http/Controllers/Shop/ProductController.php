@@ -20,7 +20,7 @@ class ProductController extends Controller
     public function show(Request $request, Tracker $tracker, string $slug): View
     {
         $product = Product::query()->where('slug', $slug)
-            ->with(['categories', 'tags', 'activeFiles', 'sections.lessons', 'lessons', 'bundleProducts'])
+            ->with(['categories', 'tags', 'activeFiles', 'sections.lessons', 'lessons', 'bundleProducts', 'variants'])
             ->first();
 
         // Hidden products stay reachable by direct link (landing pages, ads); drafts and private ones do not,
@@ -92,6 +92,9 @@ class ProductController extends Controller
     /** Sanitised description HTML (imported WooCommerce content keeps its formatting, not its scripts). */
     protected function description(Product $product): string
     {
+        if (! empty(((array) $product->meta)['description_is_html'])) {
+            return $product->descriptionHtml(); // staff-written HTML, scripts already removed by the model
+        }
         $html = t($product->description);
         if ($html === '') {
             return '';
