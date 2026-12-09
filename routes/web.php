@@ -21,6 +21,7 @@ use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\DownloadController;
 use App\Http\Controllers\Shop\GiftCardController;
+use App\Http\Controllers\Shop\InvoiceController;
 use App\Http\Controllers\Shop\PaymentController;
 use App\Http\Controllers\Shop\ReviewController;
 use App\Http\Controllers\Shop\WishlistController;
@@ -68,6 +69,7 @@ Route::post('/checkout/capture', [CartRecoveryController::class, 'capture'])->mi
 Route::get('/cart/recover/{token}', [CartRecoveryController::class, 'recover'])->middleware('throttle:20,1')->name('cart.recover');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::get('/order/{order:number}/received', [CheckoutController::class, 'received'])->name('order.received');
+Route::get('/order/{order:number}/invoice', [InvoiceController::class, 'show'])->middleware('throttle:20,1')->name('order.invoice');
 Route::post('/order/{order:number}/pay', [CheckoutController::class, 'pay'])->middleware('throttle:10,1')->name('order.pay');
 
 // Delivery: the e-mail links to the order's download page; each file is a short-lived signed link.

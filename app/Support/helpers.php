@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Integrations\WebhookDispatcher;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
 use App\Support\VisitorContext;
@@ -110,5 +111,13 @@ if (! function_exists('feature')) {
     function feature(string $name): bool
     {
         return (bool) setting('features.'.$name, false);
+    }
+}
+
+if (! function_exists('webhook')) {
+    /** Tell connected tools (n8n, Zapier...) that something happened. $data may be a closure, built only if someone listens. */
+    function webhook(string $event, array|Closure $data): void
+    {
+        app(WebhookDispatcher::class)->dispatch($event, $data);
     }
 }

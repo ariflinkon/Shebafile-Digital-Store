@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Notifications\AffiliateApproved;
 use App\Notifications\AffiliatePaid;
+use App\Services\Integrations\Payloads;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -143,6 +144,8 @@ class AffiliateService
             'payout_details' => array_filter(['account' => $data['payout_account'] ?? null, 'name' => $data['payout_name'] ?? null]) ?: null,
             'status' => 'pending',
         ])->setRelation('user', $user)->save();
+        webhook('affiliate.applied', fn () => ['id' => $affiliate->id, 'code' => $affiliate->code, 'status' => $affiliate->status,
+            'website' => $affiliate->website, 'promotion_plan' => $affiliate->promotion_plan, 'customer' => Payloads::customer($user)]);
 
         if (setting('affiliates.auto_approve', false)) {
             $this->approve($affiliate);

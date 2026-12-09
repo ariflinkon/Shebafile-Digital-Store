@@ -59,7 +59,9 @@ class GeneralSettings extends SettingsPage
             ]),
             Section::make(__('Orders'))->schema([
                 TagsInput::make('admin_order_alert_emails')->label(__('New-order alert e-mails'))
-                    ->placeholder('owner@shebafile.com')->nestedRecursiveRules(['email']),
+                    ->placeholder('owner@shebafile.com')->nestedRecursiveRules(['email'])
+                    ->helperText(__('Every paid order is e-mailed here. Leave empty for the bell only.')),
+                Toggle::make('new_order_bell')->label(__('Show new orders in the admin bell (staff who can see orders)')),
             ]),
             Section::make(__('Maintenance mode'))->schema([
                 Toggle::make('maintenance')->label(__('Show the maintenance page to visitors'))

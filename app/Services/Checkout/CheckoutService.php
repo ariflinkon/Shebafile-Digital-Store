@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\GiftCards\GiftCardService;
+use App\Services\Integrations\Payloads;
 use App\Services\Tracking\Identity;
 use App\Support\CurrencyManager;
 use App\Support\Phone;
@@ -138,6 +139,7 @@ class CheckoutService
             $this->markCartRecovered($order, $request);
 
             $order->addNote(__('checkout.note_created'), system: true);
+            webhook('order.created', fn () => Payloads::order($order));
 
             return $order;
         });
