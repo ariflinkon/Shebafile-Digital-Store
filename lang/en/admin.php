@@ -388,7 +388,7 @@ return [
         'blocks' => [
             'hero' => 'Hero banner', 'rich_text' => 'Text', 'features' => 'Features', 'image' => 'Image', 'video' => 'Video',
             'gallery' => 'Gallery', 'faq' => 'FAQ', 'testimonials' => 'Testimonials', 'cta' => 'Call to action',
-            'products' => 'Products', 'buy_box' => 'Buy box', 'stats' => 'Numbers', 'steps' => 'Steps', 'countdown' => 'Countdown',
+            'products' => 'Products', 'buy_box' => 'Buy box', 'stats' => 'Numbers', 'steps' => 'Steps', 'countdown' => 'Countdown', 'custom_html' => 'Custom HTML',
         ],
     ],
     'tickets' => [

@@ -125,8 +125,24 @@ class BlockBuilder
             static::block('countdown', 'heroicon-o-clock', [
                 ...static::pair('heading', __('Heading'), required: true),
                 ...static::pair('text', __('Text')),
-                DateTimePicker::make('ends_at')->label(__('Ends at'))->native(false)->seconds(false)->required()
+                Radio::make('mode')->label(__('Timer'))->live()->default('fixed')->inline()->options([
+                    'fixed' => __('Fixed end date (same for everyone)'),
+                    'evergreen' => __('Evergreen (starts on each visitor\'s first visit)'),
+                ]),
+                DateTimePicker::make('ends_at')->label(__('Ends at'))->native(false)->seconds(false)
+                    ->visible(fn (Get $get) => ($get('mode') ?? 'fixed') === 'fixed')
+                    ->required(fn (Get $get) => ($get('mode') ?? 'fixed') === 'fixed')
                     ->helperText(__('Hidden automatically once it has ended.')),
+                TextInput::make('hours')->label(__('Hours for each visitor'))->numeric()->integer()->minValue(1)->maxValue(720)->default(24)
+                    ->visible(fn (Get $get) => $get('mode') === 'evergreen')
+                    ->required(fn (Get $get) => $get('mode') === 'evergreen')
+                    ->helperText(__('Counts down from the visitor\'s first visit; hidden for them after it ends.')),
+            ]),
+            static::block('custom_html', 'heroicon-o-code-bracket', [
+                Textarea::make('html')->label(__('HTML'))->rows(10)->maxLength(65000)->columnSpanFull()->extraInputAttributes(['style' => 'font-family:monospace']),
+                Textarea::make('css')->label(__('CSS (optional)'))->rows(5)->maxLength(30000)->columnSpanFull()->extraInputAttributes(['style' => 'font-family:monospace']),
+                Textarea::make('js')->label(__('JavaScript (optional)'))->rows(5)->maxLength(30000)->columnSpanFull()->extraInputAttributes(['style' => 'font-family:monospace'])
+                    ->helperText(__('Runs on the page as written. Only paste code you trust.')),
             ]),
         ];
 

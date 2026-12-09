@@ -15,6 +15,7 @@ return [
         'revoked' => 'Access to this product was removed (the order was refunded or cancelled). Please contact support if this is a mistake.',
         'expired' => 'The download period for this product has ended. Please contact support.',
         'limit' => 'You have used all downloads for this product. Please contact support if you need more.',
+        'preorder' => 'This is a pre-order. The files unlock on the release date, and we will e-mail you as soon as they are ready.',
     ],
     'expired_title' => 'This link has expired',
     'expired_text' => 'Enter the e-mail used for order :number and we will send you a fresh download link.',

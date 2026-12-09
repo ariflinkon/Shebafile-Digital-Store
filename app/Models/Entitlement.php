@@ -99,6 +99,7 @@ class Entitlement extends Model
             $this->isRevoked() => 'revoked',
             $this->isExpired() => 'expired',
             $this->isLimitReached() => 'limit',
+            $this->loadMissing('product')->product?->isAwaitingRelease() => 'preorder',
             default => null,
         };
     }
