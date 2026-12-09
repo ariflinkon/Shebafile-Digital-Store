@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Order;
 use App\Services\Delivery\DeliveryService;
+use App\Services\Invoices\InvoiceService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -65,6 +66,11 @@ class OrderDelivery extends Notification implements ShouldQueue
             $mail->line(__('delivery.mail.claim', ['url' => route('password.request', ['email' => $order->customer_email])]));
         } else {
             $mail->line(__('delivery.mail.account', ['url' => route('account.downloads')]));
+        }
+
+        if (setting('invoice.attach_to_email', true) && $this->order->isPaid()) {
+            $invoices = app(InvoiceService::class);
+            $mail->attachData($invoices->pdf($this->order), $invoices->filename($this->order), ['mime' => 'application/pdf']);
         }
 
         return $mail->salutation(__('delivery.mail.salutation', ['site' => $site]));

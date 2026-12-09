@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
@@ -15,7 +16,7 @@ class Coupon extends Model
     protected $fillable = [
         'code', 'description', 'type', 'amount', 'min_subtotal', 'max_discount', 'starts_at', 'ends_at',
         'usage_limit', 'usage_limit_per_customer', 'product_ids', 'category_ids', 'exclude_sale_items',
-        'first_order_only', 'is_active', 'created_by',
+        'first_order_only', 'is_active', 'auto_apply', 'created_by', 'affiliate_id',
     ];
 
     protected $attributes = ['type' => 'percent', 'is_active' => true];
@@ -33,6 +34,7 @@ class Coupon extends Model
             'exclude_sale_items' => 'boolean',
             'first_order_only' => 'boolean',
             'is_active' => 'boolean',
+            'auto_apply' => 'boolean',
             'usage_limit' => 'integer',
             'usage_limit_per_customer' => 'integer',
             'used_count' => 'integer',
@@ -60,5 +62,11 @@ class Coupon extends Model
     {
         return LogOptions::defaults()->logOnly(['code', 'type', 'amount', 'is_active', 'ends_at', 'usage_limit'])
             ->logOnlyDirty()->dontSubmitEmptyLogs()->useLogName('marketing');
+    }
+
+    /** Sales with this coupon credit the affiliate (influencer codes). */
+    public function affiliate(): BelongsTo
+    {
+        return $this->belongsTo(Affiliate::class);
     }
 }

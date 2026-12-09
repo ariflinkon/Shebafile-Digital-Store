@@ -48,7 +48,7 @@ class CartRecoveryController extends Controller
             'email' => $email,
             'phone' => $phone,
             'name' => $data['name'] ?? $user?->name,
-            'lines' => $lines->map(fn (CartLine $l) => ['product_id' => $l->product->id, 'quantity' => $l->quantity])->all(),
+            'lines' => $lines->map(fn (CartLine $l) => array_filter(['product_id' => $l->product->id, 'variant_id' => $l->variant?->id, 'quantity' => $l->quantity], fn ($v) => $v !== null))->all(),
             'value' => $cart->subtotal(),
             'locale' => app()->getLocale(),
             'marketing_consent' => $request->boolean('marketing_consent'),
@@ -69,7 +69,8 @@ class CartRecoveryController extends Controller
         foreach ($abandoned->lines as $line) {
             if ($product = $products->get($line['product_id'])) {
                 if (! $cart->has($product->id)) {
-                    $cart->add($product, (int) ($line['quantity'] ?? 1));
+                    $variant = filled($line['variant_id'] ?? null) ? $product->variants()->where('is_active', true)->find($line['variant_id']) : null;
+                    $cart->add($product, (int) ($line['quantity'] ?? 1), $variant);
                 }
             }
         }

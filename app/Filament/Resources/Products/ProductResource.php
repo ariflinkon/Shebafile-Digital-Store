@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Products;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\BlockBuilder;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tag;
@@ -32,6 +34,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
@@ -44,6 +47,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
@@ -53,6 +57,7 @@ use UnitEnum;
 class ProductResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'products';
 
@@ -92,6 +97,40 @@ class ProductResource extends Resource
         return collect($values)->mapWithKeys(fn ($v) => [$v => __("admin.products.{$prefix}.{$v}")])->all();
     }
 
+    /** @return array<string, string> */
+    public static function relationTypeOptions(): array
+    {
+        return ['related' => __('Related'), 'frequently_bought' => __('Frequently bought together'), 'order_bump' => __('Order bump (checkout)'),
+            'upsell' => __('Upsell (after purchase)'), 'cross_sell' => __('Cross-sell (after purchase)'), 'downsell' => __('Downsell')];
+    }
+
+    protected static function syncLinks(Product $record, array $state): void
+    {
+        $rows = [];
+        foreach (array_values($state) as $i => $row) {
+            $id = (int) ($row['related_product_id'] ?? 0);
+            $type = $row['type'] ?? null;
+            if (! $id || $id === $record->id || ! in_array($type, Product::RELATION_TYPES, true)) {
+                continue;
+            }
+            $rows[$type.':'.$id] = ['product_id' => $record->id, 'related_product_id' => $id, 'type' => $type,
+                'special_price' => filled($row['special_price'] ?? null) ? round((float) $row['special_price'], 2) : null, 'sort' => $i];
+        }
+        DB::transaction(function () use ($record, $rows) {
+            DB::table('product_relations')->where('product_id', $record->id)->delete();
+            if ($rows) {
+                DB::table('product_relations')->insert(array_values($rows));
+            }
+        });
+    }
+
+    protected static function fileData(array $data): array
+    {
+        $changelog = array_filter(array_map(fn ($v) => filled($v) ? trim((string) $v) : null, (array) ($data['changelog'] ?? [])));
+
+        return [...$data, 'disk' => filled($data['path'] ?? null) ? 'local' : null, 'changelog' => $changelog ?: null];
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
@@ -111,10 +150,21 @@ class ProductResource extends Resource
                             ->toolbarButtons([['bold', 'italic', 'link'], ['bulletList', 'orderedList'], ['undo', 'redo']]),
                         RichEditor::make('short_description.en')->label(__('admin.products.short_description').' (English)')
                             ->toolbarButtons([['bold', 'italic', 'link'], ['bulletList', 'orderedList'], ['undo', 'redo']]),
+                        Toggle::make('meta.description_is_html')->label(__('Write the description in custom HTML'))->live()
+                            ->helperText(__('For fully designed descriptions: your own HTML and CSS (inline <style> works). Scripts are not run.')),
                         RichEditor::make('description.bn')->label(__('admin.common.description').' (বাংলা)')
-                            ->fileAttachmentsDisk('uploads')->fileAttachmentsDirectory('products/content'),
+                            ->fileAttachmentsDisk('uploads')->fileAttachmentsDirectory('products/content')
+                            ->visible(fn (Get $get) => ! $get('meta.description_is_html')),
                         RichEditor::make('description.en')->label(__('admin.common.description').' (English)')
-                            ->fileAttachmentsDisk('uploads')->fileAttachmentsDirectory('products/content'),
+                            ->fileAttachmentsDisk('uploads')->fileAttachmentsDirectory('products/content')
+                            ->visible(fn (Get $get) => ! $get('meta.description_is_html')),
+                        Textarea::make('meta.description_html.bn')->label(__('Description HTML (বাংলা)'))->rows(16)->maxLength(200000)
+                            ->extraInputAttributes(['style' => 'font-family:ui-monospace,monospace;font-size:13px'])
+                            ->visible(fn (Get $get) => (bool) $get('meta.description_is_html')),
+                        Textarea::make('meta.description_html.en')->label(__('Description HTML (English)'))->rows(16)->maxLength(200000)
+                            ->extraInputAttributes(['style' => 'font-family:ui-monospace,monospace;font-size:13px'])
+                            ->visible(fn (Get $get) => (bool) $get('meta.description_is_html'))
+                            ->helperText(__('Empty = the Bangla HTML is shown to everyone.')),
                     ]),
 
                     Tab::make(__('admin.products.tab_delivery'))->icon('heroicon-o-arrow-down-tray')->schema([
@@ -136,9 +186,16 @@ class ProductResource extends Resource
                                 TextInput::make('external_url')->label(__('admin.products.external_url'))->url()->maxLength(2048)
                                     ->requiredWithout('path')->helperText(__('admin.products.external_url_hint')),
                                 Toggle::make('is_active')->label(__('admin.common.active'))->default(true),
+                                Select::make('variant_id')->label(__('Only for tier'))->native(false)->placeholder(__('All tiers'))
+                                    ->options(fn ($livewire) => ($p = static::formProduct($livewire)) ? $p->variants()->get()->mapWithKeys(fn ($v) => [$v->id => t($v->name)])->all() : [])
+                                    ->visible(fn ($livewire) => (bool) static::formProduct($livewire)?->variants()->exists()),
+                                DateTimePicker::make('released_at')->label(__('Released on'))->native(false)->seconds(false)
+                                    ->helperText(__('Shown in the changelog on the product page.')),
+                                Textarea::make('changelog.bn')->label(__('What changed (বাংলা)'))->rows(3)->helperText(__('One change per line.')),
+                                Textarea::make('changelog.en')->label(__('What changed (English)'))->rows(3),
                             ])
-                            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data) => [...$data, 'disk' => filled($data['path'] ?? null) ? 'local' : null])
-                            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data) => [...$data, 'disk' => filled($data['path'] ?? null) ? 'local' : null]),
+                            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data) => static::fileData($data))
+                            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data) => static::fileData($data)),
                         Grid::make(2)->schema([
                             Select::make('access_type')->label(__('admin.products.access_type'))->native(false)->live()
                                 ->options(['lifetime' => __('admin.products.access.lifetime'), 'limited' => __('admin.products.access.limited')])
@@ -177,6 +234,65 @@ class ProductResource extends Resource
                         ]),
                     ]),
 
+                    Tab::make(__('Price tiers'))->icon('heroicon-o-square-3-stack-3d')->schema([
+                        Text::make(__('Optional. Sell the same product at different prices, e.g. "Single site", "5 sites", "Lifetime + support". When tiers exist, buyers pick one and its price replaces the product price. Files can be limited to one tier in the Delivery tab.')),
+                        Repeater::make('variants')->hiddenLabel()->relationship('variants')->orderColumn('sort')->defaultItems(0)
+                            ->collapsible()->reorderableWithButtons()->columns(3)->addActionLabel(__('Add a tier'))
+                            ->itemLabel(fn (array $state) => trim(($state['name']['bn'] ?? '') ?: ($state['name']['en'] ?? '')) ?: null)
+                            ->schema([
+                                TextInput::make('name.bn')->label(__('Name (বাংলা)'))->requiredWithout('name.en')->maxLength(80),
+                                TextInput::make('name.en')->label(__('Name (English)'))->maxLength(80),
+                                TextInput::make('sku')->label('SKU')->maxLength(64)->unique('product_variants', 'sku', ignoreRecord: true),
+                                TextInput::make('regular_price')->label(__('admin.products.regular_price'))->numeric()->minValue(0)->prefix('৳')->required(),
+                                TextInput::make('sale_price')->label(__('admin.products.sale_price'))->numeric()->minValue(0)->prefix('৳')->lt('regular_price'),
+                                TextInput::make('activation_limit')->label(__('License activations'))->numeric()->integer()->minValue(1)
+                                    ->placeholder(__('Product setting')),
+                                Toggle::make('is_default')->label(__('Selected by default'))->inline(false),
+                                Toggle::make('is_active')->label(__('admin.common.active'))->default(true)->inline(false),
+                            ]),
+                    ]),
+
+                    Tab::make(__('Linked products'))->icon('heroicon-o-link')->schema([
+                        Grid::make(2)->visible(fn (Get $get) => $get('type') === 'membership')->schema([
+                            Text::make(fn () => feature('membership') ? __('A membership is a one-time-priced pass: buyers get every included product until the access period ends (Delivery tab). Products added later to the included categories are given to active members every night.')
+                                : __('Membership is switched off in Settings → Features, so this pass cannot be bought.'))->columnSpanFull(),
+                            Toggle::make('meta.membership_all')->label(__('Include every product in the store'))->live()->inline(false),
+                            Select::make('meta.membership_categories')->label(__('Include these categories'))->multiple()->native(false)
+                                ->options(fn () => Category::pathOptions())->visible(fn (Get $get) => ! $get('meta.membership_all')),
+                        ]),
+                        Select::make('bundleProducts')->label(__('Products in this bundle / pass'))->multiple()->searchable()
+                            ->relationship('bundleProducts', 'slug', fn (Builder $query, ?Product $record) => $query->when($record, fn ($query) => $query->whereKeyNot($record->id)))
+                            ->getOptionLabelFromRecordUsing(fn (Product $record) => t($record->name))
+                            ->visible(fn (Get $get) => $get('type') === 'bundle' || ($get('type') === 'membership' && ! $get('meta.membership_all')))
+                            ->helperText(__('Buying it gives access to every product chosen here.')),
+                        Repeater::make('product_links')->label(__('Related products and offers'))
+                            ->helperText(__('Related: "You may also like". Frequently bought: "Bought together". Order bump: tick box at checkout. Upsell / cross-sell / downsell: offers after purchase. Special price applies to bumps and offers.'))
+                            ->defaultItems(0)->collapsible()->reorderableWithButtons()->columns(3)->addActionLabel(__('Link a product'))
+                            ->schema([
+                                Select::make('type')->label(__('Type'))->required()->native(false)->options(static::relationTypeOptions()),
+                                Select::make('related_product_id')->label(__('Product'))->required()->searchable()
+                                    ->getSearchResultsUsing(fn (string $search) => Product::query()
+                                        ->where(fn ($query) => $query->where('slug', 'like', "%$search%")->orWhere('name', 'like', "%$search%")->orWhere('sku', $search))
+                                        ->limit(30)->get(['id', 'name'])->mapWithKeys(fn ($p) => [$p->id => t($p->name)])->all())
+                                    ->getOptionLabelUsing(fn ($value) => t(Product::query()->find($value)?->name)),
+                                TextInput::make('special_price')->label(__('Special price'))->numeric()->minValue(0)->prefix('৳')
+                                    ->placeholder(__('Normal price')),
+                            ])
+                            ->itemLabel(fn (array $state) => filled($state['type'] ?? null) ? (static::relationTypeOptions()[$state['type']] ?? null) : null)
+                            ->loadStateFromRelationshipsUsing(function (Repeater $component, ?Product $record) {
+                                $component->state($record ? $record->relatedProducts()->get()->map(fn (Product $p) => [
+                                    'type' => $p->pivot->type, 'related_product_id' => $p->id, 'special_price' => $p->pivot->special_price,
+                                ])->values()->all() : []);
+                            })
+                            ->saveRelationshipsUsing(fn (Product $record, ?array $state) => static::syncLinks($record, $state ?? []))
+                            ->dehydrated(false),
+                    ]),
+
+                    Tab::make(__('admin.content.landing_tab'))->icon('heroicon-o-rectangle-group')->schema([
+                        Text::make(__('admin.content.landing_hint')),
+                        BlockBuilder::make('blocks', forProduct: true),
+                    ]),
+
                     Tab::make('SEO')->icon('heroicon-o-magnifying-glass')->schema([
                         TextInput::make('seo.title')->label(__('admin.seo.title'))->maxLength(70),
                         Textarea::make('seo.description')->label(__('admin.seo.description'))->rows(2)->maxLength(170),
@@ -194,9 +310,21 @@ class ProductResource extends Resource
                         ->required(fn (Get $get) => $get('status') === 'scheduled'),
                     Select::make('visibility')->label(__('admin.products.visibility_label'))->native(false)
                         ->options(static::options('visibility', Product::VISIBILITIES))->default('catalog_search')->required(),
-                    Select::make('type')->label(__('admin.products.type_label'))->native(false)
-                        ->options(static::options('type', Product::TYPES))->default('download')->required(),
+                    Select::make('type')->label(__('admin.products.type_label'))->native(false)->live()
+                        ->options(fn (?Product $record) => array_filter(static::options('type', Product::TYPES),
+                            fn ($key) => $key !== 'membership' || feature('membership') || $record?->type === 'membership', ARRAY_FILTER_USE_KEY))
+                        ->default('download')->required(),
                     Toggle::make('is_featured')->label(__('admin.products.is_featured')),
+                ]),
+                Section::make(__('Coming soon and pre-order'))->collapsible()->collapsed(fn (?Product $record) => ! $record?->is_preorder && ! $record?->waitlist_enabled)->schema([
+                    Toggle::make('is_preorder')->label(__('Pre-order (sell now, deliver on release)'))->live(),
+                    DateTimePicker::make('available_at')->label(__('Release date'))->native(false)->seconds(false)
+                        ->visible(fn (Get $get) => (bool) $get('is_preorder'))->required(fn (Get $get) => (bool) $get('is_preorder'))
+                        ->helperText(__('Files unlock and buyers get the delivery e-mail on this date.')),
+                    Toggle::make('waitlist_enabled')->label(__('"Notify me" waitlist'))
+                        ->helperText(fn (?Product $record) => __('Shown while the product is scheduled or on pre-order. Waiting: :count', [
+                            'count' => $record ? $record->waitlist()->whereNull('notified_at')->count() : 0,
+                        ])),
                 ]),
                 Section::make(__('admin.products.pricing'))->schema([
                     TextInput::make('regular_price')->label(__('admin.products.regular_price'))->numeric()->prefix('৳')
@@ -319,5 +447,12 @@ class ProductResource extends Resource
             'create' => Pages\CreateProduct::route('/create'),
             'edit' => Pages\EditProduct::route('/{record}/edit'),
         ];
+    }
+
+    protected static function formProduct($livewire): ?Product
+    {
+        $record = method_exists($livewire, 'getRecord') ? $livewire->getRecord() : null;
+
+        return $record instanceof Product ? $record : null;
     }
 }

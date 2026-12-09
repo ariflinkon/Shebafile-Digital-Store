@@ -38,6 +38,8 @@ class DeliveryService
 
         DB::transaction(function () use ($order, $from, $source, &$created) {
             foreach ($order->items as $item) {
+                // Everything a membership pass includes ends when the pass ends.
+                $passExpiry = $item->product?->type === 'membership' ? $this->expiry($item->product, $from) : false;
                 foreach ($this->productsFor($item) as $product) {
                     $entitlement = Entitlement::query()->firstOrNew(['order_item_id' => $item->id, 'product_id' => $product->id]);
 
@@ -47,7 +49,7 @@ class DeliveryService
                             'user_id' => $order->user_id,
                             'email' => $order->customer_email ? mb_strtolower($order->customer_email) : null,
                             'download_limit' => $product->download_limit,
-                            'expires_at' => $this->expiry($product, $from),
+                            'expires_at' => $passExpiry === false ? $this->expiry($product, $from) : $passExpiry,
                             'source' => $source,
                         ])->save();
                         $created++;
@@ -154,14 +156,17 @@ class DeliveryService
     protected function productsFor(OrderItem $item): Collection
     {
         $product = $item->product;
-        if (! $product) {
-            return collect();
+        if (! $product || $product->type === 'gift_card') {
+            return collect(); // gift cards are delivered as codes (GiftCardService), not downloads
         }
 
-        // A bundle gives access to itself (it may carry its own files) and to every product in it.
-        return $product->type === 'bundle'
-            ? collect([$product])->merge($product->bundleProducts)->unique('id')
-            : collect([$product]);
+        // A bundle gives access to itself (it may carry its own files) and to every product in it;
+        // a membership pass to every product it includes (chosen products, categories, or the whole store).
+        return match ($product->type) {
+            'bundle' => collect([$product])->merge($product->bundleProducts)->unique('id'),
+            'membership' => collect([$product])->merge($product->membershipProducts())->unique('id'),
+            default => collect([$product]),
+        };
     }
 
     protected function expiry(Product $product, CarbonImmutable $from): ?CarbonImmutable

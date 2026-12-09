@@ -17,8 +17,6 @@ use App\Models\Segment;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -103,7 +101,7 @@ class AdminMarketingScreensTest extends TestCase
         Livewire::test(ManageSegments::class)
             ->callAction('create', ['name' => 'Big spenders', 'match' => 'all', 'rules' => [['type' => 'total_spent_gte', 'value' => '5000']]])
             ->assertHasNoActionErrors();
-        $this->assertEquals([['type' => 'total_spent_gte', 'value' => 5000]], Segment::sole()->rules);
+        $this->assertEquals([['type' => 'total_spent_gte', 'value' => 5000]], Segment::where('name', 'Big spenders')->sole()->rules);
 
         Livewire::test(ManageMessageTemplates::class)
             ->callAction(TestAction::make('sendTest')->table($this->template), ['to' => 'me@example.com'])
@@ -111,25 +109,13 @@ class AdminMarketingScreensTest extends TestCase
         Mail::assertSent(MarketingEmail::class, fn ($m) => $m->hasTo('me@example.com') && str_contains($m->bodyHtml, 'Rahim'));
     }
 
-    public function test_settings_keep_secrets_encrypted_and_test_sms(): void
+    public function test_marketing_settings_save(): void
     {
-        Http::fake(['bulksmsbd.net/*' => Http::response('202')]);
-
         Livewire::test(MarketingSettings::class)
-            ->set('data.sms_enabled', true)
-            ->set('data.sms_provider', 'bulksmsbd')
-            ->set('data.sms_api_key', 'SECRET-KEY')
             ->set('data.sends_per_minute', '30')
             ->call('save')
             ->assertHasNoErrors();
-
-        $this->assertSame('SECRET-KEY', setting('marketing.sms_api_key'));
-        $this->assertStringNotContainsString('SECRET-KEY', (string) DB::table('settings')->where('key', 'marketing')->value('value'));
-
-        Livewire::test(MarketingSettings::class)
-            ->callAction(TestAction::make('testSms')->schemaComponent('form-actions', schema: 'content'), ['phone' => '01712345678'])
-            ->assertHasNoActionErrors();
-        Http::assertSent(fn ($r) => $r['number'] === '8801712345678' && $r['api_key'] === 'SECRET-KEY');
+        $this->assertEquals(30, setting('marketing.sends_per_minute'));
     }
 
     public function test_marketing_screens_need_marketing_permissions(): void

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AbandonedCarts;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\AbandonedCart;
 use App\Models\Product;
 use BackedEnum;
@@ -21,6 +22,7 @@ use UnitEnum;
 class AbandonedCartResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'marketing';
 

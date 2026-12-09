@@ -50,6 +50,9 @@ return [
         'auth.google_client_secret',
         'auth.facebook_client_secret',
         'mail.password',
+        'security.turnstile_secret',
+        'mail.brevo_key',
+        'mail.sendlayer_key',
         'locale.geo_api_key',
         'payments.eps_password',
         'payments.eps_hash_key',
@@ -57,8 +60,6 @@ return [
         'tracking.fb_access_token',
         'tracking.ga4_api_secret',
         'tracking.tiktok_access_token',
-        'marketing.sms_api_key',
-        'marketing.whatsapp_token',
     ],
 
     /*
@@ -72,6 +73,8 @@ return [
             'support_phone' => null,
             'whatsapp' => null,
             'address' => null,
+            // Social profiles shown in the footer (empty = hidden).
+            'social' => ['facebook' => null, 'youtube' => null, 'instagram' => null, 'linkedin' => null, 'tiktok' => null, 'telegram' => null, 'x' => null],
             'logo' => null,
             'logo_dark' => null,
             'favicon' => null,
@@ -82,7 +85,8 @@ return [
                 'bn' => 'সাইটে কিছু কাজ চলছে। একটু পরে আবার আসুন।',
                 'en' => 'We are doing some maintenance. Please check back shortly.',
             ],
-            'admin_order_alert_emails' => [],
+            'admin_order_alert_emails' => [],   // every paid order is e-mailed here (empty = bell only)
+            'new_order_bell' => true,           // "New order" in the admin bell for staff who see orders
         ],
 
         'locale' => [
@@ -115,8 +119,12 @@ return [
             'auto_create_account_after_guest_checkout' => true,
         ],
 
+        // E-mail (Admin → Settings → E-mail). Drivers: env (.env file) | smtp (your mailbox on the website's
+        // server, like WP Mail SMTP) | php (PHP mail(), WordPress's default) | brevo | sendlayer.
         'mail' => [
-            'override' => false,           // false = use .env mail settings
+            'driver' => null,              // null = "smtp" when the old override switch is on, else "env"
+            'marketing_driver' => 'same',  // campaigns / automations can use another driver (e.g. Brevo)
+            'override' => false,           // old switch, kept for saved settings
             'host' => 'smtp.hostinger.com',
             'port' => 465,
             'scheme' => 'smtps',
@@ -124,6 +132,10 @@ return [
             'password' => null,
             'from_address' => 'hello@shebafile.com',
             'from_name' => 'ShebaFile',
+            'reply_to' => null,
+            'brevo_key' => null,
+            'sendlayer_key' => null,
+            'dkim_selector' => null,
         ],
 
         // Feature switches. Every product is a one-time purchase; there are no subscriptions.
@@ -207,23 +219,88 @@ return [
 
         // Marketing only: SMS and WhatsApp never carry product delivery.
         'marketing' => [
-            'sms_enabled' => false,
-            'sms_provider' => 'bulksmsbd',    // bulksmsbd | smsnetbd | custom
-            'sms_url' => null,                // custom: https://…?key={api_key}&to={to}&msg={message}&from={sender_id}
-            'sms_method' => 'GET',            // GET | POST
-            'sms_api_key' => null,
-            'sms_sender_id' => null,
-            'sms_success_contains' => null,   // text the provider's answer contains when the SMS was accepted
-            'whatsapp_enabled' => false,
-            'whatsapp_phone_number_id' => null,
-            'whatsapp_token' => null,         // permanent system-user token (Meta Business)
-            'whatsapp_graph_version' => 'v26.0',
             'utm_source' => 'shebafile',
             'sends_per_minute' => 60,         // campaign speed (shared hosting mail limits)
-            'quiet_start' => 22,              // no SMS / WhatsApp from 10 PM …
+            'quiet_start' => 22,              // no marketing SMS / WhatsApp from 10 PM …
             'quiet_end' => 9,                 // … to 9 AM (Bangladesh time)
             'double_opt_in' => true,          // newsletter sign-ups confirm by e-mail first
             'abandoned_after_minutes' => 30,  // a checkout counts as abandoned after this
+        ],
+
+        // Reviews and questions (switch them off in Features).
+        'reviews' => [
+            'buyers_only' => true,          // only customers who bought the product can review it
+            'auto_approve' => false,        // false = staff approve each review before it shows
+            'auto_approve_min_rating' => 4, // with auto_approve: verified reviews with at least this many stars go live at once
+            'questions_auto_publish' => false,
+        ],
+
+        // Own SMS / WhatsApp gateway (no third-party provider): the Android SMS app with your SIM and the WhatsApp
+        // server on this hosting fetch the queued messages (Admin → Marketing → Senders; docs/sms-gateway-api.md).
+        // Social proof toasts ("Rahim from Dhaka bought …"). Real paid orders only; switched on in Features.
+        'social_proof' => [
+            'days' => 14,              // only orders paid in the last N days
+            'limit' => 15,             // newest N orders
+            'names' => 'first',        // first | initial | none
+            'show_place' => true,      // city / district from the order
+            'min_age_minutes' => 2,    // wait a little after payment before showing
+            'first_delay' => 8,        // seconds before the first toast
+            'interval' => 25,          // seconds between toasts
+            'per_page_max' => 4,       // toasts per page view
+            'hide_on' => ['checkout', 'cart'],
+        ],
+
+        'sms' => [
+            'enabled' => false,             // send SMS through paired Android phones
+            'whatsapp_enabled' => false,    // send WhatsApp through the linked number
+            'default_per_minute' => 6,      // new SMS phone limits (operators block bursts)
+            'default_per_day' => 200,
+            'whatsapp_per_minute' => 3,     // new WhatsApp number limits: start low, raise slowly
+            'whatsapp_per_day' => 100,
+            'poll_seconds' => 20,
+            'heartbeat_seconds' => 300,
+            'send_gap_ms' => 3000,
+            'claim_batch' => 5,
+            'claim_timeout_minutes' => 10,  // unreported messages go back to the queue
+            'max_attempts' => 3,
+            'ttl_hours' => 48,              // a message nobody could send in time is dropped
+            'pairing_minutes' => 15,
+            'stop_keywords' => 'stop,unsubscribe,বন্ধ',
+            'start_keywords' => 'start,চালু',
+            'marketing_footer' => ['bn' => 'বন্ধ করতে STOP লিখুন', 'en' => 'Reply STOP to opt out'],
+        ],
+
+        // Invoices (PDF from the order page, the account and the admin; attached to the delivery e-mail).
+        'invoice' => [
+            'prefix' => 'INV-',
+            'company_name' => null,   // empty = site name
+            'address' => null,        // empty = general address
+            'bin' => null,            // VAT registration (BIN), printed when set
+            'vat_rate' => 0,          // % already included in prices; 0 = no VAT line
+            'footer' => ['bn' => null, 'en' => null],
+            'logo' => null,           // empty = site logo
+            'attach_to_email' => true,
+        ],
+
+        // Affiliate program (switch it off in Features).
+        'affiliates' => [
+            'auto_approve' => false,   // false = staff approve each application
+            'commission_rate' => 10,   // % of what the customer paid; can be changed per affiliate
+            'cookie_days' => 30,       // a ?ref= link counts for purchases within this many days (last click wins)
+            'hold_days' => 14,         // commissions wait this long (refund window) before they can be paid out
+            'min_payout' => 500,       // BDT
+            'terms_url' => null,
+        ],
+
+        'gift_cards' => [
+            'valid_days' => 365,       // 0 = never expires
+        ],
+
+        // Support tickets.
+        'support' => [
+            'allow_guests' => true,     // visitors without an account can open a ticket (they get a private link)
+            'notify_email' => null,     // new tickets and customer replies go here (empty = general.support_email)
+            'auto_close_days' => 7,     // answered tickets close after this many days without a reply (0 = never)
         ],
 
         'seo' => [
@@ -279,6 +356,7 @@ return [
         'roles' => ['manage'],
         'activity' => ['view'],
         'system' => ['manage'],                   // backups, cache, queue, logs
+        'integrations' => ['manage'],             // REST API keys, webhooks (n8n, Zapier)
     ],
 
     'roles' => [

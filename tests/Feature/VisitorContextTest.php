@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\ResolveVisitorContext;
+use App\Models\Product;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -13,6 +14,8 @@ class VisitorContextTest extends TestCase
     {
         parent::setUp();
         Http::preventStrayRequests();
+        // The home page lists this product, so its price shows the visitor's currency.
+        Product::create(['name' => ['bn' => 'নমুনা', 'en' => 'Sample'], 'status' => 'published', 'regular_price' => 1250]);
     }
 
     public function test_bangladesh_visitors_get_bangla_and_taka(): void

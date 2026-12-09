@@ -6,7 +6,10 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Services\Checkout\PaymentService;
 use App\Services\Delivery\DeliveryService;
+use App\Services\Invoices\InvoiceService;
+use App\Services\Orders\OrderAdminService;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -26,6 +29,13 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('invoice')->label(__('Invoice'))->icon('heroicon-o-document-arrow-down')->color('gray')
+                ->action(function (Order $record) {
+                    $invoices = app(InvoiceService::class);
+                    $pdf = $invoices->pdf($record);
+
+                    return response()->streamDownload(fn () => print ($pdf), $invoices->filename($record), ['Content-Type' => 'application/pdf']);
+                }),
             Action::make('changeStatus')->label(__('admin.orders.change_status'))->icon('heroicon-o-arrow-path')
                 ->authorize(fn () => auth('admin')->user()?->can('orders.update'))
                 ->fillForm(fn (Order $record) => ['status' => $record->status])
@@ -47,6 +57,24 @@ class ViewOrder extends ViewRecord
                         'to' => __("admin.orders.status.{$data['status']}"),
                     ]).' '.($data['note'] ?? '')), auth('admin')->user());
                     Notification::make()->title(__('admin.common.saved'))->success()->send();
+                }),
+            Action::make('refund')->label(__('Refund'))->icon('heroicon-o-receipt-refund')->color('danger')
+                ->visible(fn (Order $record) => $record->isPaid() && (float) $record->total - (float) $record->refunded_total > 0)
+                ->authorize(fn () => auth('admin')->user()?->can('orders.refund'))
+                ->modalDescription(__('Record money you have given back (through EPS, bKash or the bank). The full amount marks the order refunded and removes all access; a smaller amount keeps the order and removes access only to the items you tick.'))
+                ->fillForm(fn (Order $record) => ['amount' => round((float) $record->total - (float) $record->refunded_total, 2)])
+                ->schema([
+                    TextInput::make('amount')->label(__('Amount'))->numeric()->prefix('৳')->required()->minValue(1)
+                        ->maxValue(fn (Order $record) => round((float) $record->total - (float) $record->refunded_total, 2)),
+                    CheckboxList::make('items')->label(__('Remove access to'))
+                        ->options(fn (Order $record) => $record->items()->pluck('name', 'id')->all())
+                        ->helperText(__('Only for a partial refund. A full refund always removes everything.')),
+                    Textarea::make('reason')->label(__('Reason'))->required()->rows(2)->maxLength(500),
+                ])
+                ->action(function (Order $record, array $data) {
+                    app(OrderAdminService::class)->refund($record, (float) $data['amount'], $data['reason'], array_map('intval', $data['items'] ?? []), auth('admin')->user());
+                    $this->refreshFormData(['status', 'refunded_total']);
+                    Notification::make()->title(__('Refund recorded.'))->success()->send();
                 }),
             Action::make('verifyPayment')->label(__('admin.payments.verify'))->icon('heroicon-o-shield-check')->color('gray')
                 ->visible(fn (Order $record) => $record->payments()->whereIn('status', ['initiated', 'pending'])->exists())

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\NotFoundLogs;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\NotFoundLog;
 use App\Models\Redirect;
 use BackedEnum;
@@ -19,6 +20,8 @@ use UnitEnum;
 /** Addresses visitors asked for that do not exist: fix them with a redirect. */
 class NotFoundLogResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = NotFoundLog::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-exclamation-triangle';

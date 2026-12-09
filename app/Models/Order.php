@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Services\Affiliates\AffiliateService;
 use App\Services\Delivery\DeliveryService;
+use App\Services\GiftCards\GiftCardService;
+use App\Services\Integrations\Payloads;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,7 +40,7 @@ class Order extends Model
 
     protected $fillable = [
         'number', 'order_key', 'checkout_token', 'user_id', 'status', 'currency', 'display_currency', 'exchange_rate',
-        'subtotal', 'discount_total', 'fee_total', 'tax_total', 'total', 'refunded_total', 'coupon_codes',
+        'subtotal', 'discount_total', 'gift_card_total', 'fee_total', 'tax_total', 'total', 'refunded_total', 'coupon_codes',
         'customer_name', 'customer_email', 'customer_phone', 'billing', 'customer_note', 'marketing_consent',
         'payment_method', 'payment_method_title', 'transaction_id', 'paid_at', 'completed_at', 'cancelled_at',
         'attribution', 'ip_address', 'user_agent', 'device_type', 'locale', 'created_via', 'legacy_id', 'meta',
@@ -54,6 +57,7 @@ class Order extends Model
             'tax_total' => 'decimal:2',
             'total' => 'decimal:2',
             'refunded_total' => 'decimal:2',
+            'gift_card_total' => 'decimal:2',
             'exchange_rate' => 'decimal:6',
             'coupon_codes' => 'array',
             'billing' => 'array',
@@ -84,7 +88,16 @@ class Order extends Model
             }
         });
         // Download rights and licenses follow the status (refund/cancel takes them away).
-        static::updated(fn (Order $order) => app(DeliveryService::class)->statusChanged($order));
+        static::updated(function (Order $order) {
+            app(DeliveryService::class)->statusChanged($order);
+            if ($order->wasChanged('status') && in_array($order->status, ['cancelled', 'failed', 'refunded'], true)) {
+                app(GiftCardService::class)->orderVoided($order);
+                app(AffiliateService::class)->orderVoided($order);
+                if (in_array($order->status, ['refunded', 'cancelled'], true) && $order->created_via !== 'import') {
+                    webhook('order.'.$order->status, fn () => Payloads::order($order));
+                }
+            }
+        });
     }
 
     public function user(): BelongsTo

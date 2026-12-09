@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
@@ -22,7 +23,7 @@ class Product extends Model
 {
     use LogsActivity, SoftDeletes;
 
-    public const TYPES = ['download', 'course', 'software', 'bundle', 'external_link', 'lead_magnet', 'membership'];
+    public const TYPES = ['download', 'course', 'software', 'bundle', 'external_link', 'lead_magnet', 'membership', 'gift_card'];
 
     public const STATUSES = ['draft', 'published', 'scheduled', 'private'];
 
@@ -31,7 +32,7 @@ class Product extends Model
     public const RELATION_TYPES = ['related', 'upsell', 'cross_sell', 'frequently_bought', 'downsell', 'order_bump'];
 
     protected $fillable = [
-        'type', 'status', 'visibility', 'name', 'slug', 'sku', 'short_description', 'description',
+        'type', 'status', 'visibility', 'name', 'slug', 'sku', 'short_description', 'description', 'blocks',
         'regular_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'usd_price', 'is_featured',
         'is_preorder', 'available_at', 'waitlist_enabled', 'sold_individually',
         'access_type', 'access_days', 'download_limit', 'download_expiry_days', 'purchase_note', 'external_delivery',
@@ -57,6 +58,7 @@ class Product extends Model
             'name' => 'array',
             'short_description' => 'array',
             'description' => 'array',
+            'blocks' => 'array',
             'purchase_note' => 'array',
             'external_delivery' => 'array',
             'gallery' => 'array',
@@ -126,6 +128,41 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class)->orderBy('sort');
     }
 
+    /**
+     * Description for the product page, ready to print unescaped: the staff-written custom HTML (scripts and inline
+     * event handlers removed) when that mode is on, else the rich-text description.
+     */
+    public function descriptionHtml(?string $locale = null): string
+    {
+        $meta = (array) $this->meta;
+        if (! empty($meta['description_is_html'])) {
+            $html = t($meta['description_html'] ?? null, $locale);
+
+            return (string) preg_replace(['~<script\b[^>]*>.*?</script\s*>~is', '~<script\b[^>]*/?>~i', '~\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)~i', '~(href|src)\s*=\s*(["\']?)\s*javascript:~i'],
+                ['', '', '', '$1=$2#'], $html);
+        }
+
+        return (string) t($this->description, $locale);
+    }
+
+    /** Active tier marked default, else the first active tier; null when the product has no tiers. */
+    public function defaultVariant(): ?ProductVariant
+    {
+        $variants = $this->relationLoaded('variants') ? $this->variants->where('is_active', true)
+            : $this->variants()->where('is_active', true)->get();
+
+        return $variants->firstWhere('is_default', true) ?? $variants->first();
+    }
+
+    /** "From ৳X" for products with tiers: the lowest active tier price, else the product price. */
+    public function fromPrice(): float
+    {
+        $variants = $this->relationLoaded('variants') ? $this->variants->where('is_active', true)
+            : $this->variants()->where('is_active', true)->get();
+
+        return $variants->isEmpty() ? $this->price() : (float) $variants->map->price()->min();
+    }
+
     public function files(): HasMany
     {
         return $this->hasMany(ProductFile::class)->orderBy('sort');
@@ -146,9 +183,50 @@ class Product extends Model
         return $type ? $relation->wherePivot('type', $type) : $relation;
     }
 
+    /**
+     * Products a membership pass gives access to: the chosen products, live products in the chosen categories,
+     * or every live product (meta.membership_all). Gift cards, other passes and bundles' own files are never included.
+     *
+     * @return Collection<int, Product>
+     */
+    public function membershipProducts(): Collection
+    {
+        if ($this->type !== 'membership') {
+            return collect();
+        }
+        $meta = (array) $this->meta;
+        $query = static::query()->live()->whereKeyNot($this->id)->whereNotIn('type', ['gift_card', 'membership']);
+        if (empty($meta['membership_all'])) {
+            $categories = array_filter(array_map('intval', (array) ($meta['membership_categories'] ?? [])));
+            $chosen = $this->bundleProducts()->pluck('products.id')->all();
+            if (! $categories && ! $chosen) {
+                return collect();
+            }
+            $query->where(fn ($query) => $query->whereKey($chosen)
+                ->when($categories, fn ($query) => $query->orWhereHas('categories', fn ($query) => $query->whereKey($categories))));
+        }
+
+        return $query->get();
+    }
+
+    public function waitlist(): HasMany
+    {
+        return $this->hasMany(WaitlistEntry::class);
+    }
+
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(ProductQuestion::class);
     }
 
     public function creator(): BelongsTo
@@ -213,6 +291,26 @@ class Product extends Model
         return $query->where(fn (Builder $q) => $q
             ->where('status', 'published')
             ->orWhere(fn (Builder $q) => $q->where('status', 'scheduled')->where('published_at', '<=', now())));
+    }
+
+    /** Bought now, delivered later: a live pre-order whose release date has not come yet. */
+    public function isAwaitingRelease(): bool
+    {
+        return $this->is_preorder && $this->available_at !== null && $this->available_at->isFuture();
+    }
+
+    /** Can be bought right now (live and not "coming soon"). Pre-orders can be bought before release. */
+    public function isPurchasable(): bool
+    {
+        return in_array($this->status, ['published', 'scheduled'], true)
+            && ($this->status === 'published' || ($this->published_at && $this->published_at->isPast()));
+    }
+
+    /** Shows a "notify me" form: waitlist switched on and the product cannot be bought yet. */
+    public function acceptsWaitlist(): bool
+    {
+        return (bool) $this->waitlist_enabled && in_array($this->status, ['published', 'scheduled'], true)
+            && (! $this->isPurchasable() || $this->isAwaitingRelease());
     }
 
     /** Shown in shop listings. */

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MessageTemplates;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Marketing\MarketingSender;
 use App\Models\Automation;
 use App\Models\Campaign;
@@ -13,7 +14,6 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -33,6 +33,7 @@ use UnitEnum;
 class MessageTemplateResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'marketing';
 
@@ -75,17 +76,10 @@ class MessageTemplateResource extends Resource
                 Textarea::make('body.en')->label(__('Text').' (English)')->rows(9),
                 Text::make(fn (Get $get) => match ($get('channel')) {
                     'email' => __('E-mail text is Markdown: **bold**, [link text](https://…), # heading. Links to this site get UTM tags and click tracking.'),
-                    'sms' => __('SMS: 1 Bangla SMS = 70 characters, 1 English SMS = 160. Keep it short and add a link.'),
-                    default => __('WhatsApp sends the approved template below; this text is only kept for reference.'),
+                    'sms' => __('SMS (sent from your own phone\'s SIM): 1 Bangla SMS = 70 characters, 1 English SMS = 160. Keep it short and add a link.'),
+                    default => __('WhatsApp (sent from your own linked number): plain text, *bold*, _italic_, new lines and links work. Keep it personal; mass messages to people who do not know you get numbers blocked.'),
                 })->columnSpanFull(),
                 Text::make(__('Variables: :list', ['list' => $variables]))->columnSpanFull(),
-            ]),
-            Section::make('WhatsApp')->columnSpanFull()->columns(3)->visible(fn (Get $get) => $get('channel') === 'whatsapp')->schema([
-                TextInput::make('wa_template')->label(__('Approved template name'))->maxLength(120)->regex('/^[a-z0-9_]+$/')
-                    ->required(fn (Get $get) => $get('channel') === 'whatsapp'),
-                TextInput::make('wa_language')->label(__('Template language code'))->maxLength(10)->placeholder('bn / en_US'),
-                TagsInput::make('wa_variables')->label(__('Variables for {{1}}, {{2}} …'))->placeholder('name')
-                    ->suggestions(MessageTemplate::VARIABLES),
             ]),
         ]);
     }
@@ -121,7 +115,7 @@ class MessageTemplateResource extends Resource
         $sender = app(MarketingSender::class);
         $channel = $sender->channel($template->channel);
         if (! $channel->available()) {
-            Notification::make()->title(__('This channel is switched off or not set up (Settings → SMS, WhatsApp & marketing).'))->warning()->send();
+            Notification::make()->title(__('This channel is switched off or not set up (Channels → E-mail settings / SMS & WhatsApp settings).'))->warning()->send();
 
             return;
         }

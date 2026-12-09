@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -93,12 +94,26 @@ class Entitlement extends Model
     }
 
     /** Why the customer cannot download, or null when they can. */
+    /**
+     * Files this buyer can download: the product's active files that are for every tier, plus the files of the tier they bought.
+     *
+     * @return Collection<int, ProductFile>
+     */
+    public function files(): Collection
+    {
+        $variantId = $this->order_item_id ? $this->loadMissing('orderItem')->orderItem?->variant_id : null;
+
+        return $this->loadMissing('product.activeFiles')->product?->activeFiles
+            ->filter(fn (ProductFile $file) => $file->variant_id === null || $file->variant_id === $variantId)->values() ?? collect();
+    }
+
     public function blockReason(): ?string
     {
         return match (true) {
             $this->isRevoked() => 'revoked',
             $this->isExpired() => 'expired',
             $this->isLimitReached() => 'limit',
+            $this->loadMissing('product')->product?->isAwaitingRelease() => 'preorder',
             default => null,
         };
     }

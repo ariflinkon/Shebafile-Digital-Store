@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Licenses;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\License;
 use App\Models\Product;
 use BackedEnum;
@@ -25,6 +26,7 @@ use UnitEnum;
 class LicenseResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'licenses';
 

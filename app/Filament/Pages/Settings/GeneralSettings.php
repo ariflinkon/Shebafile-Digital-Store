@@ -52,6 +52,11 @@ class GeneralSettings extends SettingsPage
                 TextInput::make('whatsapp')->label(__('WhatsApp number'))->tel()->helperText(__('Number with country code, e.g. 8801XXXXXXXXX')),
                 Textarea::make('address')->label(__('Address'))->rows(2),
             ]),
+            Section::make(__('Social profiles'))->columns(2)->description(__('Shown as icons in the footer. Leave empty to hide.'))->schema(
+                collect(['facebook' => 'Facebook', 'youtube' => 'YouTube', 'instagram' => 'Instagram', 'linkedin' => 'LinkedIn', 'tiktok' => 'TikTok', 'telegram' => 'Telegram', 'x' => 'X (Twitter)'])
+                    ->map(fn ($label, $key) => TextInput::make("social.$key")->label($label)->url()->maxLength(255)->placeholder('https://'))
+                    ->values()->all()
+            ),
             Section::make(__('Regional'))->columns(2)->schema([
                 Select::make('timezone')->label(__('Timezone'))->options(fn () => array_combine(timezone_identifiers_list(), timezone_identifiers_list()))
                     ->searchable()->default('Asia/Dhaka'),
@@ -59,7 +64,9 @@ class GeneralSettings extends SettingsPage
             ]),
             Section::make(__('Orders'))->schema([
                 TagsInput::make('admin_order_alert_emails')->label(__('New-order alert e-mails'))
-                    ->placeholder('owner@shebafile.com')->nestedRecursiveRules(['email']),
+                    ->placeholder('owner@shebafile.com')->nestedRecursiveRules(['email'])
+                    ->helperText(__('Every paid order is e-mailed here. Leave empty for the bell only.')),
+                Toggle::make('new_order_bell')->label(__('Show new orders in the admin bell (staff who can see orders)')),
             ]),
             Section::make(__('Maintenance mode'))->schema([
                 Toggle::make('maintenance')->label(__('Show the maintenance page to visitors'))

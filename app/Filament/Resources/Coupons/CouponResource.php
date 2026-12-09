@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Coupons;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
+use App\Models\Affiliate;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Product;
@@ -18,6 +20,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TernaryFilter;
@@ -31,6 +34,7 @@ use UnitEnum;
 class CouponResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'coupons';
 
@@ -79,9 +83,16 @@ class CouponResource extends Resource
                     ->options(fn () => Category::pathOptions()),
                 Toggle::make('exclude_sale_items')->label(__('admin.coupons.exclude_sale_items')),
                 Toggle::make('first_order_only')->label(__('admin.coupons.first_order_only')),
+                Select::make('affiliate_id')->label(__('Affiliate (gets the commission)'))->searchable()->native(false)
+                    ->visible(fn () => feature('affiliates'))
+                    ->options(fn () => Affiliate::query()->with('user:id,name')->where('status', 'active')->get()
+                        ->mapWithKeys(fn (Affiliate $a) => [$a->id => $a->user?->name.' ('.$a->code.')'])->all())
+                    ->helperText(__('Influencer code: every sale with this coupon credits this affiliate.')),
             ]),
             Section::make(__('admin.coupons.limits'))->columnSpan(['lg' => 1])->schema([
                 Toggle::make('is_active')->label(__('admin.common.active'))->default(true),
+                Toggle::make('auto_apply')->label(__('Automatic offer (no code needed)'))
+                    ->helperText(__('Taken off in the cart by itself when the cart meets the rules above. If several fit, the biggest discount wins; a code the customer types replaces it.')),
                 DateTimePicker::make('starts_at')->label(__('admin.coupons.starts_at'))->native(false),
                 DateTimePicker::make('ends_at')->label(__('admin.coupons.ends_at'))->native(false)->after('starts_at'),
                 TextInput::make('usage_limit')->label(__('admin.coupons.usage_limit'))->numeric()->minValue(1)
@@ -107,6 +118,7 @@ class CouponResource extends Resource
                     ->formatStateUsing(fn (Coupon $record) => $record->used_count.($record->usage_limit ? ' / '.$record->usage_limit : '')),
                 TextColumn::make('ends_at')->label(__('admin.coupons.ends_at'))->dateTime('d M Y')->placeholder('—')->sortable(),
                 ToggleColumn::make('is_active')->label(__('admin.common.active')),
+                IconColumn::make('auto_apply')->label(__('Automatic'))->boolean()->toggleable(),
             ])
             ->filters([
                 TernaryFilter::make('is_active')->label(__('admin.common.active')),

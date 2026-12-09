@@ -15,11 +15,11 @@ use App\Models\MessageTemplate;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Segment;
+use App\Models\SmsMessage;
 use App\Models\User;
 use App\Notifications\ConfirmSubscription;
 use App\Services\Checkout\PaymentService;
 use App\Support\Settings;
-use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -35,10 +35,7 @@ class MarketingTest extends TestCase
         parent::setUp();
         Mail::fake();
         Notification::fake();
-        Http::fake([
-            'bulksmsbd.net/*' => Http::response('{"response_code":202,"success_message":"SMS Submitted Successfully"}'),
-            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.123']]]),
-        ]);
+        Http::fake();
         $this->travelTo(now()->setTime(12, 0)); // outside SMS quiet hours
 
         $this->product = Product::create([
@@ -232,23 +229,25 @@ class MarketingTest extends TestCase
         $this->assertSame(3, $stats['orders']); // every paid order tagged utm_campaign=eid-offer
     }
 
-    public function test_sms_campaign_uses_the_gateway_with_consent_only_and_respects_quiet_hours(): void
+    public function test_sms_campaign_goes_to_the_own_gateway_outbox_with_consent_only_and_respects_quiet_hours(): void
     {
-        app(Settings::class)->setGroup('marketing', [
-            'sms_enabled' => true, 'sms_provider' => 'bulksmsbd', 'sms_api_key' => 'KEY123', 'sms_sender_id' => '8809600000000',
-            'sms_success_contains' => '202',
-        ]);
+        app(Settings::class)->setGroup('sms', ['enabled' => true, 'marketing_footer' => ['bn' => 'বন্ধ করতে STOP']]);
         $yes = $this->customer(['phone_marketing_consent' => true, 'phone' => '+8801811111111']);
         $this->customer(['phone_marketing_consent' => false, 'phone' => '+8801922222222']);
         $template = MessageTemplate::create(['name' => 'SMS offer', 'channel' => 'sms', 'body' => ['bn' => '{site}: ২০% ছাড়, কোড {coupon}']]);
         $campaign = Campaign::create(['name' => 'Flash sale', 'channel' => 'sms', 'template_id' => $template->id, 'coupon_code' => 'FLASH20']);
 
         $this->assertSame(1, app(CampaignSender::class)->start($campaign));
-        Http::assertSentCount(1);
-        Http::assertSent(fn (HttpRequest $r) => str_starts_with($r->url(), 'http://bulksmsbd.net/api/smsapi')
-            && $r['number'] === '8801811111111' && $r['api_key'] === 'KEY123' && str_contains($r['message'], 'FLASH20'));
-        $this->assertSame('sent', MarketingMessage::sole()->status);
-        $this->assertSame($yes->id, MarketingMessage::sole()->user_id);
+        Http::assertNothingSent(); // no third-party SMS provider
+        $sms = SmsMessage::sole();
+        $this->assertSame(['sms', '8801811111111', 'marketing', 'queued'], [$sms->channel, $sms->to, $sms->purpose, $sms->status]);
+        $this->assertStringContainsString('FLASH20', $sms->body);
+        $this->assertStringEndsWith('বন্ধ করতে STOP', $sms->body);
+        $message = MarketingMessage::sole();
+        $this->assertSame('sent', $message->status);
+        $this->assertSame($sms->uuid, $message->provider_id);
+        $this->assertSame($yes->id, $message->user_id);
+        $this->assertTrue($sms->related->is($message));
 
         // 23:30 Dhaka: SMS waits until 09:00.
         $this->travelTo(now()->setTime(23, 30));
@@ -257,24 +256,26 @@ class MarketingTest extends TestCase
         $this->assertSame(0, SendMarketingMessage::quietHoursLeft());
     }
 
-    public function test_whatsapp_uses_the_approved_template_with_variables(): void
+    public function test_whatsapp_campaign_goes_out_from_the_own_number_as_plain_text(): void
     {
-        app(Settings::class)->setGroup('marketing', ['whatsapp_enabled' => true, 'whatsapp_phone_number_id' => '1098', 'whatsapp_token' => 'WA-TOKEN']);
+        app(Settings::class)->setGroup('sms', ['whatsapp_enabled' => true]);
         $user = $this->customer(['name' => 'Karim Ahmed', 'phone_marketing_consent' => true]);
-        $template = MessageTemplate::create(['name' => 'WA', 'channel' => 'whatsapp', 'body' => ['bn' => 'ref'],
-            'wa_template' => 'eid_offer', 'wa_language' => 'bn', 'wa_variables' => ['first_name', 'coupon']]);
+        $template = MessageTemplate::create(['name' => 'WA', 'channel' => 'whatsapp', 'body' => ['bn' => 'ঈদ মোবারক {first_name}! কোড {coupon}']]);
         $campaign = Campaign::create(['name' => 'WA Eid', 'channel' => 'whatsapp', 'template_id' => $template->id, 'coupon_code' => 'EID']);
 
         app(CampaignSender::class)->start($campaign);
 
-        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://graph.facebook.com/v26.0/1098/messages'
-            && $r->hasHeader('Authorization', 'Bearer WA-TOKEN') && $r['to'] === '8801712345678'
-            && $r['template']['name'] === 'eid_offer'
-            && $r['template']['components'][0]['parameters'] === [['type' => 'text', 'text' => 'Karim'], ['type' => 'text', 'text' => 'EID']]);
-        $message = MarketingMessage::sole();
-        $this->assertSame('sent', $message->status);
-        $this->assertSame('wamid.123', $message->provider_id);
-        $this->assertSame($user->id, $message->user_id);
+        Http::assertNothingSent();
+        $wa = SmsMessage::sole();
+        $this->assertSame(['whatsapp', '8801712345678'], [$wa->channel, $wa->to]);
+        $this->assertStringStartsWith('ঈদ মোবারক Karim! কোড EID', $wa->body);
+        $this->assertSame($user->id, MarketingMessage::sole()->user_id);
+
+        // Switched off: the campaign message is skipped, nothing queued.
+        app(Settings::class)->setGroup('sms', ['whatsapp_enabled' => false]);
+        $again = Campaign::create(['name' => 'WA 2', 'channel' => 'whatsapp', 'template_id' => $template->id]);
+        app(CampaignSender::class)->start($again);
+        $this->assertSame(1, SmsMessage::count());
     }
 
     public function test_follow_up_after_purchase_only_for_the_chosen_product_and_never_for_old_orders(): void

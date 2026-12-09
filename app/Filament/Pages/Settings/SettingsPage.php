@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Support\Settings;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -21,6 +22,8 @@ use UnitEnum;
  */
 abstract class SettingsPage extends Page
 {
+    use PlacedInNavigation;
+
     protected static string|UnitEnum|null $navigationGroup = 'settings';
 
     public ?array $data = [];

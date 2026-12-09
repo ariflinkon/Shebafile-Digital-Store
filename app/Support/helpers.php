@@ -1,8 +1,14 @@
 <?php
 
+use App\Models\Menu;
+use App\Models\Popup;
+use App\Services\Checkout\CheckoutFields;
+use App\Services\Integrations\WebhookDispatcher;
+use App\Services\Security\Captcha;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
 use App\Support\VisitorContext;
+use Illuminate\Support\HtmlString;
 
 if (! function_exists('setting')) {
     /** Read a site setting, e.g. setting('auth.google_enabled'). */
@@ -110,5 +116,48 @@ if (! function_exists('feature')) {
     function feature(string $name): bool
     {
         return (bool) setting('features.'.$name, false);
+    }
+}
+
+if (! function_exists('webhook')) {
+    /** Tell connected tools (n8n, Zapier...) that something happened. $data may be a closure, built only if someone listens. */
+    function webhook(string $event, array|Closure $data): void
+    {
+        app(WebhookDispatcher::class)->dispatch($event, $data);
+    }
+}
+
+if (! function_exists('popups')) {
+    /** Popups, slide-ins and the announcement bar for the current page (see App\Models\Popup::forRequest). */
+    function popups(): array
+    {
+        return Popup::forRequest();
+    }
+}
+
+if (! function_exists('menu')) {
+    /**
+     * A storefront menu from Admin → Content → Menus, resolved for the current language:
+     * ['title' => 'Company', 'items' => [['label', 'url', 'new_tab', 'icon', 'badge', 'children' => [...]], ...]].
+     */
+    function menu(string $location): array
+    {
+        return Menu::for($location);
+    }
+}
+
+if (! function_exists('captcha')) {
+    /** The CAPTCHA widget for a public form (checkout, register, login, support, review); empty when off. */
+    function captcha(string $form): HtmlString
+    {
+        return Captcha::widget($form);
+    }
+}
+
+if (! function_exists('checkout_fields')) {
+    /** Fields the checkout form shows besides name and e-mail, as set in Admin → Settings → Checkout. */
+    function checkout_fields(): array
+    {
+        return CheckoutFields::all();
     }
 }

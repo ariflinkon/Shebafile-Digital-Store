@@ -6,18 +6,26 @@ use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Resources\Licenses\LicenseResource;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Entitlement;
 use App\Models\License;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderNote;
 use App\Models\Payment;
+use App\Services\Delivery\DeliveryService;
+use App\Services\Invoices\InvoiceService;
 use BackedEnum;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
@@ -29,6 +37,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use UnitEnum;
@@ -37,6 +46,7 @@ use UnitEnum;
 class OrderResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'orders';
 
@@ -108,6 +118,8 @@ class OrderResource extends Resource
                     Grid::make(['default' => 2, 'md' => 5])->schema([
                         TextEntry::make('subtotal')->label(__('admin.orders.subtotal'))->formatStateUsing(fn ($state) => static::bdt($state)),
                         TextEntry::make('discount_total')->label(__('admin.orders.discount'))->formatStateUsing(fn ($state) => '− '.static::bdt($state)),
+                        TextEntry::make('gift_card_total')->label(__('checkout.gift_card.paid_with'))->formatStateUsing(fn ($state) => '− '.static::bdt($state))
+                            ->visible(fn ($record) => (float) $record->gift_card_total > 0),
                         TextEntry::make('fee_total')->label(__('admin.orders.fees'))->formatStateUsing(fn ($state) => static::bdt($state)),
                         TextEntry::make('refunded_total')->label(__('admin.orders.refunded'))->formatStateUsing(fn ($state) => static::bdt($state)),
                         TextEntry::make('total')->label(__('admin.orders.total'))->weight('bold')->size('lg')->formatStateUsing(fn ($state) => static::bdt($state)),
@@ -194,6 +206,7 @@ class OrderResource extends Resource
                         ->url(fn (Order $record) => $record->user_id
                             ? UserResource::getUrl('edit', ['record' => $record->user_id]) : null),
                     TextEntry::make('customer_note')->label(__('admin.orders.customer_note'))->placeholder('—'),
+                    KeyValueEntry::make('meta.fields')->label(__('Checkout answers'))->visible(fn ($record) => filled($record->meta['fields'] ?? null))->columnSpanFull(),
                 ]),
                 Section::make(__('admin.orders.attribution'))->collapsed()->schema([
                     KeyValueEntry::make('attribution')->hiddenLabel()->placeholder('—'),
@@ -243,6 +256,53 @@ class OrderResource extends Resource
                 TrashedFilter::make(),
             ])
             ->recordActions([ViewAction::make()])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('setStatus')->label(__('admin.orders.change_status'))->icon('heroicon-o-arrow-path')
+                        ->authorize(fn () => auth('admin')->user()?->can('orders.update'))
+                        ->schema([Select::make('status')->label(__('admin.common.status'))->options(Order::statusOptions())->native(false)->required()])
+                        ->requiresConfirmation()->deselectRecordsAfterCompletion()
+                        ->action(function (Collection $records, array $data) {
+                            foreach ($records as $order) {
+                                if ($order->status === $data['status']) {
+                                    continue;
+                                }
+                                $old = $order->status;
+                                $order->status = $data['status'];
+                                $order->completed_at = $data['status'] === 'completed' ? ($order->completed_at ?? now()) : $order->completed_at;
+                                $order->cancelled_at = $data['status'] === 'cancelled' ? now() : $order->cancelled_at;
+                                $order->save();
+                                $order->addNote(__('admin.orders.status_changed', ['from' => __("admin.orders.status.{$old}"), 'to' => __("admin.orders.status.{$data['status']}")]), auth('admin')->user());
+                            }
+                        }),
+                    BulkAction::make('resendDelivery')->label(__('admin.delivery.resend'))->icon('heroicon-o-envelope')
+                        ->authorize(fn () => auth('admin')->user()?->can('orders.resend_delivery'))
+                        ->requiresConfirmation()->deselectRecordsAfterCompletion()
+                        ->action(function (Collection $records) {
+                            $delivery = app(DeliveryService::class);
+                            $sent = 0;
+                            foreach ($records->filter->isPaid() as $order) {
+                                $delivery->grant($order);
+                                $sent += (int) $delivery->sendDeliveryEmail($order);
+                            }
+                            Notification::make()->title(__(':count e-mails queued.', ['count' => $sent]))->success()->send();
+                        }),
+                    BulkAction::make('invoices')->label(__('Download invoices'))->icon('heroicon-o-document-arrow-down')
+                        ->action(function (Collection $records) {
+                            $invoices = app(InvoiceService::class);
+                            $zip = tempnam(sys_get_temp_dir(), 'inv');
+                            $archive = new \ZipArchive;
+                            $archive->open($zip, \ZipArchive::OVERWRITE);
+                            foreach ($records->take(200) as $order) {
+                                $archive->addFromString($invoices->filename($order), $invoices->pdf($order));
+                            }
+                            $archive->close();
+
+                            return response()->download($zip, 'invoices-'.now()->format('Ymd-His').'.zip')->deleteFileAfterSend();
+                        }),
+                    DeleteBulkAction::make()->authorize(fn () => auth('admin')->user()?->can('orders.update')),
+                ]),
+            ])
             ->recordUrl(fn (Model $record) => static::getUrl('view', ['record' => $record]))
             ->defaultSort('created_at', 'desc');
     }

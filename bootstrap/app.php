@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use App\Http\Middleware\MaintenanceMode;
 use App\Http\Middleware\ResolveVisitorContext;
+use App\Http\Middleware\TrackAffiliate;
 use App\Services\Tracking\Identity;
 use App\Support\Seo\NotFoundHandler;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -32,10 +34,12 @@ return Application::configure(basePath: dirname(__DIR__))
             ResolveVisitorContext::class,
             MaintenanceMode::class,
             CaptureAttribution::class,
+            TrackAffiliate::class,
         ]);
 
         $middleware->alias([
             'verified.when_required' => EnsureEmailIsVerifiedWhenRequired::class,
+            'api.token' => AuthenticateApiToken::class,
         ]);
 
         // Storefront guests are sent to the storefront login.

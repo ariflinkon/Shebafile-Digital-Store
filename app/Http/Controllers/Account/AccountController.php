@@ -22,7 +22,18 @@ class AccountController extends Controller
 {
     public function dashboard(Request $request): View
     {
-        return view('account.dashboard', ['user' => $request->user()]);
+        $user = $request->user();
+
+        return view('account.dashboard', [
+            'user' => $user,
+            'stats' => [
+                'orders' => Order::query()->ownedBy($user)->paid()->count(),
+                'downloads' => Entitlement::query()->ownedBy($user)->count(),
+                'licenses' => License::query()->ownedBy($user)->count(),
+                'wishlist' => feature('wishlist') ? $user->wishlist()->count() : null,
+            ],
+            'recentOrders' => Order::query()->ownedBy($user)->with('items:id,order_id,name,quantity')->latest()->limit(5)->get(),
+        ]);
     }
 
     public function orders(Request $request): View

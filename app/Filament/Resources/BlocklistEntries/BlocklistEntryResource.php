@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\BlocklistEntries;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\BlocklistEntry;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -25,6 +26,7 @@ use UnitEnum;
 class BlocklistEntryResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'settings';
 
