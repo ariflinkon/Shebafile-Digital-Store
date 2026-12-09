@@ -2,7 +2,9 @@
 
 namespace App\Services\Checkout;
 
+use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Middleware\CaptureAttribution;
+use App\Models\AbandonedCart;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
@@ -97,14 +99,36 @@ class CheckoutService
                 ]);
             }
 
-            if ($order->marketing_consent && $customer && ! $customer->email_marketing_consent) {
-                $customer->forceFill(['email_marketing_consent' => true, 'email_marketing_consent_at' => now()])->saveQuietly();
+            // One box at checkout covers e-mail, SMS and WhatsApp offers.
+            if ($order->marketing_consent && $customer) {
+                $customer->forceFill(array_filter([
+                    'email_marketing_consent' => true,
+                    'email_marketing_consent_at' => $customer->email_marketing_consent ? null : now(),
+                    'phone_marketing_consent' => $order->customer_phone ? true : null,
+                    'phone_marketing_consent_at' => $order->customer_phone && ! $customer->phone_marketing_consent ? now() : null,
+                ], fn ($v) => $v !== null))->saveQuietly();
+                if (! $customer->phone && $order->customer_phone) {
+                    $customer->forceFill(['phone' => $order->customer_phone])->saveQuietly();
+                }
             }
+
+            $this->markCartRecovered($order, $request);
 
             $order->addNote(__('checkout.note_created'), system: true);
 
             return $order;
         });
+    }
+
+    /** The order finishes an abandoned checkout of the same visitor (or the same e-mail in the last 30 days). */
+    protected function markCartRecovered(Order $order, Request $request): void
+    {
+        $token = $request->hasSession() ? $request->session()->pull(CartRecoveryController::SESSION_KEY) : null;
+
+        AbandonedCart::query()->whereNull('recovered_at')
+            ->where(fn ($q) => $q->where('email', $order->customer_email)->where('updated_at', '>=', now()->subDays(30))
+                ->when($token, fn ($q) => $q->orWhere('token', $token)))
+            ->update(['recovered_at' => now(), 'recovered_order_id' => $order->id]);
     }
 
     /** @param  Collection<int, CartLine>  $lines */

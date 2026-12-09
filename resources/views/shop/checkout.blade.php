@@ -56,8 +56,22 @@
 </div>
 <script>
     // One submit only: the server also ignores repeats of the same checkout token.
-    document.getElementById('checkout-form').addEventListener('submit', e => {
+    const checkoutForm = document.getElementById('checkout-form');
+    checkoutForm.addEventListener('submit', e => {
         e.target.querySelectorAll('button[type=submit]').forEach(b => b.disabled = true);
     });
+    // Save the contact details as they are typed, so a reminder can be sent if the order is not finished.
+    let captured = '';
+    const capture = () => {
+        const f = new FormData(checkoutForm), body = new FormData();
+        ['name', 'email', 'phone', '_token'].forEach(k => body.append(k, f.get(k) || ''));
+        body.append('marketing_consent', f.get('marketing_consent') ? 1 : 0);
+        const key = [...body.values()].join('|');
+        if (key === captured || !(checkoutForm.email.checkValidity() && f.get('email')) && (f.get('phone') || '').length < 10) return;
+        captured = key;
+        fetch(@json(route('checkout.capture')), {method: 'POST', body, headers: {'Accept': 'application/json'}, keepalive: true}).catch(() => {});
+    };
+    ['email', 'phone', 'marketing_consent'].forEach(n => checkoutForm[n]?.addEventListener('change', capture));
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && capture());
 </script>
 @endsection

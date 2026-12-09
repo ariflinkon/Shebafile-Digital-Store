@@ -74,6 +74,21 @@ app(\App\Services\Tracking\Tracker::class)->track('ViewContent', Tracker::produc
 
 The storefront views are placeholders until the design references arrive.
 
+## Phase 6: marketing automation
+
+| Area | Details |
+|---|---|
+| Channels | E-mail (Markdown templates, open pixel, signed click tracking, UTM tags, Gmail/Yahoo one-click unsubscribe), SMS through Bangladeshi HTTP gateways (BulkSMSBD, sms.net.bd or any custom URL) and WhatsApp Business Cloud API templates. SMS/WhatsApp are marketing only and always need phone consent; delivery stays on e-mail. |
+| Templates | Bangla + English text with variables such as `{name}`, `{coupon}`, `{cart_url}`, `{pay_url}`, `{downloads_url}`, `{unsubscribe_url}`; "Send test" button. |
+| Segments | Rules: bought / did not buy a product, bought from a category, total spent, number of orders, no order or ordered in N days, signed up in N days, language, country, sign-up source, abandoned checkout; match all or any; live count; CSV export (needs `customers.export`). |
+| Campaigns | Draft → schedule or send now → sending → sent; spread out at Settings → "messages per minute"; never twice to the same person; results: sent, failed, opened, clicked, orders and revenue from the campaign's `utm_campaign`. |
+| Automations | Checkout abandoned, order not paid, after purchase (optionally only for some products / above a value), access about to expire, win-back. Each sends once per cart / order / customer and only looks two days back, so switching one on never mails old customers. |
+| Abandoned checkout | The checkout page saves e-mail/phone as they are typed; reminder links (`/cart/recover/{token}`) refill the cart; the order marks it recovered. |
+| Newsletter | `POST /subscribe` (email, name; honeypot field `website`) with double opt-in by e-mail. |
+| Quiet hours | No SMS / WhatsApp between 22:00 and 09:00 (Bangladesh time) by default. |
+
+`marketing:dispatch` runs every five minutes from the scheduler (campaigns + automations).
+
 ## Local development
 
 ```bash

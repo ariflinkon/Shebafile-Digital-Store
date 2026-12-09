@@ -8,8 +8,10 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\Learn\CourseController;
+use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\Shop\CartController;
+use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\DownloadController;
 use App\Http\Controllers\Shop\PaymentController;
@@ -45,6 +47,9 @@ Route::delete('/cart/{product}', [CartController::class, 'remove'])->whereNumber
 Route::get('/buy/{product}', [CartController::class, 'buy'])->name('buy');
 
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+// Abandoned checkout: e-mail/phone saved while typing; reminder links refill the cart.
+Route::post('/checkout/capture', [CartRecoveryController::class, 'capture'])->middleware('throttle:20,1')->name('checkout.capture');
+Route::get('/cart/recover/{token}', [CartRecoveryController::class, 'recover'])->middleware('throttle:20,1')->name('cart.recover');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::get('/order/{order:number}/received', [CheckoutController::class, 'received'])->name('order.received');
 Route::post('/order/{order:number}/pay', [CheckoutController::class, 'pay'])->middleware('throttle:10,1')->name('order.pay');
@@ -60,6 +65,18 @@ Route::match(['get', 'post'], '/payment/{gateway}/return/{outcome}', [PaymentCon
 Route::post('/payment/{gateway}/ipn', [PaymentController::class, 'ipn'])->middleware('throttle:60,1')->name('payment.ipn');
 Route::get('/payment/test/{transaction}', [PaymentController::class, 'test'])->name('payment.test');
 Route::post('/payment/test/{transaction}', [PaymentController::class, 'testSettle'])->name('payment.test.settle');
+
+/*
+| Marketing: e-mail open pixel, tracked clicks, unsubscribe (signed links), newsletter double opt-in.
+*/
+Route::get('/m/o/{token}', [MarketingController::class, 'open'])->middleware('throttle:120,1')->name('marketing.open');
+Route::get('/m/c/{token}', [MarketingController::class, 'click'])->middleware('throttle:120,1')->name('marketing.click');
+Route::get('/m/unsubscribe/{user}/{channel}', [MarketingController::class, 'unsubscribeForm'])
+    ->whereIn('channel', ['email', 'sms', 'whatsapp'])->middleware(['signed', 'throttle:30,1'])->name('marketing.unsubscribe');
+Route::post('/m/unsubscribe/{user}/{channel}', [MarketingController::class, 'unsubscribe'])
+    ->whereIn('channel', ['email', 'sms', 'whatsapp'])->middleware(['signed', 'throttle:30,1']);
+Route::post('/subscribe', [MarketingController::class, 'subscribe'])->middleware('throttle:5,1')->name('newsletter.subscribe');
+Route::get('/subscribe/confirm', [MarketingController::class, 'confirm'])->middleware(['signed', 'throttle:10,1'])->name('newsletter.confirm');
 
 /*
 | Courses. Free-preview lessons are open to everyone; the rest need an active purchase.
