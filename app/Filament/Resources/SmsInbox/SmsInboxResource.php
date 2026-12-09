@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SmsInbox;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\SmsInbox;
 use App\Models\SmsOptout;
 use BackedEnum;
@@ -16,6 +17,8 @@ use UnitEnum;
 /** Replies to your SMS and WhatsApp messages. STOP / বন্ধ opts the number out of all marketing; START / চালু opts it in. */
 class SmsInboxResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = SmsInbox::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';

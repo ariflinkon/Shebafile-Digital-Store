@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Posts;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\ContentFields;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Post;
 use App\Models\PostCategory;
 use App\Models\Product;
@@ -37,6 +38,7 @@ use UnitEnum;
 class PostResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'content';
 

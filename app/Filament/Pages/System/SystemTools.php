@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\System;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Services\System\DatabaseBackup;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -17,6 +18,8 @@ use UnitEnum;
 /** Health at a glance: cron, queue, failed jobs, backups, cache, the latest errors. */
 class SystemTools extends Page
 {
+    use PlacedInNavigation;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-wrench-screwdriver';
 
     protected static string|UnitEnum|null $navigationGroup = 'system';

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Activities;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -24,6 +25,7 @@ use UnitEnum;
 class ActivityResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'activity';
 

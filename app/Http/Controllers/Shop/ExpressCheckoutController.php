@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Services\Checkout\Cart;
 use App\Services\Checkout\CheckoutService;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -13,10 +14,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ExpressCheckoutController extends Controller
 {
-    public function __invoke(Cart $cart, string $product): Response
+    public function __invoke(Request $request, Cart $cart, string $product): Response
     {
         $product = CheckoutService::findLiveProduct($product);
-        $saved = $cart->only($product);
+        $saved = $cart->only($product, CheckoutService::findVariant($product, $request->input('variant')));
         $ordered = false;
 
         try {

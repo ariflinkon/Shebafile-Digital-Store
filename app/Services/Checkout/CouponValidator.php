@@ -79,4 +79,30 @@ class CouponValidator
 
         return ['discount' => round(min($discount, $base), 2), 'error' => null];
     }
+
+    /**
+     * The discount for a cart: the code the customer typed, or else the best automatic offer that fits.
+     *
+     * @param  Collection<int, CartLine>  $lines
+     * @return array{coupon: ?Coupon, discount: float, error: ?string, automatic: bool}
+     */
+    public function resolve(?string $code, Collection $lines, ?string $email = null, ?int $userId = null): array
+    {
+        if ($coupon = Coupon::findByCode($code)) {
+            return ['coupon' => $coupon, 'automatic' => false] + $this->check($coupon, $lines, $email, $userId);
+        }
+
+        $best = ['coupon' => null, 'discount' => 0.0, 'error' => null, 'automatic' => true];
+        if ($lines->isEmpty()) {
+            return $best;
+        }
+        foreach (Coupon::query()->where('auto_apply', true)->where('is_active', true)->get() as $offer) {
+            $check = $this->check($offer, $lines, $email, $userId);
+            if (! $check['error'] && $check['discount'] > $best['discount']) {
+                $best = ['coupon' => $offer, 'discount' => $check['discount'], 'error' => null, 'automatic' => true];
+            }
+        }
+
+        return $best;
+    }
 }

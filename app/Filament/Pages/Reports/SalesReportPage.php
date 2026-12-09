@@ -3,6 +3,7 @@
 namespace App\Filament\Pages\Reports;
 
 use App\Filament\Pages\Reports\Concerns\HasDateRange;
+use App\Filament\Support\PlacedInNavigation;
 use App\Services\Reports\SalesReport;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -14,6 +15,7 @@ use UnitEnum;
 class SalesReportPage extends Page
 {
     use HasDateRange;
+    use PlacedInNavigation;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-presentation-chart-line';
 

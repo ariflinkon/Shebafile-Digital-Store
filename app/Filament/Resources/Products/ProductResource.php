@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\BlockBuilder;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tag;
@@ -56,6 +57,7 @@ use UnitEnum;
 class ProductResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'products';
 
@@ -148,10 +150,21 @@ class ProductResource extends Resource
                             ->toolbarButtons([['bold', 'italic', 'link'], ['bulletList', 'orderedList'], ['undo', 'redo']]),
                         RichEditor::make('short_description.en')->label(__('admin.products.short_description').' (English)')
                             ->toolbarButtons([['bold', 'italic', 'link'], ['bulletList', 'orderedList'], ['undo', 'redo']]),
+                        Toggle::make('meta.description_is_html')->label(__('Write the description in custom HTML'))->live()
+                            ->helperText(__('For fully designed descriptions: your own HTML and CSS (inline <style> works). Scripts are not run.')),
                         RichEditor::make('description.bn')->label(__('admin.common.description').' (বাংলা)')
-                            ->fileAttachmentsDisk('uploads')->fileAttachmentsDirectory('products/content'),
+                            ->fileAttachmentsDisk('uploads')->fileAttachmentsDirectory('products/content')
+                            ->visible(fn (Get $get) => ! $get('meta.description_is_html')),
                         RichEditor::make('description.en')->label(__('admin.common.description').' (English)')
-                            ->fileAttachmentsDisk('uploads')->fileAttachmentsDirectory('products/content'),
+                            ->fileAttachmentsDisk('uploads')->fileAttachmentsDirectory('products/content')
+                            ->visible(fn (Get $get) => ! $get('meta.description_is_html')),
+                        Textarea::make('meta.description_html.bn')->label(__('Description HTML (বাংলা)'))->rows(16)->maxLength(200000)
+                            ->extraInputAttributes(['style' => 'font-family:ui-monospace,monospace;font-size:13px'])
+                            ->visible(fn (Get $get) => (bool) $get('meta.description_is_html')),
+                        Textarea::make('meta.description_html.en')->label(__('Description HTML (English)'))->rows(16)->maxLength(200000)
+                            ->extraInputAttributes(['style' => 'font-family:ui-monospace,monospace;font-size:13px'])
+                            ->visible(fn (Get $get) => (bool) $get('meta.description_is_html'))
+                            ->helperText(__('Empty = the Bangla HTML is shown to everyone.')),
                     ]),
 
                     Tab::make(__('admin.products.tab_delivery'))->icon('heroicon-o-arrow-down-tray')->schema([
@@ -173,6 +186,9 @@ class ProductResource extends Resource
                                 TextInput::make('external_url')->label(__('admin.products.external_url'))->url()->maxLength(2048)
                                     ->requiredWithout('path')->helperText(__('admin.products.external_url_hint')),
                                 Toggle::make('is_active')->label(__('admin.common.active'))->default(true),
+                                Select::make('variant_id')->label(__('Only for tier'))->native(false)->placeholder(__('All tiers'))
+                                    ->options(fn ($livewire) => ($p = static::formProduct($livewire)) ? $p->variants()->get()->mapWithKeys(fn ($v) => [$v->id => t($v->name)])->all() : [])
+                                    ->visible(fn ($livewire) => (bool) static::formProduct($livewire)?->variants()->exists()),
                                 DateTimePicker::make('released_at')->label(__('Released on'))->native(false)->seconds(false)
                                     ->helperText(__('Shown in the changelog on the product page.')),
                                 Textarea::make('changelog.bn')->label(__('What changed (বাংলা)'))->rows(3)->helperText(__('One change per line.')),
@@ -216,6 +232,24 @@ class ProductResource extends Resource
                             TextInput::make('demo_video_url')->label(__('admin.products.demo_video_url'))->url(),
                             TextInput::make('live_preview_url')->label(__('admin.products.live_preview_url'))->url(),
                         ]),
+                    ]),
+
+                    Tab::make(__('Price tiers'))->icon('heroicon-o-square-3-stack-3d')->schema([
+                        Text::make(__('Optional. Sell the same product at different prices, e.g. "Single site", "5 sites", "Lifetime + support". When tiers exist, buyers pick one and its price replaces the product price. Files can be limited to one tier in the Delivery tab.')),
+                        Repeater::make('variants')->hiddenLabel()->relationship('variants')->orderColumn('sort')->defaultItems(0)
+                            ->collapsible()->reorderableWithButtons()->columns(3)->addActionLabel(__('Add a tier'))
+                            ->itemLabel(fn (array $state) => trim(($state['name']['bn'] ?? '') ?: ($state['name']['en'] ?? '')) ?: null)
+                            ->schema([
+                                TextInput::make('name.bn')->label(__('Name (বাংলা)'))->requiredWithout('name.en')->maxLength(80),
+                                TextInput::make('name.en')->label(__('Name (English)'))->maxLength(80),
+                                TextInput::make('sku')->label('SKU')->maxLength(64)->unique('product_variants', 'sku', ignoreRecord: true),
+                                TextInput::make('regular_price')->label(__('admin.products.regular_price'))->numeric()->minValue(0)->prefix('৳')->required(),
+                                TextInput::make('sale_price')->label(__('admin.products.sale_price'))->numeric()->minValue(0)->prefix('৳')->lt('regular_price'),
+                                TextInput::make('activation_limit')->label(__('License activations'))->numeric()->integer()->minValue(1)
+                                    ->placeholder(__('Product setting')),
+                                Toggle::make('is_default')->label(__('Selected by default'))->inline(false),
+                                Toggle::make('is_active')->label(__('admin.common.active'))->default(true)->inline(false),
+                            ]),
                     ]),
 
                     Tab::make(__('Linked products'))->icon('heroicon-o-link')->schema([
@@ -413,5 +447,12 @@ class ProductResource extends Resource
             'create' => Pages\CreateProduct::route('/create'),
             'edit' => Pages\EditProduct::route('/{record}/edit'),
         ];
+    }
+
+    protected static function formProduct($livewire): ?Product
+    {
+        $record = method_exists($livewire, 'getRecord') ? $livewire->getRecord() : null;
+
+        return $record instanceof Product ? $record : null;
     }
 }

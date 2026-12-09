@@ -178,6 +178,19 @@ The storefront views are placeholders until the design references arrive.
   - File `released_at` and a `changelog` in `{bn, en}`, one change per line.
 - **Membership** (off by default, *Settings → Features*): a product of type *membership* is a one-time-priced pass. It covers chosen products, chosen categories or the whole store, for the product's access period. Products added later to included categories are granted nightly (`shebafile:sync-memberships`).
 
+## Phase 15: admin menu, price tiers, manual orders, offers, security, e-mail templates
+
+- **Admin menu** grouped by job (Sales, Catalog, Customers, Marketing, Channels, Affiliates, Content, Reports, SEO, Settings, System) with sub-menus; one map in `App\Filament\Support\AdminNavigation`. E-mail, SMS and WhatsApp sit together under *Channels*.
+- **Price tiers** (variable products): Products → Price tiers. Cart keys are `product:variant`; files can be limited to one tier (`Entitlement::files()`).
+- **Manual orders** (Orders → New manual order), **partial / full refunds** with per-item access removal, bulk status / resend delivery / invoice ZIP.
+- **Custom HTML description** per product (`$product->descriptionHtml()`; scripts and on* handlers are stripped).
+- **Automatic offers**: a coupon with *Automatic offer* on is taken off by itself; the biggest fitting one wins, a typed code replaces it.
+- **Security & fraud** (Settings): Cloudflare Turnstile CAPTCHA on checkout, sign-up, log-in, support and reviews (`captcha('checkout')` in views); limits per connection / unpaid orders per e-mail; throw-away e-mail domains refused.
+- **Checkout fields**: phone / district / note required, optional or hidden, plus own questions (`checkout_fields()`; answers in `orders.meta.fields`).
+- **Store e-mail templates** and an **e-mail log** (90 days) under Channels → E-mail settings.
+- **Default marketing**: 12 templates, 10 segments and 6 automations are installed by a migration. All automations start switched off.
+- **Category clean-up**: `php artisan shebafile:merge-categories --dry-run` reads `database/data/category-merge-plan.json`; run without `--dry-run` only after the owner approves. Products are moved, never deleted, and old links redirect.
+
 ## Local development
 
 ```bash

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
+use App\Services\Security\Captcha;
 use App\Services\Support\TicketService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,7 @@ class SupportController extends Controller
             'attachments.*' => TicketService::ATTACHMENT_RULES,
             'website' => ['prohibited'], // honeypot
         ]);
+        Captcha::verify($request, 'support');
         $ticket = $tickets->open($data, $user, $request->file('attachments', []));
 
         return redirect()->to($user ? route('support.show', $ticket) : $ticket->privateUrl())

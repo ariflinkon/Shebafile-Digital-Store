@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Category;
+use App\Models\EmailLog;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\Post;
@@ -10,6 +11,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Geo\GeoLocator;
 use App\Services\Mail\MailSetup;
+use App\Services\Mail\TemplatedMailChannel;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
 use App\Support\VisitorContext;
@@ -19,7 +21,9 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Mail\MailManager;
+use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -36,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(GeoLocator::class);
         // One per request (also correct under Octane / queue workers).
         $this->app->scoped(VisitorContext::class);
+        // Staff wording from Admin → Channels → E-mail templates, and failures in the e-mail log.
+        $this->app->bind(MailChannel::class, TemplatedMailChannel::class);
     }
 
     public function boot(): void
@@ -93,6 +99,14 @@ class AppServiceProvider extends ServiceProvider
     /** Sign-ins, sign-outs and failed attempts go to the activity log (Admin → Activity log). */
     protected function registerAuthLogging(): void
     {
+        Event::listen(MessageSent::class, function (MessageSent $event) {
+            $message = $event->message;
+            foreach ($message->getTo() as $address) {
+                EmailLog::record($address->getAddress(), $message->getSubject(),
+                    $event->data['__laravel_notification'] ?? ($event->data['__laravel_mailable'] ?? 'mail'));
+            }
+        });
+
         Event::listen(Login::class, function (Login $event) {
             if ($event->guard === 'admin' && $event->user instanceof User) {
                 $event->user->forceFill(['last_login_at' => now(), 'last_login_ip' => request()->ip()])->saveQuietly();

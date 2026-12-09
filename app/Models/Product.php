@@ -128,6 +128,41 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class)->orderBy('sort');
     }
 
+    /**
+     * Description for the product page, ready to print unescaped: the staff-written custom HTML (scripts and inline
+     * event handlers removed) when that mode is on, else the rich-text description.
+     */
+    public function descriptionHtml(?string $locale = null): string
+    {
+        $meta = (array) $this->meta;
+        if (! empty($meta['description_is_html'])) {
+            $html = t($meta['description_html'] ?? null, $locale);
+
+            return (string) preg_replace(['~<script\b[^>]*>.*?</script\s*>~is', '~<script\b[^>]*/?>~i', '~\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)~i', '~(href|src)\s*=\s*(["\']?)\s*javascript:~i'],
+                ['', '', '', '$1=$2#'], $html);
+        }
+
+        return (string) t($this->description, $locale);
+    }
+
+    /** Active tier marked default, else the first active tier; null when the product has no tiers. */
+    public function defaultVariant(): ?ProductVariant
+    {
+        $variants = $this->relationLoaded('variants') ? $this->variants->where('is_active', true)
+            : $this->variants()->where('is_active', true)->get();
+
+        return $variants->firstWhere('is_default', true) ?? $variants->first();
+    }
+
+    /** "From ৳X" for products with tiers: the lowest active tier price, else the product price. */
+    public function fromPrice(): float
+    {
+        $variants = $this->relationLoaded('variants') ? $this->variants->where('is_active', true)
+            : $this->variants()->where('is_active', true)->get();
+
+        return $variants->isEmpty() ? $this->price() : (float) $variants->map->price()->min();
+    }
+
     public function files(): HasMany
     {
         return $this->hasMany(ProductFile::class)->orderBy('sort');

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\WaitlistEntries;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\WaitlistEntry;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -17,6 +18,8 @@ use UnitEnum;
 /** People waiting for coming-soon / pre-order products. They get one e-mail when the product can be bought. */
 class WaitlistEntryResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = WaitlistEntry::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell';

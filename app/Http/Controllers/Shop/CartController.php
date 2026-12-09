@@ -21,12 +21,14 @@ class CartController extends Controller
     public function show(Cart $cart, CouponValidator $coupons): View
     {
         $lines = $cart->lines();
-        $coupon = Coupon::findByCode($cart->couponCode());
-        $discount = $coupon ? $coupons->check($coupon, $lines, auth('web')->user()?->email, auth('web')->id())['discount'] : 0.0;
+        $offer = $coupons->resolve($cart->couponCode(), $lines, auth('web')->user()?->email, auth('web')->id());
+        $coupon = $offer['coupon'];
+        $discount = $offer['discount'];
 
         return view('shop.cart', [
             'lines' => $lines,
             'coupon' => $coupon,
+            'automaticOffer' => $offer['automatic'] && $coupon !== null,
             'subtotal' => $cart->subtotal(),
             'discount' => $discount,
             'total' => max(0, $cart->subtotal() - $discount),
@@ -36,7 +38,7 @@ class CartController extends Controller
     public function add(Request $request, Cart $cart, Tracker $tracker, string $product): RedirectResponse
     {
         $found = CheckoutService::findLiveProduct($product);
-        $cart->add($found, (int) $request->input('quantity', 1));
+        $cart->add($found, (int) $request->input('quantity', 1), CheckoutService::findVariant($found, $request->input('variant')));
         ProductDailyStat::cart($found);
         $tracker->track('AddToCart', Tracker::productData($found), identity: Identity::fromRequest($request));
 
@@ -57,7 +59,7 @@ class CartController extends Controller
     public function buy(Request $request, Cart $cart, Tracker $tracker, string $product): RedirectResponse
     {
         $found = CheckoutService::findLiveProduct($product);
-        $cart->add($found);
+        $cart->add($found, 1, CheckoutService::findVariant($found, $request->input('variant')));
         ProductDailyStat::cart($found);
         $tracker->track('AddToCart', Tracker::productData($found), identity: Identity::fromRequest($request));
 

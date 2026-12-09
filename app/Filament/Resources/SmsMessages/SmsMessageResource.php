@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SmsMessages;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\SmsDevice;
 use App\Models\SmsMessage;
 use App\Services\Outreach\SmsGateway;
@@ -21,6 +22,8 @@ use UnitEnum;
 /** Outbox: every SMS and WhatsApp message, waiting or sent, with why a waiting one has not gone out yet. */
 class SmsMessageResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = SmsMessage::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-inbox-arrow-down';

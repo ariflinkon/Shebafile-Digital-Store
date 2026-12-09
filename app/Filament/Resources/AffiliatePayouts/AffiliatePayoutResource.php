@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AffiliatePayouts;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Resources\AffiliateCommissions\AffiliateCommissionResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Affiliate;
 use App\Models\AffiliatePayout;
 use App\Services\Affiliates\AffiliateService;
@@ -24,6 +25,7 @@ use UnitEnum;
 class AffiliatePayoutResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'affiliates';
 

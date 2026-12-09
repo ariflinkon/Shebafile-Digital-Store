@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Automations;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Resources\MessageTemplates\MessageTemplateResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Automation;
 use App\Models\MessageTemplate;
 use App\Models\Product;
@@ -27,6 +28,7 @@ use UnitEnum;
 class AutomationResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'marketing';
 

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Campaigns;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Resources\MessageTemplates\MessageTemplateResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Marketing\CampaignSender;
 use App\Models\Campaign;
 use App\Models\MessageTemplate;
@@ -32,6 +33,7 @@ use UnitEnum;
 class CampaignResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'marketing';
 
