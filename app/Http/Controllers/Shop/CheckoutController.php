@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers\Shop;
+
+use App\Http\Controllers\Controller;
+use App\Models\BlocklistEntry;
+use App\Models\Coupon;
+use App\Models\Order;
+use App\Payments\PaymentException;
+use App\Payments\PaymentManager;
+use App\Services\Checkout\Cart;
+use App\Services\Checkout\CheckoutService;
+use App\Services\Checkout\CouponValidator;
+use App\Services\Checkout\PaymentService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
+
+class CheckoutController extends Controller
+{
+    public function show(Request $request, Cart $cart, CouponValidator $coupons, PaymentManager $gateways): View|RedirectResponse
+    {
+        if ($cart->isEmpty()) {
+            return redirect()->route('cart');
+        }
+        if (! auth('web')->check() && ! setting('auth.guest_checkout', true)) {
+            return redirect()->guest(route('login'));
+        }
+
+        $lines = $cart->lines();
+        $user = auth('web')->user();
+        $coupon = Coupon::findByCode($cart->couponCode());
+        $discount = $coupon ? $coupons->check($coupon, $lines, $user?->email, $user?->id)['discount'] : 0.0;
+
+        return view('shop.checkout', [
+            'lines' => $lines,
+            'bumps' => $cart->bumps(),
+            'coupon' => $coupon,
+            'subtotal' => $cart->subtotal(),
+            'discount' => $discount,
+            'total' => max(0, $cart->subtotal() - $discount),
+            'gateway' => $gateways->default(),
+            'user' => $user,
+            'checkoutToken' => Str::random(40),
+        ]);
+    }
+
+    public function store(Request $request, Cart $cart, CheckoutService $checkout, PaymentService $payments): Response
+    {
+        $user = auth('web')->user();
+        if (! $user && ! setting('auth.guest_checkout', true)) {
+            return redirect()->guest(route('login'));
+        }
+
+        $request->merge(['email' => strtolower(trim((string) $request->input('email', $user?->email)))]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:191'],
+            'phone' => [setting('checkout.require_phone', true) ? 'required' : 'nullable', 'string', 'max:20', 'regex:/^\+?[0-9০-৯\s\-]{10,16}$/u'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'marketing_consent' => ['nullable', 'boolean'],
+            'bumps' => ['nullable', 'array'],
+            'bumps.*' => ['integer'],
+            'terms' => [setting('checkout.terms_page_url') ? 'accepted' : 'nullable'],
+            'checkout_token' => ['required', 'string', 'size:40'],
+        ]);
+
+        if (BlocklistEntry::blocks($data['email'], $request->ip())) {
+            throw ValidationException::withMessages(['email' => __('account.blocked')]);
+        }
+
+        $order = $checkout->placeOrder($data, $user, $request);
+        $cart->clear();
+
+        if ((float) $order->total <= 0) {
+            $payments->markPaid($order, 'free', __('checkout.free'));
+
+            return redirect()->to($this->receivedUrl($order));
+        }
+
+        return $this->sendToGateway($order, $payments);
+    }
+
+    /** Retry page for unpaid or failed orders (link in the thank-you page and reminder e-mails). */
+    public function pay(Request $request, Order $order, PaymentService $payments): Response
+    {
+        $this->authorizeOrder($request, $order);
+
+        if (! $order->isPayable()) {
+            return redirect()->to($this->receivedUrl($order));
+        }
+
+        return $this->sendToGateway($order, $payments);
+    }
+
+    protected function sendToGateway(Order $order, PaymentService $payments): Response
+    {
+        try {
+            $payment = $payments->start($order);
+        } catch (PaymentException $e) {
+            return redirect()->to($this->receivedUrl($order))->withErrors(['payment' => $e->getMessage()]);
+        }
+
+        return redirect()->away($payment->redirect_url);
+    }
+
+    public function received(Request $request, Order $order, PaymentService $payments): View
+    {
+        $this->authorizeOrder($request, $order);
+
+        // Customer is back but the order is still unpaid: ask the gateway once more (at most every 10 s).
+        if ($order->status === 'pending') {
+            $latest = $order->payments()->whereIn('status', ['initiated', 'pending'])->first();
+            if ($latest && (! $latest->verified_at || $latest->verified_at->lt(now()->subSeconds(10)))) {
+                $payments->confirm($latest, 'thank_you_page');
+                $order->refresh();
+            }
+        }
+
+        return view('shop.received', ['order' => $order->load(['items', 'user']), 'key' => $order->order_key]);
+    }
+
+    public static function receivedUrl(Order $order): string
+    {
+        return route('order.received', ['order' => $order->number, 'key' => $order->order_key]);
+    }
+
+    /** Guests open their order with the secret key; signed-in customers by owning it. */
+    protected function authorizeOrder(Request $request, Order $order): void
+    {
+        $byKey = $order->order_key && hash_equals($order->order_key, (string) $request->query('key', $request->input('key')));
+        $byOwner = $order->user_id && auth('web')->id() === $order->user_id;
+
+        abort_unless($byKey || $byOwner, 404);
+    }
+}

@@ -51,6 +51,8 @@ return [
         'auth.facebook_client_secret',
         'mail.password',
         'locale.geo_api_key',
+        'payments.eps_password',
+        'payments.eps_hash_key',
     ],
 
     /*
@@ -131,6 +133,28 @@ return [
             'knowledge_base' => true,
             'social_proof' => false,
             'multi_currency' => true,
+        ],
+
+        // Payments: EPS is the only live gateway. "test" is a fake gateway for local development
+        // (it can never be used in production).
+        'payments' => [
+            'gateway' => 'eps',
+            'eps_enabled' => false,
+            'eps_mode' => 'sandbox',        // sandbox | live
+            'eps_merchant_id' => null,
+            'eps_store_id' => null,
+            'eps_username' => null,
+            'eps_password' => null,
+            'eps_hash_key' => null,
+            'eps_title' => ['bn' => 'বিকাশ, নগদ, রকেট, কার্ড (EPS)', 'en' => 'bKash, Nagad, Rocket, cards (EPS)'],
+            'test_gateway' => false,
+        ],
+
+        'checkout' => [
+            'auto_complete_digital' => true,    // paid orders of digital products go straight to Completed
+            'pending_expiry_hours' => 24,       // unpaid orders are cancelled after this many hours
+            'require_phone' => true,
+            'terms_page_url' => null,
         ],
 
         'theme' => [

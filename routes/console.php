@@ -23,3 +23,7 @@ Schedule::command('queue:prune-failed --hours=720')->daily();
 Schedule::command('auth:clear-resets')->everyFifteenMinutes();
 Schedule::command('activitylog:clean --force')->weekly();
 Schedule::command('model:prune')->daily();
+
+// Payments: re-check open payments (customer closed the tab before returning), cancel stale unpaid orders.
+Schedule::command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('orders:expire-pending')->hourly()->withoutOverlapping(30);

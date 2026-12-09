@@ -25,6 +25,15 @@ Digital product store for Bangladesh (and international buyers): courses, templa
 | Orders | WooCommerce-style statuses, customer snapshot, attribution (UTM, fbclid, referrer, landing page, device), order notes, status changes from the admin with a note. Customers' orders on their user page. |
 | Old shop | `php artisan shebafile:import-legacy` moves the old WooCommerce products, customers and orders once (no e-mails sent). See DEPLOY.md. |
 
+## Phase 3: cart, checkout, EPS
+
+| Area | Details |
+|---|---|
+| Cart | Session cart (no DB writes while browsing), coupons (percent/fixed, caps, minimum, dates, limits, products/categories, first order only), order bumps from product relations, `/buy/{product}` links for landing pages. |
+| Checkout | Guest or signed-in; guests get a password-less account linked by e-mail and are never signed in by checkout. Double-submit safe (checkout token). Free orders complete without a gateway. Attribution (UTM, fbclid/gclid/ttclid, referrer, landing page) saved on the order. |
+| Payments | Gateway abstraction (`app/Payments`); EPS built from EPS's API guide V5/V4 (token → InitializeEPS → CheckMerchantTransactionStatus, x-hash HMAC-SHA512). Orders are paid only after a server-side verification with amount check; idempotent and locked. Retry page, thank-you page, `payments:reconcile` every 5 min, unpaid orders cancelled after 24 h. Every request/callback is logged (`payment_events`). A fake test gateway exists for development only. |
+| Admin | Coupons, Settings → Payments (EPS sandbox/live, encrypted secrets, "Test EPS connection"), Settings → Checkout, payment attempts and "Check payment with gateway" on the order page. |
+
 The storefront views are placeholders until the design references arrive.
 
 ## Local development

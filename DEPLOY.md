@@ -111,6 +111,8 @@ php artisan shebafile:import-legacy \
 | Settings → Currencies | USD-এর আসল এক্সচেঞ্জ রেট (১ USD = কত টাকা) |
 | Settings → Login | Google ও Facebook অ্যাপের Client ID/Secret; পেজে দেখানো রিডাইরেক্ট URI ওই অ্যাপে বসান |
 | Settings → E-mail | SMTP (না দিলে `.env` ব্যবহার হবে), "Send test e-mail" দিয়ে যাচাই |
+| Settings → Payments | EPS-এর Merchant ID, Store ID, User name, Password, Hash key। প্রথমে Sandbox মোডে "Test EPS connection" ও একটা টেস্ট অর্ডার, তারপর Live |
+| Settings → Checkout | পেমেন্ট না হলে কত ঘণ্টা পর অর্ডার বাতিল, মোবাইল নম্বর বাধ্যতামূলক কিনা, শর্তাবলি পেজ |
 | Users → Roles | স্টাফদের রোল: Admin, Manager, Support, Content Editor, Accountant |
 
 ## ৭. Cloudflare (প্রস্তাবিত)
@@ -140,5 +142,5 @@ php artisan up
 4. `php artisan shebafile:install --email=you@shebafile.com`, then `php artisan optimize`. Staff must set up 2FA at first sign-in.
 5. Cron every minute: `php artisan schedule:run` (drains the database queue; no daemon needed).
 5a. One-time import of the old WooCommerce shop (no e-mails are sent): put the two CSVs in `~/import/`, run `php artisan shebafile:import-legacy --products=~/import/wc-products.csv --orders=~/import/orders_full.csv --wp-uploads=~/domains/shebafile.com/public_html_old/wp-content/uploads` (add `--dry-run` to preview), then delete the CSVs.
-6. In `/admin`: General, Language & currency, Currencies (real USD rate), Login (Google/Facebook keys), E-mail.
+6. In `/admin`: General, Language & currency, Currencies (real USD rate), Login (Google/Facebook keys), E-mail, Payments (EPS credentials: test in Sandbox with "Test EPS connection" and one order, then switch to Live), Checkout.
 7. Cloudflare in front is recommended (free country header, CDN).

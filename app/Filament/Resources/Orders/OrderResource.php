@@ -8,6 +8,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderNote;
+use App\Models\Payment;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -110,6 +111,24 @@ class OrderResource extends Resource
                     ]),
                     TextEntry::make('coupon_codes')->label(__('admin.orders.coupons'))->badge()->placeholder('—'),
                 ]),
+                Section::make(__('admin.payments.title'))->collapsible()
+                    ->visible(fn (Order $record) => $record->created_via !== 'import')
+                    ->schema([
+                        RepeatableEntry::make('payments')->hiddenLabel()->contained(false)->placeholder(__('admin.payments.none'))->table([
+                            RepeatableEntry\TableColumn::make(__('admin.payments.transaction')),
+                            RepeatableEntry\TableColumn::make(__('admin.common.status')),
+                            RepeatableEntry\TableColumn::make(__('admin.payments.method')),
+                            RepeatableEntry\TableColumn::make(__('admin.payments.amount'))->alignment('end'),
+                        ])->schema([
+                            TextEntry::make('merchant_transaction_id')->copyable()
+                                ->helperText(fn (Payment $record) => strtoupper($record->gateway).' · '.$record->mode.' · '.$record->created_at?->format('d M Y, h:i A')),
+                            TextEntry::make('status')->badge()->color(fn (string $state) => match ($state) {
+                                'success' => 'success', 'failed', 'error' => 'danger', 'cancelled' => 'gray', default => 'warning'
+                            })->helperText(fn (Payment $record) => $record->error),
+                            TextEntry::make('method')->placeholder('—'),
+                            TextEntry::make('amount')->alignEnd()->formatStateUsing(fn ($state) => static::bdt($state)),
+                        ]),
+                    ]),
                 Section::make(__('admin.orders.notes'))->schema([
                     RepeatableEntry::make('notes')->hiddenLabel()->placeholder(__('admin.orders.no_notes'))->schema([
                         TextEntry::make('note')->hiddenLabel()

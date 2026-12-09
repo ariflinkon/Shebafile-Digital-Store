@@ -35,7 +35,7 @@ class Order extends Model
     ];
 
     protected $fillable = [
-        'number', 'user_id', 'status', 'currency', 'display_currency', 'exchange_rate',
+        'number', 'order_key', 'checkout_token', 'user_id', 'status', 'currency', 'display_currency', 'exchange_rate',
         'subtotal', 'discount_total', 'fee_total', 'tax_total', 'total', 'refunded_total', 'coupon_codes',
         'customer_name', 'customer_email', 'customer_phone', 'billing', 'customer_note', 'marketing_consent',
         'payment_method', 'payment_method_title', 'transaction_id', 'paid_at', 'completed_at', 'cancelled_at',
@@ -72,6 +72,9 @@ class Order extends Model
             if (blank($order->number)) {
                 $order->number = 'TMP-'.Str::random(24);
             }
+            if (blank($order->order_key) && $order->created_via !== 'import') {
+                $order->order_key = Str::random(32);
+            }
         });
         static::created(function (Order $order) {
             if (str_starts_with($order->number, 'TMP-')) {
@@ -94,6 +97,22 @@ class Order extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(OrderNote::class)->latest();
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->latest('id');
+    }
+
+    public function couponUsages(): HasMany
+    {
+        return $this->hasMany(CouponUsage::class);
+    }
+
+    /** Orders that can still be paid (pending, or failed and retried). */
+    public function isPayable(): bool
+    {
+        return in_array($this->status, ['pending', 'failed'], true) && (float) $this->total > 0;
     }
 
     public function scopePaid(Builder $query): Builder
