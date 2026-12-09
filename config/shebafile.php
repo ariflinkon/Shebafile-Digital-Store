@@ -236,6 +236,19 @@ return [
 
         // Own SMS / WhatsApp gateway (no third-party provider): the Android SMS app with your SIM and the WhatsApp
         // server on this hosting fetch the queued messages (Admin → Marketing → Senders; docs/sms-gateway-api.md).
+        // Social proof toasts ("Rahim from Dhaka bought …"). Real paid orders only; switched on in Features.
+        'social_proof' => [
+            'days' => 14,              // only orders paid in the last N days
+            'limit' => 15,             // newest N orders
+            'names' => 'first',        // first | initial | none
+            'show_place' => true,      // city / district from the order
+            'min_age_minutes' => 2,    // wait a little after payment before showing
+            'first_delay' => 8,        // seconds before the first toast
+            'interval' => 25,          // seconds between toasts
+            'per_page_max' => 4,       // toasts per page view
+            'hide_on' => ['checkout', 'cart'],
+        ],
+
         'sms' => [
             'enabled' => false,             // send SMS through paired Android phones
             'whatsapp_enabled' => false,    // send WhatsApp through the linked number

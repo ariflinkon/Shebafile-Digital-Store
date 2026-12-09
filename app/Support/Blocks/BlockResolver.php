@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 class BlockResolver
 {
     public const TYPES = ['hero', 'rich_text', 'features', 'image', 'video', 'gallery', 'faq', 'testimonials',
-        'cta', 'products', 'buy_box', 'stats', 'steps', 'countdown'];
+        'cta', 'products', 'buy_box', 'stats', 'steps', 'countdown', 'custom_html'];
 
     /** @return list<array{type: string, id: string, data: array}> */
     public function resolve(?array $blocks, ?Product $context = null, ?string $locale = null): array
@@ -157,6 +157,14 @@ class BlockResolver
 
     protected function prepareCountdown(array $d): ?array
     {
+        if (($d['mode'] ?? 'fixed') === 'evergreen') {
+            // Per-visitor timer: the view starts it on the first visit (stored in the browser) and hides it at zero.
+            $d['hours'] = max(1, min(720, (int) ($d['hours'] ?? 24)));
+            $d['ends_at_iso'] = null;
+
+            return $d;
+        }
+        $d['mode'] = 'fixed';
         $ends = filled($d['ends_at'] ?? null) ? now()->parse($d['ends_at']) : null;
         if (! $ends || $ends->isPast()) {
             return null; // an expired countdown is hidden automatically
@@ -164,6 +172,12 @@ class BlockResolver
         $d['ends_at_iso'] = $ends->toIso8601String();
 
         return $d;
+    }
+
+    /** Raw HTML, CSS and JS written by staff; shown as is (the view prints html/css/js unescaped). */
+    protected function prepareCustomHtml(array $d): ?array
+    {
+        return filled($d['html'] ?? null) || filled($d['js'] ?? null) ? $d : null;
     }
 
     /** YouTube / Vimeo / Facebook link → privacy-friendly embed URL. */

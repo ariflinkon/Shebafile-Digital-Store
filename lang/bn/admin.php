@@ -388,7 +388,7 @@ return [
         'blocks' => [
             'hero' => 'হিরো ব্যানার', 'rich_text' => 'লেখা', 'features' => 'ফিচার', 'image' => 'ছবি', 'video' => 'ভিডিও',
             'gallery' => 'গ্যালারি', 'faq' => 'প্রশ্নোত্তর (FAQ)', 'testimonials' => 'কাস্টমারের মতামত', 'cta' => 'কল টু অ্যাকশন',
-            'products' => 'প্রোডাক্ট', 'buy_box' => 'বাই বক্স', 'stats' => 'সংখ্যা', 'steps' => 'ধাপ', 'countdown' => 'কাউন্টডাউন',
+            'products' => 'প্রোডাক্ট', 'buy_box' => 'বাই বক্স', 'stats' => 'সংখ্যা', 'steps' => 'ধাপ', 'countdown' => 'কাউন্টডাউন', 'custom_html' => 'কাস্টম HTML',
         ],
     ],
     'tickets' => [

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
@@ -147,6 +148,37 @@ class Product extends Model
         return $type ? $relation->wherePivot('type', $type) : $relation;
     }
 
+    /**
+     * Products a membership pass gives access to: the chosen products, live products in the chosen categories,
+     * or every live product (meta.membership_all). Gift cards, other passes and bundles' own files are never included.
+     *
+     * @return Collection<int, Product>
+     */
+    public function membershipProducts(): Collection
+    {
+        if ($this->type !== 'membership') {
+            return collect();
+        }
+        $meta = (array) $this->meta;
+        $query = static::query()->live()->whereKeyNot($this->id)->whereNotIn('type', ['gift_card', 'membership']);
+        if (empty($meta['membership_all'])) {
+            $categories = array_filter(array_map('intval', (array) ($meta['membership_categories'] ?? [])));
+            $chosen = $this->bundleProducts()->pluck('products.id')->all();
+            if (! $categories && ! $chosen) {
+                return collect();
+            }
+            $query->where(fn ($query) => $query->whereKey($chosen)
+                ->when($categories, fn ($query) => $query->orWhereHas('categories', fn ($query) => $query->whereKey($categories))));
+        }
+
+        return $query->get();
+    }
+
+    public function waitlist(): HasMany
+    {
+        return $this->hasMany(WaitlistEntry::class);
+    }
+
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
@@ -224,6 +256,26 @@ class Product extends Model
         return $query->where(fn (Builder $q) => $q
             ->where('status', 'published')
             ->orWhere(fn (Builder $q) => $q->where('status', 'scheduled')->where('published_at', '<=', now())));
+    }
+
+    /** Bought now, delivered later: a live pre-order whose release date has not come yet. */
+    public function isAwaitingRelease(): bool
+    {
+        return $this->is_preorder && $this->available_at !== null && $this->available_at->isFuture();
+    }
+
+    /** Can be bought right now (live and not "coming soon"). Pre-orders can be bought before release. */
+    public function isPurchasable(): bool
+    {
+        return in_array($this->status, ['published', 'scheduled'], true)
+            && ($this->status === 'published' || ($this->published_at && $this->published_at->isPast()));
+    }
+
+    /** Shows a "notify me" form: waitlist switched on and the product cannot be bought yet. */
+    public function acceptsWaitlist(): bool
+    {
+        return (bool) $this->waitlist_enabled && in_array($this->status, ['published', 'scheduled'], true)
+            && (! $this->isPurchasable() || $this->isAwaitingRelease());
     }
 
     /** Shown in shop listings. */

@@ -78,6 +78,7 @@ class CheckoutController extends Controller
             'email' => ['required', 'email', 'max:191'],
             'phone' => [setting('checkout.require_phone', true) ? 'required' : 'nullable', 'string', 'max:20', 'regex:/^\+?[0-9০-৯\s\-]{10,16}$/u'],
             'note' => ['nullable', 'string', 'max:1000'],
+            'district' => ['nullable', 'string', 'max:60'],
             'marketing_consent' => ['nullable', 'boolean'],
             'bumps' => ['nullable', 'array'],
             'bumps.*' => ['integer'],
