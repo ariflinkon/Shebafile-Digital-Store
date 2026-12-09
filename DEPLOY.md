@@ -116,6 +116,7 @@ php artisan shebafile:import-legacy \
 | Settings → Payments | EPS-এর Merchant ID, Store ID, User name, Password, Hash key। প্রথমে Sandbox মোডে "Test EPS connection" ও একটা টেস্ট অর্ডার, তারপর Live |
 | Settings → Checkout | পেমেন্ট না হলে কত ঘণ্টা পর অর্ডার বাতিল, মোবাইল নম্বর বাধ্যতামূলক কিনা, শর্তাবলি পেজ |
 | Settings → Delivery | ইমেইলের ডাউনলোড লিংক কত দিন কাজ করবে (ডিফল্ট ৩০), প্রতিটি ফাইলের লিংক কত মিনিট (ডিফল্ট ৬০), লাইসেন্স কী-এর শুরুর অক্ষর |
+| Settings → Courses | ভিডিওর উপর শিক্ষার্থীর ইমেইল, সার্টিফিকেট, Bunny Stream (ঐচ্ছিক: Library ID ও Token key) |
 | Users → Roles | স্টাফদের রোল: Admin, Manager, Support, Content Editor, Accountant |
 
 ## ৭. Cloudflare (প্রস্তাবিত)

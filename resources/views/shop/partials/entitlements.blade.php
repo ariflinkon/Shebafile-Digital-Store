@@ -17,6 +17,9 @@
         @if ($reason = $entitlement->blockReason())
             <div class="alert" style="margin:8px 0 0">{{ __('delivery.blocked.'.$reason) }}</div>
         @else
+            @if ($entitlement->product?->isCourse())
+                <p style="margin:8px 0 0"><a class="btn" style="width:auto;margin:0" href="{{ route('learn.start', $entitlement->product->slug) }}">{{ __('learn.start') }}</a></p>
+            @endif
             <ul style="margin:8px 0 0;padding-inline-start:18px">
                 @forelse ($entitlement->product?->activeFiles ?? [] as $file)
                     <li>
@@ -25,7 +28,7 @@
                         @if ($file->size)<span class="muted">· {{ \Illuminate\Support\Number::fileSize($file->size, 1) }}</span>@endif
                     </li>
                 @empty
-                    @if (empty($entitlement->product?->external_delivery))
+                    @if (empty($entitlement->product?->external_delivery) && ! $entitlement->product?->isCourse())
                         <li class="muted">{{ __('delivery.no_files') }}</li>
                     @endif
                 @endforelse

@@ -53,6 +53,7 @@ return [
         'locale.geo_api_key',
         'payments.eps_password',
         'payments.eps_hash_key',
+        'courses.bunny_token_key',
     ],
 
     /*
@@ -163,6 +164,15 @@ return [
             'order_link_days' => 30,    // how long the link in the e-mail works (customers can ask for a fresh one)
             'file_link_minutes' => 60,  // each file link on the download page
             'license_prefix' => 'SF',   // license keys look like SF-ABCDE-FGHJK-MNPQR-STUVW
+        ],
+
+        // Course videos: YouTube (unlisted), Vimeo (private + domain lock), Bunny Stream (token links) or private upload.
+        'courses' => [
+            'bunny_library_id' => null,
+            'bunny_token_key' => null,    // Bunny Stream → Security → Embed view token authentication key
+            'video_link_hours' => 4,      // how long a signed video link works
+            'watermark' => true,          // show the student's e-mail over the video
+            'certificates' => true,       // issue a certificate when every lesson is done (also per course)
         ],
 
         'theme' => [

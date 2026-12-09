@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
@@ -56,6 +57,14 @@ Route::get('/payment/test/{transaction}', [PaymentController::class, 'test'])->n
 Route::post('/payment/test/{transaction}', [PaymentController::class, 'testSettle'])->name('payment.test.settle');
 
 /*
+| Courses. Free-preview lessons are open to everyone; the rest need an active purchase.
+*/
+Route::get('/learn/{product:slug}/{lesson}', [CourseController::class, 'lesson'])->whereNumber('lesson')->name('learn.lesson');
+Route::get('/learn/{product:slug}/{lesson}/video', [CourseController::class, 'video'])
+    ->whereNumber('lesson')->middleware(['signed', 'throttle:120,1'])->name('learn.video');
+Route::get('/certificate/{certificate}', [CourseController::class, 'certificate'])->name('certificate.show');
+
+/*
 | Customer authentication: e-mail + password, Google, Facebook. No phone/OTP login.
 */
 Route::middleware('guest:web')->group(function () {
@@ -82,6 +91,11 @@ Route::middleware('auth:web')->group(function () {
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
 
+    Route::middleware('verified.when_required')->group(function () {
+        Route::get('/learn/{product:slug}', [CourseController::class, 'start'])->name('learn.start');
+        Route::post('/learn/{product:slug}/{lesson}/complete', [CourseController::class, 'complete'])->whereNumber('lesson')->name('learn.complete');
+    });
+
     /*
     | Customer dashboard
     */
@@ -91,6 +105,7 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/orders/{order:number}', [AccountController::class, 'order'])->name('orders.show');
         Route::get('/downloads', [AccountController::class, 'downloads'])->name('downloads');
         Route::get('/licenses', [AccountController::class, 'licenses'])->name('licenses');
+        Route::get('/courses', [CourseController::class, 'index'])->name('courses');
         Route::get('/profile', [AccountController::class, 'profile'])->name('profile');
         Route::put('/profile', [AccountController::class, 'updateProfile'])->name('profile.update');
         Route::put('/password', [AccountController::class, 'updatePassword'])->name('password.update');
