@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
+use App\Models\Menu;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\Product;
 use App\Models\User;
 use App\Services\Geo\GeoLocator;
 use App\Services\Mail\MailSetup;
@@ -48,6 +53,12 @@ class AppServiceProvider extends ServiceProvider
         // REST API: 120 calls a minute per key (or per IP without one).
         RateLimiter::for('api-key', fn (Request $request) => Limit::perMinute(120)
             ->by('api:'.(($request->bearerToken() ?? $request->header('X-Api-Key')) ? hash('sha256', (string) ($request->bearerToken() ?? $request->header('X-Api-Key'))) : $request->ip())));
+
+        // Menus link to these records by id: refresh the cached menus when one changes or is removed.
+        foreach ([Page::class, Category::class, Product::class, Post::class] as $model) {
+            $model::saved(fn () => Menu::flush());
+            $model::deleted(fn () => Menu::flush());
+        }
 
         $this->applyRuntimeSettings();
         $this->registerAuthLogging();

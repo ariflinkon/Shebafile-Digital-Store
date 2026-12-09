@@ -157,6 +157,14 @@ The storefront views are placeholders until the design references arrive.
   - A **spam check** reads MX, SPF (merged includes for Hostinger, Brevo and others), DKIM, DMARC and the From alignment, and shows the exact record to add.
   - Marketing mail carries one-click `List-Unsubscribe`.
 
+## Phase 13: admin audit gaps (menus, analytics, needs attention, CSV)
+
+- **Menus** (*Content → Menus*): header extras, mobile, three footer columns and the footer bottom line. A link points to a page, category, product, blog post, store page or any URL, with Bangla and English text, a badge and one level of sub-links (mega menu column). A draft, hidden or deleted target makes its link disappear. Pages with *Link in: footer / legal* are added to footer column 3 / the bottom line. Views read `menu('footer_1')` → `['title' => …, 'items' => [['label', 'url', 'new_tab', 'icon', 'badge', 'children']]]`. The result is cached and refreshed whenever a menu, page, category, product or post is saved.
+- **Social profiles** (*Settings → General*): `setting('general.social')` for Facebook, YouTube, Instagram, LinkedIn, TikTok, Telegram and X.
+- **Analytics** (*Sales → Analytics*): views → add to cart → paid conversion funnel; each product's views, carts, orders, revenue and conversion (sortable); products viewed but not bought; new vs returning buyers, repeat rate and average spend; best customers; coupons; devices and countries; CSV export. Views and carts are written to `product_daily_stats` after the response is sent (no bots, no staff). The product page calls `ProductDailyStat::view($product)`; the cart counts by itself. Rows are pruned after two years.
+- **Dashboard → Needs attention**: tickets waiting for a reply, orders on hold, reviews and questions to moderate, affiliate applications and payout requests, failed webhooks, waiting SMS/WhatsApp, offline senders and failed jobs. Each item links to its screen and only shows to staff who can open it. The counts are cached for a minute.
+- **CSV**: *Export CSV* on Orders, Users and Products exports exactly what the table shows (tab, search, filters), streamed 500 rows at a time with a UTF-8 BOM so Excel keeps Bangla. Formula-like cells are escaped. *Import CSV* on Products uses the same columns and matches by id, sku or slug; new rows become drafts and empty cells keep the old value. It has a check-only mode, and a file with errors saves the good rows and lists the bad lines. Permissions: `orders.export`, `customers.export`, `products.import_export`.
+
 ## Local development
 
 ```bash
