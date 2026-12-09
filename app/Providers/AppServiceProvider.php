@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Geo\GeoLocator;
 use App\Services\Mail\MailSetup;
 use App\Services\Mail\TemplatedMailChannel;
+use App\Services\Tracking\PageScripts;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
 use App\Support\Storefront;
@@ -42,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(GeoLocator::class);
         // One per request (also correct under Octane / queue workers).
         $this->app->scoped(VisitorContext::class);
+        $this->app->scoped(PageScripts::class);
         // Staff wording from Admin → Channels → E-mail templates, and failures in the e-mail log.
         $this->app->bind(MailChannel::class, TemplatedMailChannel::class);
     }

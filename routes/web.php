@@ -47,7 +47,8 @@ Route::get('/category/{slug}', [CatalogController::class, 'category'])->name('ca
 Route::get('/tag/{slug}', [CatalogController::class, 'tag'])->name('tag.show');
 Route::get('/search', [CatalogController::class, 'search'])->middleware('throttle:60,1')->name('search');
 Route::get('/search/suggest', [CatalogController::class, 'suggest'])->middleware('throttle:120,1')->name('search.suggest');
-Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
+// Old product addresses (/product/{slug}) move to shebafile.com/{slug} for good.
+Route::get('/product/{slug}', fn (string $slug) => redirect('/'.rawurlencode($slug).(request()->getQueryString() ? '?'.request()->getQueryString() : ''), 301))->name('product.legacy');
 // WebP thumbnails of uploaded images, made on first request (then served as static files).
 Route::get('/thumb/{width}/{path}', ThumbnailController::class)->whereNumber('width')->where('path', '.*')
     ->middleware('throttle:300,1')->name('thumbnail');
@@ -218,4 +219,8 @@ Route::middleware('auth:web')->group(function () {
 | Static pages (/about, /privacy-policy, ...). Fallback = only when no other route matched,
 | so pages never hide a real route; unknown slugs go to the 404 handler (redirects + 404 log).
 */
+// Products live at shebafile.com/{slug}. Registered after every other route, so it never hides one;
+// a slug that is not a product is handed to the static page (or the 404 handler).
+Route::get('/{slug}', [ProductController::class, 'show'])->where('slug', '[^/]+')->name('product.show');
+
 Route::fallback([PageController::class, 'show']);

@@ -16,13 +16,13 @@ class Page extends Model
 
     public const PLACEMENTS = ['footer', 'legal'];
 
-    protected $fillable = ['title', 'slug', 'blocks', 'template', 'placement', 'status', 'seo', 'sort', 'published_at', 'created_by'];
+    protected $fillable = ['title', 'slug', 'blocks', 'template', 'placement', 'status', 'seo', 'tracking', 'sort', 'published_at', 'created_by'];
 
     protected $attributes = ['status' => 'draft', 'template' => 'default'];
 
     protected function casts(): array
     {
-        return ['title' => 'array', 'blocks' => 'array', 'seo' => 'array', 'published_at' => 'datetime'];
+        return ['title' => 'array', 'blocks' => 'array', 'seo' => 'array', 'tracking' => 'array', 'published_at' => 'datetime'];
     }
 
     protected static function booted(): void

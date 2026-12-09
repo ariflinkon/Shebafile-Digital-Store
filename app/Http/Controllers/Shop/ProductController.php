@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Shop;
 
+use App\Http\Controllers\Content\PageController;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductDailyStat;
 use App\Services\Reviews\ReviewService;
 use App\Services\Tracking\Identity;
+use App\Services\Tracking\PageScripts;
 use App\Services\Tracking\Tracker;
 use App\Support\Blocks\BlockResolver;
 use App\Support\Storefront;
@@ -14,11 +16,12 @@ use App\Support\Thumbnails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /** The product sales page: review-style layout with an inline checkout. */
 class ProductController extends Controller
 {
-    public function show(Request $request, Tracker $tracker, string $slug): View
+    public function show(Request $request, Tracker $tracker, string $slug): Response|View
     {
         $product = Product::query()->where('slug', $slug)
             ->with(['categories', 'tags', 'activeFiles', 'sections.lessons', 'lessons', 'bundleProducts', 'variants'])
@@ -26,8 +29,14 @@ class ProductController extends Controller
 
         // Hidden products stay reachable by direct link (landing pages, ads); drafts and private ones do not,
         // except for staff previewing them.
-        abort_unless($product && ($product->isLive() || $product->acceptsWaitlist() || auth('admin')->check()), 404);
+        if (! $product) {
+            $request->attributes->set('page_kind', 'page');
 
+            return app()->call([app(PageController::class), 'show']); // a static page, or 404
+        }
+        abort_unless($product->isLive() || $product->acceptsWaitlist() || auth('admin')->check(), 404);
+
+        app(PageScripts::class)->use($product->tracking);
         $tracker->track('ViewContent', Tracker::productData($product), identity: Identity::fromRequest($request));
         ProductDailyStat::view($product); // admin analytics; written after the response, bots and staff skipped
 

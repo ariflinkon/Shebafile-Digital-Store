@@ -17,7 +17,7 @@ class CaptureAttribution
 {
     public const COOKIE = 'sf_attr';
 
-    protected const PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid', 'ttclid'];
+    protected const PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid', 'ttclid', 'ScCid', 'epik'];
 
     public function handle(Request $request, Closure $next): Response
     {

@@ -16,7 +16,7 @@ class Identity
     public const CONSENT_COOKIE = 'sf_consent';
 
     /** Third-party cookies set by the pixels: never encrypted by Laravel. */
-    public const COOKIES = ['_fbp', '_fbc', '_ga', '_ttp', self::CONSENT_COOKIE];
+    public const COOKIES = ['_fbp', '_fbc', '_ga', '_ttp', '_scid', '_epik', self::CONSENT_COOKIE];
 
     public static function fromRequest(Request $request, ?User $user = null): array
     {
@@ -30,6 +30,9 @@ class Identity
             'ga_client_id' => self::gaClientId(self::cookie($request, '_ga')),
             'ttp' => self::cookie($request, '_ttp'),
             'ttclid' => $request->query('ttclid') ?: ($attribution['ttclid'] ?? null),
+            'scid' => self::cookie($request, '_scid'),
+            'sccid' => $request->query('ScCid') ?: ($attribution['ScCid'] ?? null),
+            'epik' => self::cookie($request, '_epik') ?: ($request->query('epik') ?: ($attribution['epik'] ?? null)),
             'ip' => $request->ip(),
             'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
             'url' => $request->fullUrl(),
