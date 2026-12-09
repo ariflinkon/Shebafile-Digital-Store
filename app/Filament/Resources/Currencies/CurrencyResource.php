@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Currencies;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Currency;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -24,6 +25,7 @@ use UnitEnum;
 class CurrencyResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'settings';
 

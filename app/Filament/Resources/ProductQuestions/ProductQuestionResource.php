@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ProductQuestions;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Resources\Reviews\ReviewResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\ProductQuestion;
 use App\Notifications\QuestionAnswered;
 use BackedEnum;
@@ -25,6 +26,7 @@ use UnitEnum;
 class ProductQuestionResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'reviews';
 

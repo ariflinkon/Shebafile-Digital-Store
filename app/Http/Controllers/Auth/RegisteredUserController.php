@@ -7,6 +7,7 @@ use App\Models\BlocklistEntry;
 use App\Services\Auth\AccountProvisioner;
 use App\Services\Auth\LoginService;
 use App\Services\Auth\SocialAuthService;
+use App\Services\Security\Captcha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -37,6 +38,7 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
             'email_marketing_consent' => ['nullable', 'boolean'],
         ]);
+        Captcha::verify($request, 'register');
 
         if (BlocklistEntry::blocks($data['email'], $request->ip())) {
             throw ValidationException::withMessages(['email' => __('account.blocked')]);

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MarketingMessages;
 
 use App\Filament\Resources\Campaigns\CampaignResource;
 use App\Filament\Resources\MessageTemplates\MessageTemplateResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\MarketingMessage;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -18,6 +19,8 @@ use UnitEnum;
 /** Every marketing message: who, which channel, sent / failed / skipped, opened, clicked. */
 class MarketingMessageResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = MarketingMessage::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-inbox-stack';
@@ -29,6 +32,11 @@ class MarketingMessageResource extends Resource
     public static function getModelLabel(): string
     {
         return __('admin.marketing.messages.label');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Sent messages (all channels)');
     }
 
     public static function getPluralModelLabel(): string

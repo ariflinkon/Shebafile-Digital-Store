@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SmsDevices;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\SmsDevice;
 use App\Services\Outreach\SmsGateway;
 use App\Services\Outreach\WhatsappRunner;
@@ -30,6 +31,8 @@ use UnitEnum;
  */
 class SmsDeviceResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = SmsDevice::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';

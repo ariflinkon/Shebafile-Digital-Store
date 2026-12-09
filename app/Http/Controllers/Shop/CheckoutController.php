@@ -4,17 +4,19 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlocklistEntry;
-use App\Models\Coupon;
 use App\Models\GiftCard;
 use App\Models\Order;
 use App\Payments\PaymentException;
 use App\Payments\PaymentManager;
 use App\Services\Checkout\Cart;
+use App\Services\Checkout\CheckoutFields;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\CouponValidator;
 use App\Services\Checkout\PaymentService;
 use App\Services\Delivery\DeliveryService;
 use App\Services\GiftCards\GiftCardService;
+use App\Services\Security\Captcha;
+use App\Services\Security\FraudGuard;
 use App\Services\Tracking\Identity;
 use App\Services\Tracking\Tracker;
 use Illuminate\Http\RedirectResponse;
@@ -37,8 +39,9 @@ class CheckoutController extends Controller
 
         $lines = $cart->lines();
         $user = auth('web')->user();
-        $coupon = Coupon::findByCode($cart->couponCode());
-        $discount = $coupon ? $coupons->check($coupon, $lines, $user?->email, $user?->id)['discount'] : 0.0;
+        $offer = $coupons->resolve($cart->couponCode(), $lines, $user?->email, $user?->id);
+        $coupon = $offer['coupon'];
+        $discount = $offer['discount'];
 
         // Once per cart, not on every reload of the checkout page.
         $fingerprint = md5($lines->map(fn ($l) => $l->product->id.'x'.$l->quantity)->join(','));
@@ -54,6 +57,7 @@ class CheckoutController extends Controller
             'lines' => $lines,
             'bumps' => $cart->bumps(),
             'coupon' => $coupon,
+            'automaticOffer' => $offer['automatic'] && $coupon !== null,
             'subtotal' => $cart->subtotal(),
             'discount' => $discount,
             'giftCard' => $giftCard,
@@ -76,18 +80,20 @@ class CheckoutController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:191'],
-            'phone' => [setting('checkout.require_phone', true) ? 'required' : 'nullable', 'string', 'max:20', 'regex:/^\+?[0-9০-৯\s\-]{10,16}$/u'],
-            'note' => ['nullable', 'string', 'max:1000'],
-            'district' => ['nullable', 'string', 'max:60'],
             'marketing_consent' => ['nullable', 'boolean'],
             'bumps' => ['nullable', 'array'],
             'bumps.*' => ['integer'],
             'terms' => [setting('checkout.terms_page_url') ? 'accepted' : 'nullable'],
             'checkout_token' => ['required', 'string', 'size:40'],
-        ]);
+        ] + CheckoutFields::rules());
+        $data['custom_fields'] = CheckoutFields::answers((array) ($data['fields'] ?? []));
+        Captcha::verify($request, 'checkout');
 
         if (BlocklistEntry::blocks($data['email'], $request->ip())) {
             throw ValidationException::withMessages(['email' => __('account.blocked')]);
+        }
+        if (! Order::query()->where('checkout_token', $data['checkout_token'])->exists()) {
+            app(FraudGuard::class)->check($data['email'], $request->ip());
         }
 
         $order = $checkout->placeOrder($data, $user, $request);

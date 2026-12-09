@@ -62,6 +62,7 @@ class DownloadController extends Controller
     public function file(Request $request, Entitlement $entitlement, ProductFile $file): Response
     {
         abort_unless($file->product_id === $entitlement->product_id && $file->is_active, 404);
+        abort_unless($file->variant_id === null || $entitlement->files()->contains('id', $file->id), 404);
 
         if ($reason = $entitlement->blockReason()) {
             return response()->view('shop.download-blocked', ['reason' => $reason, 'entitlement' => $entitlement->load('product')], 403);

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\HelpCategories;
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\BlockBuilder;
 use App\Filament\Support\ContentFields;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\HelpCategory;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -22,6 +23,7 @@ use UnitEnum;
 class HelpCategoryResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'content';
 

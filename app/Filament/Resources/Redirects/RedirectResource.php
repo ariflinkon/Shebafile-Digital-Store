@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Redirects;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Redirect;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -22,6 +23,8 @@ use UnitEnum;
 /** 301 / 302 redirects: old WooCommerce links, renamed products, campaign short links. */
 class RedirectResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = Redirect::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-arrow-uturn-right';

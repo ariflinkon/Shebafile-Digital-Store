@@ -4,6 +4,7 @@ namespace App\Filament\Resources\HelpArticles;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\ContentFields;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use BackedEnum;
@@ -26,6 +27,7 @@ use UnitEnum;
 class HelpArticleResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'content';
 

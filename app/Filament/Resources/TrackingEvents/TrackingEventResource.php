@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TrackingEvents;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\TrackingEvent;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -18,6 +19,8 @@ use UnitEnum;
 /** Debug log of server-side pixel events and what each platform answered. */
 class TrackingEventResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = TrackingEvent::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-signal';

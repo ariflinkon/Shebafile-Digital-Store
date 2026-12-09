@@ -101,7 +101,7 @@ class AdminMarketingScreensTest extends TestCase
         Livewire::test(ManageSegments::class)
             ->callAction('create', ['name' => 'Big spenders', 'match' => 'all', 'rules' => [['type' => 'total_spent_gte', 'value' => '5000']]])
             ->assertHasNoActionErrors();
-        $this->assertEquals([['type' => 'total_spent_gte', 'value' => 5000]], Segment::sole()->rules);
+        $this->assertEquals([['type' => 'total_spent_gte', 'value' => 5000]], Segment::where('name', 'Big spenders')->sole()->rules);
 
         Livewire::test(ManageMessageTemplates::class)
             ->callAction(TestAction::make('sendTest')->table($this->template), ['to' => 'me@example.com'])

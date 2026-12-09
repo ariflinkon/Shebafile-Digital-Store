@@ -5,10 +5,10 @@ namespace App\Services\Checkout;
 use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Middleware\CaptureAttribution;
 use App\Models\AbandonedCart;
-use App\Models\Coupon;
 use App\Models\GiftCard;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\GiftCards\GiftCardService;
@@ -47,16 +47,13 @@ class CheckoutService
         $lines = $lines->concat($this->cart->bumps()->filter(fn (CartLine $l) => in_array($l->product->id, $bumpIds, true)));
 
         $email = strtolower(trim($data['email']));
-        $coupon = Coupon::findByCode($this->cart->couponCode());
-        $discount = 0.0;
-        if ($coupon) {
-            $check = $this->coupons->check($coupon, $lines, $email, $user?->id);
-            if ($check['error']) {
-                $this->cart->setCoupon(null);
-                throw ValidationException::withMessages(['coupon' => $check['error']]);
-            }
-            $discount = $check['discount'];
+        $offer = $this->coupons->resolve($this->cart->couponCode(), $lines, $email, $user?->id);
+        if ($offer['error']) {
+            $this->cart->setCoupon(null);
+            throw ValidationException::withMessages(['coupon' => $offer['error']]);
         }
+        $coupon = $offer['coupon'];
+        $discount = $offer['discount'];
 
         $subtotal = round($lines->sum(fn (CartLine $l) => $l->total()), 2);
         $total = max(0, round($subtotal - $discount, 2));
@@ -105,6 +102,7 @@ class CheckoutService
                     'tracking' => Arr::except(Identity::fromRequest($request, $customer), ['email', 'phone', 'name']),
                     'affiliate' => $affiliate,
                     'gift_card' => $giftCard?->maskedCode(),
+                    'fields' => $data['custom_fields'] ?? null,
                 ]),
             ]);
 
@@ -162,8 +160,9 @@ class CheckoutService
         foreach ($lines as $line) {
             $order->items()->create([
                 'product_id' => $line->product->id,
-                'name' => t($line->product->name, 'bn') ?: t($line->product->name),
-                'sku' => $line->product->sku,
+                'variant_id' => $line->variant?->id,
+                'name' => $line->name('bn') ?: $line->name(),
+                'sku' => $line->variant?->sku ?: $line->product->sku,
                 'quantity' => $line->quantity,
                 'unit_price' => $line->unitPrice,
                 'total' => $line->total(),
@@ -216,6 +215,16 @@ class CheckoutService
     public static function productIds(Order $order): array
     {
         return $order->items->pluck('product_id')->filter()->all();
+    }
+
+    /** The chosen tier of a product (an active one), or null for its default. */
+    public static function findVariant(Product $product, mixed $variantId): ?ProductVariant
+    {
+        if (! filled($variantId) || ! is_numeric($variantId)) {
+            return null;
+        }
+
+        return $product->variants()->where('is_active', true)->whereKey((int) $variantId)->firstOr(fn () => abort(404));
     }
 
     public static function findLiveProduct(int|string $idOrSlug): Product

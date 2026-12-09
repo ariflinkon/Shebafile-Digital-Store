@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductQuestion;
 use App\Models\Review;
 use App\Services\Reviews\ReviewService;
+use App\Services\Security\Captcha;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,7 @@ class ReviewController extends Controller
             'title' => ['nullable', 'string', 'max:120'],
             'body' => ['nullable', 'string', 'max:3000'],
         ]);
+        Captcha::verify($request, 'review');
         $review = $reviews->submit($request->user('web'), $product, $data);
         $message = __($review->status === 'approved' ? 'reviews.thanks_live' : 'reviews.thanks_pending');
 

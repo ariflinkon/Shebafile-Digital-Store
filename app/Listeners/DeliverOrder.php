@@ -19,7 +19,7 @@ class DeliverOrder
         $this->delivery->grant($order);
 
         // Imported orders never get e-mails; their customers were served by the old shop.
-        if ($order->created_via !== 'import' && setting('delivery.send_email', true)) {
+        if ($order->created_via !== 'import' && setting('delivery.send_email', true) && empty(((array) $order->meta)['no_delivery_email'])) {
             $this->delivery->sendDeliveryEmail($order);
         }
     }

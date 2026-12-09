@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Reviews;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Review;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -25,6 +26,7 @@ use UnitEnum;
 class ReviewResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'reviews';
 

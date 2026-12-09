@@ -16,7 +16,7 @@ class Coupon extends Model
     protected $fillable = [
         'code', 'description', 'type', 'amount', 'min_subtotal', 'max_discount', 'starts_at', 'ends_at',
         'usage_limit', 'usage_limit_per_customer', 'product_ids', 'category_ids', 'exclude_sale_items',
-        'first_order_only', 'is_active', 'created_by', 'affiliate_id',
+        'first_order_only', 'is_active', 'auto_apply', 'created_by', 'affiliate_id',
     ];
 
     protected $attributes = ['type' => 'percent', 'is_active' => true];
@@ -34,6 +34,7 @@ class Coupon extends Model
             'exclude_sale_items' => 'boolean',
             'first_order_only' => 'boolean',
             'is_active' => 'boolean',
+            'auto_apply' => 'boolean',
             'usage_limit' => 'integer',
             'usage_limit_per_customer' => 'integer',
             'used_count' => 'integer',

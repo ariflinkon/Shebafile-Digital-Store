@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Menus;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Category;
 use App\Models\Menu;
 use App\Models\Page;
@@ -29,6 +30,8 @@ use UnitEnum;
 /** Header and footer menus: links to pages, categories, products, posts, store pages or any URL, with one level of sub-links. */
 class MenuResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = Menu::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bars-3';

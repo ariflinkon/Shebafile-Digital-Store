@@ -2,10 +2,13 @@
 
 use App\Models\Menu;
 use App\Models\Popup;
+use App\Services\Checkout\CheckoutFields;
 use App\Services\Integrations\WebhookDispatcher;
+use App\Services\Security\Captcha;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
 use App\Support\VisitorContext;
+use Illuminate\Support\HtmlString;
 
 if (! function_exists('setting')) {
     /** Read a site setting, e.g. setting('auth.google_enabled'). */
@@ -140,5 +143,21 @@ if (! function_exists('menu')) {
     function menu(string $location): array
     {
         return Menu::for($location);
+    }
+}
+
+if (! function_exists('captcha')) {
+    /** The CAPTCHA widget for a public form (checkout, register, login, support, review); empty when off. */
+    function captcha(string $form): HtmlString
+    {
+        return Captcha::widget($form);
+    }
+}
+
+if (! function_exists('checkout_fields')) {
+    /** Fields the checkout form shows besides name and e-mail, as set in Admin → Settings → Checkout. */
+    function checkout_fields(): array
+    {
+        return CheckoutFields::all();
     }
 }
