@@ -40,6 +40,7 @@ class ProductController extends Controller
                 ->orderByDesc('sales_count')->limit(4 - $related->count())->get());
         }
         $related->loadMissing('categories');
+        $together = $product->relatedProducts('frequently_bought')->live()->limit(3)->get();
 
         $primary = $product->categories->firstWhere('pivot.is_primary', true) ?? $product->categories->first();
         $lessons = $product->isCourse() ? $product->lessons : collect();
@@ -70,6 +71,7 @@ class ProductController extends Controller
             'gallery' => $gallery,
             'bumps' => $bumps,
             'related' => $related,
+            'together' => $together,
             'lessons' => $lessons,
             'minutes' => (int) $lessons->sum('duration_minutes'),
             'description' => $this->description($product),

@@ -1355,3 +1355,30 @@ html{transition:none}
 .mddm a:hover{background:var(--soft);color:var(--link)}
 .mddm .ic{width:20px;height:20px}
 .mbdg{margin-left:6px;font-size:11px;font-weight:700;background:var(--pur);color:#fff;border-radius:3px;padding:1px 6px}
+
+/* frequently bought together, changelog */
+.fbtrow{display:flex;align-items:stretch;gap:8px}
+.fbti{flex:1 1 0;max-width:260px;position:relative;display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);cursor:pointer}
+.fbti:has(input:checked){border-color:var(--pur);box-shadow:inset 0 0 0 1px var(--pur)}
+.fbti.self{cursor:default}
+.fbti input{position:absolute;top:10px;left:10px;width:18px;height:18px;margin:0;accent-color:var(--pur);z-index:1}
+.fbtimg{display:grid;place-items:center;aspect-ratio:4/3;border-radius:3px;overflow:hidden;background:var(--lav);color:var(--pur)}
+.fbtimg img{width:100%;height:100%;object-fit:cover}
+.fbtimg .ic{width:34px;height:34px}
+.fbtn{font-size:14.5px;line-height:1.4;color:var(--ink);font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fbtn small{display:block;color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.fbtn a:hover{color:var(--link)}
+.fbti b{color:var(--ink)}
+.fbtplus{align-self:center;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--mute);flex:none}
+.fbtplus .ic{width:14px;height:14px}
+.fbtbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding:14px 16px;border-radius:var(--r);background:var(--soft)}
+.fbtbar b{font-size:22px;color:var(--ink);margin-left:6px}
+@media(max-width:640px){.fbtrow{flex-direction:column}.fbti{max-width:none;flex-basis:auto;grid-template-columns:72px minmax(0,1fr);align-items:center;padding-left:38px}.fbti b{grid-column:2}.fbtimg{grid-row:1/3}.fbtplus{margin:-4px auto}}
+.chlog{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line);display:grid;gap:18px}
+.chlog>li{position:relative}
+.chlog>li::before{content:"";position:absolute;left:-25px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--pur);box-shadow:0 0 0 3px var(--bg)}
+.chh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.chh b{color:var(--ink);font-size:17px}
+.chh time{color:var(--mute);font-size:14px}
+.chlog ul{margin:0;padding-left:20px;color:var(--tx)}
+.chlog ul li+li{margin-top:4px}

@@ -14,7 +14,12 @@
         default => ['clock', __('checkout.received.pending_title'), __('checkout.received.pending_text')],
     };
     $boughtIds = $order->items->pluck('product_id')->all();
-    $more = $paid ? Storefront::productsByIds(array_slice(array_values(array_diff(Storefront::home()['tabs']['popular'] ?? [], $boughtIds)), 0, 4)) : collect();
+    // Next step for the buyer: upsells / cross-sells set on the bought products first, then popular products.
+    $upsells = $paid ? \App\Models\Product::query()->live()->whereNotIn('products.id', $boughtIds)
+        ->whereIn('products.id', \Illuminate\Support\Facades\DB::table('product_relations')->whereIn('product_id', $boughtIds)
+            ->whereIn('type', ['upsell', 'cross_sell'])->orderBy('sort')->pluck('related_product_id'))
+        ->with('categories')->limit(4)->get() : collect();
+    $more = $paid ? $upsells->concat(Storefront::productsByIds(array_slice(array_values(array_diff(Storefront::home()['tabs']['popular'] ?? [], $boughtIds, $upsells->pluck('id')->all())), 0, 4 - $upsells->count()))) : collect();
 @endphp
 
 @push('head')
@@ -71,7 +76,7 @@
         </div>
 
         @if ($more->isNotEmpty())
-            <h2 class="tyup">{{ __('store.flow.more') }}</h2>
+            <h2 class="tyup">{{ $upsells->isNotEmpty() ? __('store.flow.next_step') : __('store.flow.more') }}</h2>
             <div class="grid">@foreach ($more as $p)<x-product-card :product="$p"/>@endforeach</div>
         @endif
     </div>

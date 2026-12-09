@@ -19,6 +19,15 @@
         : __('store.product.minutes', ['count' => bn_digits($min)]);
     $access = $p->access_type === 'limited' && $p->access_days ? __('store.product.days', ['count' => bn_digits($p->access_days)]) : __('store.product.lifetime');
     $files = $p->activeFiles;
+    $together ??= collect();
+    // Version history: each file row is a version; its changelog is {bn, en} text or a list of lines.
+    $changes = $files->filter(fn ($f) => filled($f->changelog))->sortByDesc(fn ($f) => $f->released_at ?? $f->updated_at)->map(function ($f) {
+        $log = $f->changelog;
+        $lines = is_array($log) && array_is_list($log)
+            ? array_map(fn ($l) => is_array($l) ? t($l['text'] ?? $l['notes'] ?? $l) : (string) $l, $log)
+            : preg_split('/\R+/', trim(t($log)));
+        return ['version' => $f->version, 'name' => $f->name, 'date' => $f->released_at, 'lines' => array_values(array_filter(array_map('trim', $lines)))];
+    })->filter(fn ($c) => $c['lines'])->values();
     $sample = $p->sample_file ? \App\Models\Product::imageUrl($p->sample_file) : null;
     $userEmail = $user?->email;
     $bn = app()->getLocale() === 'bn';
@@ -41,6 +50,7 @@
         'preview' => $video || $gallery->isNotEmpty() || $p->live_preview_url || $sample ? __('store.product.gallery') : null,
         'reviews' => $showReviews ? __('store.product.reviews') : null,
         'questions' => feature('product_qa') ? __('store.product.questions') : null,
+        'changelog' => $changes->isNotEmpty() ? __('store.product.changelog') : null,
         'faq' => __('store.product.faq'),
         'order' => __('store.product.order'),
     ]);
@@ -394,6 +404,51 @@
                     </div>
                 </form>
             </section>
+
+            @if ($together->isNotEmpty())
+                @php($fbtTotal = $p->price() + $together->sum(fn ($x) => $x->price()))
+                <section id="together" class="fbt">
+                    <h2>{{ __('store.product.together') }}</h2>
+                    <form method="post" action="{{ route('cart.add', $p->id) }}" data-fbt>
+                        @csrf
+                        <div class="fbtrow">
+                            @foreach ($together->prepend($p) as $item)
+                                @php($thumb = Storefront::image($item, 240))
+                                @if (! $loop->first)<span class="fbtplus" aria-hidden="true"><x-ico n="plus"/></span>@endif
+                                <label @class(['fbti', 'self' => $loop->first])>
+                                    @if ($loop->first)
+                                        <input type="checkbox" checked disabled data-fbt-price="{{ $item->price() }}">
+                                    @else
+                                        <input type="checkbox" name="with[]" value="{{ $item->id }}" checked data-fbt-price="{{ $item->price() }}">
+                                    @endif
+                                    <span class="fbtimg">@if ($thumb)<img src="{{ $thumb }}" alt="" width="240" height="180" loading="lazy">@else<x-ico n="{{ Storefront::typeIcon($item) }}"/>@endif</span>
+                                    <span class="fbtn">@if ($loop->first)<small>{{ __('store.product.this_item') }}</small>@else<a href="{{ $item->url() }}">{{ t($item->name) }}</a>@endif
+                                        @if ($loop->first){{ t($item->name) }}@endif</span>
+                                    <b>{{ $item->price() > 0 ? money($item->price()) : __('store.free') }}</b>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div class="fbtbar">
+                            <span>{{ __('store.product.together_total') }} <b data-fbt-total data-format='@json(Storefront::moneyFormat())'>{{ money($fbtTotal) }}</b></span>
+                            <button class="btn" type="submit"><x-ico n="cart"/>{{ __('store.product.together_add') }}</button>
+                        </div>
+                    </form>
+                </section>
+            @endif
+
+            @if ($changes->isNotEmpty())
+                <section id="changelog">
+                    <h2>{{ __('store.product.changelog') }}</h2>
+                    <ol class="chlog">
+                        @foreach ($changes as $c)
+                            <li>
+                                <div class="chh"><b>{{ $c['version'] ? 'v'.$c['version'] : $c['name'] }}</b>@if ($loop->first)<span class="pill p-ok">{{ __('store.product.latest') }}</span>@endif @if ($c['date'])<time datetime="{{ $c['date']->toDateString() }}">{{ $date($c['date']) }}</time>@endif</div>
+                                <ul>@foreach ($c['lines'] as $line)<li>{{ ltrim($line, "-*• \t") }}</li>@endforeach</ul>
+                            </li>
+                        @endforeach
+                    </ol>
+                </section>
+            @endif
 
             @if ($related->isNotEmpty())
                 <section id="related">

@@ -170,6 +170,12 @@ return [
     ],
 
     'product' => [
+        'together' => 'Frequently bought together',
+        'together_total' => 'Total for all:',
+        'together_add' => 'Add all to cart',
+        'this_item' => 'This product',
+        'changelog' => 'Updates and changelog',
+        'latest' => 'Latest',
         'on_page' => 'On this page',
         'glance' => 'At a glance',
         'details' => 'Details',
@@ -302,6 +308,7 @@ return [
 
     'steps' => ['Cart', 'Details & payment', 'Payment check', 'Download'],
     'flow' => [
+        'next_step' => 'Your next step',
         'summary' => 'Order summary',
         'contact' => 'Contact details',
         'payment' => 'Payment',

@@ -422,4 +422,14 @@
     try { localStorage.setItem('sf-theme', next); } catch (_) { /* private mode */ }
     $$('meta[name="theme-color"]').forEach(m => m.setAttribute('content', next === 'dark' ? '#0D0A2B' : '#FFFFFF'));
   }));
+  /* ── Frequently bought together: live total ─────────────────────────── */
+  $$('[data-fbt]').forEach(form => {
+    const out = $('[data-fbt-total]', form);
+    const fmt = (() => { try { return JSON.parse(out.dataset.format); } catch (_) { return null; } })();
+    const update = () => {
+      const sum = $$('[data-fbt-price]', form).filter(i => i.checked).reduce((t, i) => t + parseFloat(i.dataset.fbtPrice || 0), 0);
+      if (fmt) out.textContent = fmt.pattern.replace('{n}', Number(sum * fmt.rate).toLocaleString(fmt.locale, {minimumFractionDigits: 0, maximumFractionDigits: fmt.decimals}));
+    };
+    form.addEventListener('change', update);
+  });
 })();
