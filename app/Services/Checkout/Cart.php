@@ -47,6 +47,32 @@ class Cart
         $this->put($state);
     }
 
+    /**
+     * Inline checkout on a product page buys that product alone: the cart temporarily holds only it
+     * (in the chosen price tier, else the default one). Returns the previous cart so restore() can put the rest back.
+     */
+    public function only(Product $product, ?ProductVariant $variant = null): array
+    {
+        $before = $this->state();
+        $variant ??= $product->defaultVariant();
+        $this->put(['items' => [$product->id.($variant ? ':'.$variant->id : '') => 1], 'coupon' => null]);
+
+        return $before;
+    }
+
+    /** Puts a cart saved by only() back, minus a product (any tier) that has just been ordered. */
+    public function restore(array $state, ?int $ordered = null): void
+    {
+        if ($ordered !== null) {
+            foreach (array_keys($state['items'] ?? []) as $key) {
+                if ((int) explode(':', (string) $key)[0] === $ordered) {
+                    unset($state['items'][$key]);
+                }
+            }
+        }
+        ! empty($state['items']) ? $this->put($state) : $this->clear();
+    }
+
     /** Remove a product (every tier of it). */
     public function remove(int $productId): void
     {

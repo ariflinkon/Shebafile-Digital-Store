@@ -1,10 +1,9 @@
-{{-- Functional placeholder; the storefront design replaces the markup. --}}
-@extends('layouts.app')
+{{-- Everything the customer owns (AccountController::downloads): $entitlements. --}}
+@extends('layouts.account')
 @section('title', __('account.dashboard.downloads'))
-@section('content')
-<div class="card wide">
-    <p><a href="{{ route('account.dashboard') }}">← {{ __('account.dashboard.title') }}</a></p>
-    <h1>{{ __('account.dashboard.downloads') }}</h1>
+@section('acc_title', __('store.acc.downloads'))
+@section('acc_key', 'downloads')
+
+@section('acc_body')
     @include('shop.partials.entitlements', ['entitlements' => $entitlements, 'showOrder' => true])
-</div>
 @endsection

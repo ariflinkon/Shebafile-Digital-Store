@@ -1,22 +1,26 @@
-{{-- Functional placeholder; the storefront design replaces the markup. --}}
-@extends('layouts.app')
+{{-- Enrolled courses (Learn\CourseController::index): $courses [product, progress{done,total,percent}, certificate]. --}}
+@extends('layouts.account')
+@use('App\Support\Storefront')
 @section('title', __('account.dashboard.courses'))
-@section('content')
-<div class="card wide">
-    <p><a href="{{ route('account.dashboard') }}">← {{ __('account.dashboard.title') }}</a></p>
-    <h1>{{ __('account.dashboard.courses') }}</h1>
-    @if (session('status'))<div class="alert ok">{{ session('status') }}</div>@endif
-    @include('partials.errors')
+@section('acc_title', __('store.acc.courses'))
+@section('acc_key', 'courses')
+
+@section('acc_body')
     @forelse ($courses as $course)
-        <div class="tile" style="margin-top:12px;background:#faf7fd">
-            <strong>{{ t($course['product']->name) }}</strong>
-            <div class="muted">{{ __('learn.progress', ['done' => $course['progress']['done'], 'total' => $course['progress']['total'], 'percent' => $course['progress']['percent']]) }}</div>
-            <div style="height:6px;background:#e6dcf0;border-radius:3px;margin:8px 0"><div style="height:6px;width:{{ $course['progress']['percent'] }}%;background:var(--sf-purple);border-radius:3px"></div></div>
-            <a href="{{ route('learn.start', $course['product']->slug) }}">{{ $course['progress']['done'] ? __('learn.continue') : __('learn.start') }}</a>
-            @if ($course['certificate']) · <a href="{{ route('certificate.show', $course['certificate']) }}">{{ __('learn.view_certificate') }}</a>@endif
+        @php($p = $course['product'])
+        <div class="cont">
+            @include('partials.store.thumb', ['src' => Storefront::image($p, 480), 'type' => $p->type, 'w' => 180])
+            <div>
+                <b class="ct">{{ t($p->name) }}</b>
+                <div class="bar" role="progressbar" aria-valuenow="{{ $course['progress']['percent'] }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ $course['progress']['percent'] }}%"></i></div>
+                <small class="muted">{{ __('learn.progress', ['done' => bn_digits($course['progress']['done']), 'total' => bn_digits($course['progress']['total']), 'percent' => bn_digits($course['progress']['percent'])]) }}</small>
+                @if ($course['certificate'])
+                    <div><a class="lk small" href="{{ route('certificate.show', $course['certificate']) }}"><x-ico n="cert"/> {{ __('learn.view_certificate') }}</a></div>
+                @endif
+            </div>
+            <a class="btn" href="{{ route('learn.start', $p->slug) }}"><x-ico n="play"/>{{ $course['progress']['done'] ? __('learn.continue') : __('learn.start') }}</a>
         </div>
     @empty
-        <p class="muted">{{ __('learn.no_courses') }}</p>
+        <div class="empty"><x-ico n="course" class="two"/><p>{{ __('learn.no_courses') }}</p><a class="btn sm" href="{{ route('shop', ['type' => 'course']) }}">{{ __('store.type_filters.course') }}</a></div>
     @endforelse
-</div>
 @endsection
