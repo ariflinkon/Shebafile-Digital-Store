@@ -79,4 +79,5 @@ return [
     'note_amount_mismatch' => 'Gateway reported :paid BDT paid but the order total is :total BDT. Order put on hold.',
     'note_duplicate_payment' => 'A second successful payment (:txn) arrived for this already paid order. Refund it.',
     'note_expired' => 'Unpaid for too long: cancelled automatically.',
+    'district' => 'District / city (optional)',
 ];

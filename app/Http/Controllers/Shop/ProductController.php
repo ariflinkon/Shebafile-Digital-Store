@@ -25,7 +25,7 @@ class ProductController extends Controller
 
         // Hidden products stay reachable by direct link (landing pages, ads); drafts and private ones do not,
         // except for staff previewing them.
-        abort_unless($product && ($product->isLive() || auth('admin')->check()), 404);
+        abort_unless($product && ($product->isLive() || $product->acceptsWaitlist() || auth('admin')->check()), 404);
 
         $tracker->track('ViewContent', Tracker::productData($product), identity: Identity::fromRequest($request));
         \App\Models\ProductDailyStat::view($product); // admin analytics; written after the response, bots and staff skipped

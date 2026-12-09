@@ -11,6 +11,11 @@
     $saleEnds = $onSale && $p->sale_ends_at?->isFuture() && $p->sale_ends_at->diffInDays() < 30 ? $p->sale_ends_at : null;
     $preorder = $p->is_preorder && $p->available_at?->isFuture() ? $p->available_at : null;
     $isCourse = $p->isCourse();
+    // Phase 14: "coming soon" products cannot be bought yet; pre-orders can. Both may collect a waitlist.
+    $comingSoon = ! $p->isPurchasable();
+    $waitlist = $p->acceptsWaitlist();
+    $launch = $comingSoon && $p->published_at?->isFuture() ? $p->published_at : null;
+    $passItems = $p->type === 'membership' && feature('membership') ? $p->membershipProducts()->take(12) : collect();
     $sections = $isCourse ? $p->sections->map(fn ($s) => ['title' => $s->title, 'lessons' => $s->lessons->where('is_published', true)->values()])->filter(fn ($s) => $s['lessons']->isNotEmpty())->values() : collect();
     $loose = $isCourse ? $lessons->where('is_published', true)->whereNull('section_id')->values() : collect();
     $lessonCount = $isCourse ? $lessons->where('is_published', true)->count() : 0;
@@ -46,15 +51,16 @@
         'glance' => __('store.product.glance'),
         'details' => $description !== '' || $blocks ? __('store.product.details') : null,
         'bundle' => $p->type === 'bundle' && $p->bundleProducts->isNotEmpty() ? __('store.product.bundle') : null,
+        'pass' => $passItems->isNotEmpty() ? __('store.product.pass_includes') : null,
         'curriculum' => $sections->isNotEmpty() || $loose->isNotEmpty() ? __('store.product.curriculum') : null,
         'preview' => $video || $gallery->isNotEmpty() || $p->live_preview_url || $sample ? __('store.product.gallery') : null,
         'reviews' => $showReviews ? __('store.product.reviews') : null,
         'questions' => feature('product_qa') ? __('store.product.questions') : null,
         'changelog' => $changes->isNotEmpty() ? __('store.product.changelog') : null,
         'faq' => __('store.product.faq'),
-        'order' => __('store.product.order'),
+        'order' => $comingSoon ? __('store.product.notify_title') : __('store.product.order'),
     ]);
-    $chips = array_filter([Storefront::typeLabel($p), $access, $p->certificate_enabled ? __('store.product.fact_certificate') : null, $p->has_license ? __('store.product.fact_license') : null, $preorder ? __('store.product.preorder') : null]);
+    $chips = array_filter([Storefront::typeLabel($p), $access, $p->certificate_enabled ? __('store.product.fact_certificate') : null, $p->has_license ? __('store.product.fact_license') : null, $preorder ? __('store.product.preorder') : null, $comingSoon ? __('store.product.coming_soon') : null]);
     // Ratings imported from the old shop have a count but no review rows; bars and paging use the real rows.
     $reviewTotal = array_sum($distribution);
 @endphp
@@ -171,6 +177,22 @@
                     @if ($worth > $price)<p class="muted">{{ __('store.product.bundle_worth', ['amount' => money($worth)]) }}</p>@endif
                     <div class="blist">
                         @foreach ($p->bundleProducts as $item)
+                            <a class="li" href="{{ $item->url() }}">
+                                @include('partials.store.thumb', ['src' => Storefront::image($item, 96), 'type' => $item->type, 'w' => 56])
+                                <span><b>{{ t($item->name) }}</b><small>{{ Storefront::typeLabel($item) }}</small></span>
+                                <s class="num">{{ money($item->price()) }}</s>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if (isset($toc['pass']))
+                <section id="pass">
+                    <h2>{{ __('store.product.pass_includes') }}</h2>
+                    <p class="muted">{{ __('store.product.pass_note') }}</p>
+                    <div class="blist">
+                        @foreach ($passItems as $item)
                             <a class="li" href="{{ $item->url() }}">
                                 @include('partials.store.thumb', ['src' => Storefront::image($item, 96), 'type' => $item->type, 'w' => 56])
                                 <span><b>{{ t($item->name) }}</b><small>{{ Storefront::typeLabel($item) }}</small></span>
@@ -359,6 +381,22 @@
             </section>
 
             {{-- Inline checkout: this product only, same rules as the checkout page --}}
+            @if ($comingSoon)
+            <section id="order" class="wl">
+                <div class="wlbox">
+                    <span class="wlic"><x-ico n="bell" class="two"/></span>
+                    <div>
+                        <h2>{{ __('store.product.notify_title') }}</h2>
+                        <p class="muted">{{ $launch ? __('store.product.launch_on', ['date' => $date($launch)]) : __('store.product.notify_text') }}</p>
+                    </div>
+                </div>
+                @if ($waitlist)
+                    @include('partials.store.waitlist-form', ['big' => true])
+                @else
+                    <p class="muted">{{ __('store.product.notify_closed') }}</p>
+                @endif
+            </section>
+            @else
             <section id="order">
                 <h2>{{ __('store.product.order') }}</h2>
                 <form class="ic-co" method="post" action="{{ route('checkout.express', $p->id) }}" data-once data-capture="{{ route('checkout.capture') }}">
@@ -404,6 +442,7 @@
                     </div>
                 </form>
             </section>
+            @endif
 
             @if ($together->isNotEmpty())
                 @php($fbtTotal = $p->price() + $together->sum(fn ($x) => $x->price()))
@@ -477,12 +516,23 @@
                     </div>
                 </div>
             @endif
+            @unless ($comingSoon)
             <div class="bp"><b>{{ $isFree ? __('store.free') : money($price) }}</b>@if ($onSale)<s>{{ money($p->regular_price) }}</s>@endif</div>
             @if ($onSale)<div class="sv">{{ __('store.product.save', ['percent' => bn_digits($p->discountPercent()), 'amount' => money($p->regular_price - $price)]) }}</div>@endif
             @if ($preorder)<div class="pre"><x-ico n="clock"/>{{ __('store.product.available_from', ['date' => $date($preorder)]) }}</div>@endif
             <ul>
                 @foreach ($includes as [$icon, $text])<li><x-ico n="{{ $icon }}" class="two"/>{{ $text }}</li>@endforeach
             </ul>
+            @endunless
+            @if ($comingSoon)
+                <div class="pre"><x-ico n="clock"/>{{ $launch ? __('store.product.launch_on', ['date' => $date($launch)]) : __('store.product.coming_soon') }}</div>
+                <ul>
+                    @foreach ($includes as [$icon, $text])<li><x-ico n="{{ $icon }}" class="two"/>{{ $text }}</li>@endforeach
+                </ul>
+                @if ($waitlist)
+                    <a class="btn wide xl" href="#order"><x-ico n="bell"/>{{ __('store.product.notify_me') }}</a>
+                @endif
+            @else
             <div class="bbtn">
                 <a class="btn wide xl" href="#order">{{ $isFree ? __('store.product.get_free') : __('store.buy_now') }}</a>
                 <div class="row">
@@ -496,13 +546,25 @@
                     @endif
                 </div>
             </div>
+            @if ($waitlist)
+                <details class="wlmini">
+                    <summary><x-ico n="bell"/>{{ __('store.product.notify_release') }}</summary>
+                    @include('partials.store.waitlist-form', ['big' => false])
+                </details>
+            @endif
+            @endif
             <div class="g"><x-ico n="shield"/>{{ __('store.product.guarantee') }}</div>
         </aside>
     </div>
 </div>
 
 <div class="mcta">
-    <div><b>{{ $isFree ? __('store.free') : money($price) }}</b>@if ($onSale)<s>{{ money($p->regular_price) }}</s>@endif</div>
-    <a class="btn" href="#order">{{ $isFree ? __('store.product.get_free') : __('store.buy_now') }}</a>
+    @if ($comingSoon)
+        <div><b>{{ __('store.product.coming_soon') }}</b></div>
+        @if ($waitlist)<a class="btn" href="#order"><x-ico n="bell"/>{{ __('store.product.notify_me') }}</a>@endif
+    @else
+        <div><b>{{ $isFree ? __('store.free') : money($price) }}</b>@if ($onSale)<s>{{ money($p->regular_price) }}</s>@endif</div>
+        <a class="btn" href="#order">{{ $isFree ? __('store.product.get_free') : __('store.buy_now') }}</a>
+    @endif
 </div>
 @endsection

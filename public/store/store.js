@@ -225,7 +225,15 @@
 
   /* ── Countdown: [data-countdown="ISO date"] with [data-cd=d|h|m|s] ─── */
   $$('[data-countdown]').forEach(el => {
-    const end = Date.parse(el.dataset.countdown), digits = el.dataset.bn === '1';
+    const digits = el.dataset.bn === '1';
+    let end = Date.parse(el.dataset.countdown);
+    if (el.dataset.evergreen) { // per-visitor deadline, started on the first visit
+      const key = el.dataset.cdKey; let saved = NaN;
+      try { saved = parseInt(localStorage.getItem(key), 10); } catch (_) {}
+      if (!saved) { saved = Date.now() + el.dataset.evergreen * 3600e3; try { localStorage.setItem(key, saved); } catch (_) {} }
+      end = saved;
+    }
+    if (!end) return;
     const fmt = v => { const s = String(v).padStart(2, '0'); return digits ? s.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : s; };
     const tick = () => {
       let left = Math.max(0, Math.floor((end - Date.now()) / 1000));
@@ -432,4 +440,101 @@
     };
     form.addEventListener('change', update);
   });
+
+  /* ── Marketing popups: modal / slide-in / bar with delay, scroll, exit or immediate triggers ── */
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} },
+  };
+  const firstSeen = +store.get('sf-first') || (store.set('sf-first', Date.now()), Date.now());
+  const isNew = Date.now() - firstSeen < 30 * 60e3; // a "new visitor" during their first half hour
+  let modalOpen = null;
+  $$('[data-popup]').forEach(el => {
+    let cfg; try { cfg = JSON.parse(el.dataset.popup); } catch (_) { return; }
+    // "0 days" = once per visit (this tab session); otherwise once per N days. Closing or signing up counts.
+    const sess = !cfg.frequency_days;
+    const shownAt = sess ? (() => { try { return +sessionStorage.getItem(cfg.storage_key); } catch (_) { return 0; } })() : +store.get(cfg.storage_key);
+    if (shownAt && (sess || Date.now() - shownAt < cfg.frequency_days * 864e5)) return;
+    if (cfg.new_visitors_only && !isNew) return;
+    const track = ev => fetch(cfg.track_url.replace('__event__', ev), {method: 'POST', keepalive: true, headers: {'X-CSRF-TOKEN': csrf(), Accept: 'application/json'}}).catch(() => {});
+    let opened = false, lastFocus = null;
+    const remember = () => { if (sess) { try { sessionStorage.setItem(cfg.storage_key, Date.now()); } catch (_) {} } else store.set(cfg.storage_key, Date.now()); };
+    const close = () => {
+      el.classList.remove('in'); remember();
+      setTimeout(() => el.hidden = true, reduced ? 0 : 220);
+      if (cfg.kind === 'modal') { modalOpen = null; document.documentElement.classList.remove('pop-lock'); lastFocus?.focus?.(); }
+      if (cfg.kind === 'bar') document.documentElement.style.removeProperty('--barh');
+    };
+    const open = () => {
+      if (opened || (cfg.kind === 'modal' && modalOpen)) return;
+      opened = true; el.hidden = false; track('view');
+      if (cfg.kind === 'modal') { modalOpen = el; lastFocus = document.activeElement; document.documentElement.classList.add('pop-lock'); }
+      requestAnimationFrame(() => {
+        el.classList.add('in');
+        if (cfg.kind === 'modal') ($('input.f', el) || $('[data-pop-close]', el)).focus({preventScroll: true});
+        if (cfg.kind === 'bar') document.documentElement.style.setProperty('--barh', el.offsetHeight + 'px');
+      });
+      if (cfg.kind !== 'bar') remember(); // a bar stays on every page until it is closed
+    };
+    $$('[data-pop-close]', el).forEach(b => b.addEventListener('click', close));
+    $$('[data-pop-click]', el).forEach(b => b.addEventListener('click', () => track('click')));
+    el.addEventListener('click', e => { if (e.target === el && cfg.kind === 'modal') close(); });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Escape') close();
+      if (e.key === 'Tab' && cfg.kind === 'modal') { // keep focus inside the dialog
+        const f = $$('a[href],button:not([disabled]),input:not(.hp)', el).filter(x => x.offsetParent);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    $('[data-pop-signup]', el)?.addEventListener('sf:done', () => { track('signup'); remember(); setTimeout(close, 2600); });
+    const v = cfg.trigger_value || 0;
+    if (cfg.trigger === 'immediate') open();
+    else if (cfg.trigger === 'delay') setTimeout(open, Math.max(0, v) * 1000);
+    else if (cfg.trigger === 'scroll') {
+      const pct = Math.min(95, Math.max(5, v || 50));
+      const onScroll = () => {
+        const h = document.documentElement.scrollHeight - innerHeight;
+        if (h > 0 && scrollY / h * 100 >= pct) { removeEventListener('scroll', onScroll); open(); }
+      };
+      addEventListener('scroll', onScroll, {passive: true});
+    } else if (cfg.trigger === 'exit') {
+      if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        document.addEventListener('mouseout', e => { if (!e.relatedTarget && e.clientY <= 8) open(); });
+      } else { // phones have no exit intent: show after a long read or a quick scroll back up
+        let maxY = 0;
+        setTimeout(() => addEventListener('scroll', () => { maxY = Math.max(maxY, scrollY); if (maxY > 1200 && maxY - scrollY > 500) open(); }, {passive: true}), 8000);
+      }
+    }
+  });
+
+  /* ── Social proof: real recent orders, a few per page view ─────────── */
+  const sp = $('[data-social-proof]');
+  if (sp) (async () => {
+    let d; try { d = await (await fetch(sp.dataset.socialProof, {headers: {Accept: 'application/json'}})).json(); } catch (_) { return; }
+    const page = sp.dataset.page || '';
+    if (!d.enabled || !d.items?.length || (d.settings.hide_on || []).some(h => page === h || page.startsWith(h + '.'))) return;
+    if (store.get('sf-sp-off') > Date.now()) return;
+    const cfg = d.settings, items = d.items.slice().sort(() => Math.random() - .5);
+    let shown = 0, timer = 0;
+    const show = () => {
+      if (shown >= Math.min(cfg.per_page_max || 4, items.length) || modalOpen || document.hidden) { if (shown < (cfg.per_page_max || 4) && shown < items.length) timer = setTimeout(show, 3000); return; }
+      const it = items[shown++];
+      $('[data-sp-who]', sp).textContent = it.place ? sp.dataset.from.replace(':name', it.name).replace(':place', it.place) : it.name;
+      $('[data-sp-what]', sp).textContent = it.product;
+      $('[data-sp-ago]', sp).textContent = it.ago;
+      $('[data-sp-link]', sp).href = it.url;
+      const box = $('[data-sp-img]', sp);
+      if (it.image) box.innerHTML = '<img src="' + encodeURI(it.image) + '" alt="" width="56" height="56">';
+      sp.hidden = false; requestAnimationFrame(() => sp.classList.add('in'));
+      setTimeout(() => { sp.classList.remove('in'); setTimeout(() => sp.hidden = true, 300); }, 6500);
+      timer = setTimeout(show, Math.max(8, cfg.interval || 25) * 1000);
+    };
+    $('[data-sp-close]', sp).addEventListener('click', () => {
+      clearTimeout(timer); sp.classList.remove('in'); sp.hidden = true;
+      store.set('sf-sp-off', Date.now() + 864e5); // quiet for a day
+    });
+    timer = setTimeout(show, Math.max(2, cfg.first_delay || 8) * 1000);
+  })();
 })();

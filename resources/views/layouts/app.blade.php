@@ -37,6 +37,7 @@
     @yield('content')
 </main>
 @include('partials.store.footer')
+@include('partials.store.engage')
 @stack('scripts')
 @include('partials.tracking.events')
 </body>

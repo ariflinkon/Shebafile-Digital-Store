@@ -23,6 +23,9 @@
                         </div>
                         @php($phoneRequired = setting('checkout.require_phone', true))
                         <div class="fld"><label class="l" for="phone">{{ $phoneRequired ? __('checkout.phone') : __('store.product.phone_optional') }} @if ($phoneRequired)<i>*</i>@endif</label><input class="f" type="tel" id="phone" name="phone" value="{{ old('phone', $user?->phone) }}" @if ($phoneRequired) required @endif maxlength="20" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX"></div>
+                        @if (feature('social_proof') && setting('social_proof.show_place', true))
+                            <div class="fld"><label class="l" for="district">{{ __('checkout.district') }}</label><input class="f" id="district" name="district" value="{{ old('district') }}" maxlength="60" autocomplete="address-level2"></div>
+                        @endif
                         <label class="ck sm"><input type="checkbox" name="marketing_consent" value="1" @checked(old('marketing_consent'))>{{ __('checkout.marketing_consent') }}</label>
                         <p class="muted small mt-s">{{ __('checkout.email_hint') }}
                             @guest('web') {{ __('store.flow.account_note') }} {{ __('checkout.have_account') }} <a class="lk" href="{{ route('login') }}">{{ __('store.login') }}</a>@endguest

@@ -106,9 +106,13 @@ class Popup extends Model
     {
         try {
             $request ??= request();
-            $all = Cache::remember('popups.active', 600, fn () => static::query()->with('coupon')->where('is_active', true)
+            // Cached as plain attribute arrays: the cache refuses to unserialize objects (cache.serializable_classes).
+            $rows = Cache::remember('popups.active', 600, fn () => static::query()->with('coupon')->where('is_active', true)
                 ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
-                ->orderByDesc('priority')->orderByDesc('id')->get());
+                ->orderByDesc('priority')->orderByDesc('id')->get()
+                ->map(fn (Popup $p) => ['popup' => $p->getAttributes(), 'coupon' => $p->coupon?->getAttributes()])->all());
+            $all = collect($rows)->map(fn (array $row) => (new static)->newFromBuilder($row['popup'])
+                ->setRelation('coupon', $row['coupon'] ? (new Coupon)->newFromBuilder($row['coupon']) : null));
 
             $path = '/'.ltrim($request->path(), '/');
             $kind = static::pageKind($request->route()?->getName(), $path);
