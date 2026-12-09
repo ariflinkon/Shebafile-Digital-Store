@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Menu;
+use App\Models\Popup;
 use App\Services\Integrations\WebhookDispatcher;
 use App\Support\CurrencyManager;
 use App\Support\Settings;
@@ -120,6 +121,14 @@ if (! function_exists('webhook')) {
     function webhook(string $event, array|Closure $data): void
     {
         app(WebhookDispatcher::class)->dispatch($event, $data);
+    }
+}
+
+if (! function_exists('popups')) {
+    /** Popups, slide-ins and the announcement bar for the current page (see App\Models\Popup::forRequest). */
+    function popups(): array
+    {
+        return Popup::forRequest();
     }
 }
 

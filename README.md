@@ -165,6 +165,19 @@ The storefront views are placeholders until the design references arrive.
 - **Dashboard → Needs attention**: tickets waiting for a reply, orders on hold, reviews and questions to moderate, affiliate applications and payout requests, failed webhooks, waiting SMS/WhatsApp, offline senders and failed jobs. Each item links to its screen and only shows to staff who can open it. The counts are cached for a minute.
 - **CSV**: *Export CSV* on Orders, Users and Products exports exactly what the table shows (tab, search, filters), streamed 500 rows at a time with a UTF-8 BOM so Excel keeps Bangla. Formula-like cells are escaped. *Import CSV* on Products uses the same columns and matches by id, sku or slug; new rows become drafts and empty cells keep the old value. It has a check-only mode, and a file with errors saves the good rows and lists the bad lines. Permissions: `orders.export`, `customers.export`, `products.import_export`.
 
+## Phase 14: waitlist, pre-orders, social proof, popups, membership, product links
+
+- **Waitlist and pre-orders.** A product can be a pre-order: it sells now, files unlock on the release date, and buyers get the delivery e-mail then. Coming-soon (scheduled) and pre-order products can show a "notify me" form (`POST /waitlist/{slug}`). Each person gets one e-mail when the product can be bought. Admin: *Catalog → Waitlist*. Both run through `shebafile:release-products` every 10 minutes.
+- **Social proof** (*Settings → Social proof*, switched on in *Features*): `GET /social-proof` returns recent **real** paid orders. Each item has a first name or initial, a district or city, the product, its URL and the time ago. It never includes e-mail, phone, surname or amounts, and imported orders are excluded. There is no made-up mode. Checkout now accepts an optional `district` field.
+- **Popups and bars** (*Marketing → Popups & bars*): a popup can be a modal, a slide-in or a top announcement bar. Triggers are delay, scroll, exit intent or immediate. Options cover pages (by kind or path pattern), audience, device, schedule, frequency, an optional coupon (the popup hides when the coupon ends) and a newsletter sign-up. Views, clicks and sign-ups are tracked. Views read `popups()`.
+- **Blocks:** the countdown block has a `mode` of fixed or evergreen (with `hours` per visitor). There is a new `custom_html` block (html, css, js).
+- **Product form:**
+  - Linked products: related, frequently bought together, order bump, upsell, cross-sell and downsell, each with an optional special price.
+  - Bundle contents.
+  - Coming soon / pre-order section.
+  - File `released_at` and a `changelog` in `{bn, en}`, one change per line.
+- **Membership** (off by default, *Settings → Features*): a product of type *membership* is a one-time-priced pass. It covers chosen products, chosen categories or the whole store, for the product's access period. Products added later to included categories are granted nightly (`shebafile:sync-memberships`).
+
 ## Local development
 
 ```bash

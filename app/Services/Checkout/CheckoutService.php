@@ -91,7 +91,7 @@ class CheckoutService
                 'customer_name' => trim($data['name']),
                 'customer_email' => $email,
                 'customer_phone' => Phone::normalize($data['phone'] ?? null),
-                'billing' => array_filter(['country' => visitor()->country]),
+                'billing' => array_filter(['country' => visitor()->country, 'district' => filled($data['district'] ?? null) ? Str::limit(strip_tags(trim($data['district'])), 60, '') : null]),
                 'customer_note' => $data['note'] ?? null,
                 'marketing_consent' => (bool) ($data['marketing_consent'] ?? false),
                 'attribution' => CaptureAttribution::read($request),
@@ -221,6 +221,7 @@ class CheckoutService
     public static function findLiveProduct(int|string $idOrSlug): Product
     {
         return Product::query()->live()
+            ->when(! feature('membership'), fn ($query) => $query->where('type', '!=', 'membership'))
             ->where(fn ($q) => is_numeric($idOrSlug) ? $q->whereKey($idOrSlug) : $q->where('slug', $idOrSlug))
             ->firstOrFail();
     }

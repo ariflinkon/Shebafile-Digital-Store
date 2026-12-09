@@ -46,3 +46,7 @@ Schedule::command('affiliates:approve-due')->dailyAt('04:20');
 // Own SMS / WhatsApp gateway: re-queue unreported messages; keep the built-in WhatsApp server ready (docs/whatsapp-gateway-api.md).
 Schedule::command('shebafile:sms-maintain')->everyMinute()->withoutOverlapping(5);
 Schedule::command('shebafile:whatsapp')->everyMinute()->withoutOverlapping(5);
+
+// Pre-orders reaching their release date get delivered; waitlists of products that became available get one e-mail.
+Schedule::command('shebafile:release-products')->everyTenMinutes()->withoutOverlapping(15);
+Schedule::command('shebafile:sync-memberships')->dailyAt('04:30')->withoutOverlapping(60);

@@ -10,6 +10,9 @@ use App\Http\Controllers\Content\BlogController;
 use App\Http\Controllers\Content\HelpController;
 use App\Http\Controllers\Content\PageController;
 use App\Http\Controllers\Content\SupportController;
+use App\Http\Controllers\Engagement\PopupController;
+use App\Http\Controllers\Engagement\SocialProofController;
+use App\Http\Controllers\Engagement\WaitlistController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\MarketingController;
@@ -117,6 +120,11 @@ Route::get('/help/search', [HelpController::class, 'search'])->middleware('throt
 Route::post('/help/article/{article}/feedback', [HelpController::class, 'feedback'])->whereNumber('article')->middleware('throttle:20,1')->name('help.feedback');
 Route::get('/help/{category:slug}', [HelpController::class, 'category'])->name('help.category');
 Route::get('/help/{category:slug}/{slug}', [HelpController::class, 'article'])->name('help.article');
+
+Route::post('/waitlist/{product}', [WaitlistController::class, 'store'])->middleware('throttle:10,1')->name('waitlist.store');
+Route::get('/social-proof', [SocialProofController::class, 'index'])->middleware('throttle:60,1')->name('social-proof');
+Route::post('/popups/{popup}/{event}', [PopupController::class, 'track'])->whereNumber('popup')->whereIn('event', ['view', 'click', 'signup'])
+    ->middleware('throttle:60,1')->name('popups.track');
 
 Route::get('/support', [SupportController::class, 'create'])->name('support.create');
 Route::post('/support', [SupportController::class, 'store'])->middleware('throttle:5,10')->name('support.store');
