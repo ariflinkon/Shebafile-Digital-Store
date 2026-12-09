@@ -55,6 +55,23 @@ Digital product store for Bangladesh (and international buyers): courses, templa
 | Certificate | Issued when every published lesson is done (global and per-course switch), printable, verifiable at `/certificate/{code}`. |
 | Admin | Students tab (progress, access), Settings → Courses (watermark, certificates, Bunny Stream library + encrypted token key). |
 
+## Phase 5: pixels & tracking
+
+| Area | Details |
+|---|---|
+| Platforms | Meta Pixel + Conversions API, GA4 (gtag) + Measurement Protocol, Google Ads conversion with enhanced conversions, GTM, TikTok Pixel + Events API, Microsoft Clarity, Hotjar. All set in Settings → Pixels & tracking; API tokens are encrypted. |
+| Events | PageView, ViewContent, ViewCategory, Search, AddToCart, AddToWishlist, InitiateCheckout, AddPaymentInfo, Purchase, Lead, CompleteRegistration, each switchable. Browser and server copies share one `event_id` for deduplication. GA4 gets only Purchase server-side (it does not deduplicate other events). |
+| Purchase | Sent once from the server when EPS confirms (OrderPaid), with the browser ids saved at checkout (fbp, fbc from fbclid, GA client id, ttp/ttclid, IP, user agent) and hashed e-mail/phone; the thank-you page sends the browser copy once. Free orders send Lead. |
+| Privacy | Optional Consent Mode v2 with a cookie banner: pixels and server events wait for consent. |
+| Debug | Admin → System → Tracking log keeps each server event and the platform's answer for 14 days; "Send a test event" button. |
+| Feeds | `/feeds/facebook.xml`, `/feeds/google.xml` (RSS + g: namespace, `?lang=en`, `?currency=USD`), cached 1 hour. |
+
+Storefront pages call the tracker like this (the design phase adds ViewContent/ViewCategory/Search on product, category and search pages):
+
+```php
+app(\App\Services\Tracking\Tracker::class)->track('ViewContent', Tracker::productData($product), identity: Identity::fromRequest($request));
+```
+
 The storefront views are placeholders until the design references arrive.
 
 ## Local development

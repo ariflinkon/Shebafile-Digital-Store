@@ -110,6 +110,7 @@ return [
         'checkout' => 'Checkout',
         'delivery' => 'Delivery',
         'courses' => 'Courses',
+        'tracking' => 'Pixels & tracking',
     ],
     'seo' => [
         'title' => 'SEO title',
@@ -317,5 +318,10 @@ return [
         'is_preview' => 'Free preview',
         'is_published' => 'Published',
         'certificate_enabled' => 'Certificate on completion',
+    ],
+
+    'tracking' => [
+        'label' => 'Tracking event',
+        'plural' => 'Tracking log',
     ],
 ];

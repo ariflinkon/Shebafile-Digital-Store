@@ -54,6 +54,9 @@ return [
         'payments.eps_password',
         'payments.eps_hash_key',
         'courses.bunny_token_key',
+        'tracking.fb_access_token',
+        'tracking.ga4_api_secret',
+        'tracking.tiktok_access_token',
     ],
 
     /*
@@ -173,6 +176,31 @@ return [
             'video_link_hours' => 4,      // how long a signed video link works
             'watermark' => true,          // show the student's e-mail over the video
             'certificates' => true,       // issue a certificate when every lesson is done (also per course)
+        ],
+
+        // Pixels: the browser pixel and the server-side API send the same event_id, so each platform counts once.
+        'tracking' => [
+            'fb_enabled' => false,
+            'fb_pixel_id' => null,
+            'fb_access_token' => null,        // Conversions API
+            'fb_test_event_code' => null,     // Events Manager → Test events (remove when live)
+            'fb_graph_version' => 'v26.0',
+            'ga4_enabled' => false,
+            'ga4_measurement_id' => null,     // G-XXXXXXX
+            'ga4_api_secret' => null,         // Measurement Protocol (server-side)
+            'gtm_id' => null,                 // GTM-XXXXXX (optional, in addition to the tags above)
+            'gads_id' => null,                // AW-XXXXXXX
+            'gads_purchase_label' => null,    // conversion label for Purchase
+            'tiktok_enabled' => false,
+            'tiktok_pixel_id' => null,
+            'tiktok_access_token' => null,    // Events API
+            'tiktok_test_event_code' => null,
+            'clarity_id' => null,
+            'hotjar_id' => null,
+            'consent_required' => false,      // true: ads/analytics wait for the cookie banner (Consent Mode v2)
+            'events' => ['PageView', 'ViewContent', 'ViewCategory', 'Search', 'AddToCart', 'AddToWishlist',
+                'InitiateCheckout', 'AddPaymentInfo', 'Purchase', 'Lead', 'CompleteRegistration'],
+            'debug_log' => true,              // keep server event answers (Admin → Tracking log, 14 days)
         ],
 
         'theme' => [

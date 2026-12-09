@@ -117,6 +117,7 @@ php artisan shebafile:import-legacy \
 | Settings → Checkout | পেমেন্ট না হলে কত ঘণ্টা পর অর্ডার বাতিল, মোবাইল নম্বর বাধ্যতামূলক কিনা, শর্তাবলি পেজ |
 | Settings → Delivery | ইমেইলের ডাউনলোড লিংক কত দিন কাজ করবে (ডিফল্ট ৩০), প্রতিটি ফাইলের লিংক কত মিনিট (ডিফল্ট ৬০), লাইসেন্স কী-এর শুরুর অক্ষর |
 | Settings → Courses | ভিডিওর উপর শিক্ষার্থীর ইমেইল, সার্টিফিকেট, Bunny Stream (ঐচ্ছিক: Library ID ও Token key) |
+| Settings → Pixels & tracking | Facebook Pixel ID + Conversions API token, GA4 Measurement ID + API secret, Google Ads ID/লেবেল, TikTok Pixel ID + token। "Send a test event" দিয়ে যাচাই করুন, তারপর System → Tracking log দেখুন। Facebook/Google ক্যাটালগে ফিড দিন: `https://shebafile.com/feeds/facebook.xml` |
 | Users → Roles | স্টাফদের রোল: Admin, Manager, Support, Content Editor, Accountant |
 
 ## ৭. Cloudflare (প্রস্তাবিত)

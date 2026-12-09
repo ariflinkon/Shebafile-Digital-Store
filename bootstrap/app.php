@@ -4,6 +4,7 @@ use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use App\Http\Middleware\MaintenanceMode;
 use App\Http\Middleware\ResolveVisitorContext;
+use App\Services\Tracking\Identity;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Hostinger / Cloudflare sit in front of the app: trust their forwarded headers
         // so request()->ip() and HTTPS detection are correct.
         $middleware->trustProxies(at: '*');
+
+        // Pixel cookies (_fbp, _ga, _ttp …) and the consent choice are set by JavaScript: read them as they are.
+        $middleware->encryptCookies(except: Identity::COOKIES);
 
         $middleware->web(append: [
             ResolveVisitorContext::class,

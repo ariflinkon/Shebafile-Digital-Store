@@ -110,6 +110,7 @@ return [
         'checkout' => 'চেকআউট',
         'delivery' => 'ডেলিভারি',
         'courses' => 'কোর্স',
+        'tracking' => 'পিক্সেল ও ট্র্যাকিং',
     ],
     'seo' => [
         'title' => 'SEO টাইটেল',
@@ -317,5 +318,10 @@ return [
         'is_preview' => 'ফ্রি প্রিভিউ',
         'is_published' => 'প্রকাশিত',
         'certificate_enabled' => 'শেষ করলে সার্টিফিকেট',
+    ],
+
+    'tracking' => [
+        'label' => 'ট্র্যাকিং ইভেন্ট',
+        'plural' => 'ট্র্যাকিং লগ',
     ],
 ];

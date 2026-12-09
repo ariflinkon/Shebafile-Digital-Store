@@ -114,5 +114,22 @@
     "Video links work for (hours)": "ভিডিও লিংক কত ঘণ্টা কাজ করবে",
     "Optional. For the safest video hosting: private videos that only play on this site through expiring links.": "ঐচ্ছিক। সবচেয়ে নিরাপদ ভিডিও হোস্টিং: প্রাইভেট ভিডিও শুধু এই সাইটে মেয়াদি লিংকে চলবে।",
     "Video library ID": "ভিডিও লাইব্রেরি আইডি",
-    "Token authentication key": "টোকেন অথেনটিকেশন কী"
+    "Token authentication key": "টোকেন অথেনটিকেশন কী",
+    "Conversions API access token": "Conversions API অ্যাক্সেস টোকেন",
+    "Test event code": "টেস্ট ইভেন্ট কোড",
+    "Only while testing in Events Manager; clear it when live.": "শুধু Events Manager-এ টেস্টের সময়; লাইভে গেলে মুছে দিন।",
+    "Graph API version": "Graph API ভার্সন",
+    "Measurement Protocol API secret": "Measurement Protocol API সিক্রেট",
+    "Google Ads purchase conversion label": "Google Ads পারচেজ কনভার্সন লেবেল",
+    "Events API access token": "Events API অ্যাক্সেস টোকেন",
+    "Other": "অন্যান্য",
+    "Events & privacy": "ইভেন্ট ও প্রাইভেসি",
+    "Events to send": "যে ইভেন্টগুলো পাঠানো হবে",
+    "Ask for cookie consent first (Consent Mode v2)": "আগে কুকি সম্মতি নিন (Consent Mode v2)",
+    "Needed for visitors from the EU/UK. When on, pixels wait until the visitor accepts the banner.": "EU/UK-এর ভিজিটরদের জন্য দরকার। চালু থাকলে ভিজিটর ব্যানারে রাজি না হওয়া পর্যন্ত পিক্সেল অপেক্ষা করে।",
+    "Keep a log of server events (14 days)": "সার্ভার ইভেন্টের লগ রাখুন (১৪ দিন)",
+    "Purchase is sent once, when EPS confirms the payment. Product feeds: :fb and :google": "EPS পেমেন্ট নিশ্চিত করলে Purchase একবারই পাঠানো হয়। প্রোডাক্ট ফিড: :fb এবং :google",
+    "Send a test event": "টেস্ট ইভেন্ট পাঠান",
+    "Test sent": "টেস্ট পাঠানো হয়েছে",
+    "No server-side API is set up yet.": "এখনো কোনো সার্ভার-সাইড API সেট করা হয়নি।"
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\FeedController;
 use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\Shop\CartController;
@@ -27,6 +28,10 @@ Route::view('/', 'home')->name('home');
 // Language & currency switch (?lang=bn|en and ?currency=USD on any URL also work)
 Route::get('/lang/{locale}', [PreferenceController::class, 'locale'])->name('preferences.locale');
 Route::get('/currency/{code}', [PreferenceController::class, 'currency'])->name('preferences.currency');
+
+// Product catalogue feeds for Facebook Commerce Manager and Google Merchant Center.
+Route::get('/feeds/{channel}.xml', [FeedController::class, 'products'])->whereIn('channel', ['facebook', 'google'])
+    ->middleware('throttle:30,1')->name('feeds.products');
 
 /*
 | Cart, checkout and payment. One-time purchases only; EPS is the payment gateway.

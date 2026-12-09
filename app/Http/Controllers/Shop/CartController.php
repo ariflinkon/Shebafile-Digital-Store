@@ -7,6 +7,8 @@ use App\Models\Coupon;
 use App\Services\Checkout\Cart;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\CouponValidator;
+use App\Services\Tracking\Identity;
+use App\Services\Tracking\Tracker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -28,18 +30,22 @@ class CartController extends Controller
         ]);
     }
 
-    public function add(Request $request, Cart $cart, string $product): RedirectResponse
+    public function add(Request $request, Cart $cart, Tracker $tracker, string $product): RedirectResponse
     {
-        $cart->add(CheckoutService::findLiveProduct($product), (int) $request->input('quantity', 1));
+        $found = CheckoutService::findLiveProduct($product);
+        $cart->add($found, (int) $request->input('quantity', 1));
+        $tracker->track('AddToCart', Tracker::productData($found), identity: Identity::fromRequest($request));
 
         return $request->boolean('checkout')
             ? redirect()->route('checkout')
             : redirect()->route('cart')->with('status', __('checkout.added'));
     }
 
-    public function buy(Cart $cart, string $product): RedirectResponse
+    public function buy(Request $request, Cart $cart, Tracker $tracker, string $product): RedirectResponse
     {
-        $cart->add(CheckoutService::findLiveProduct($product));
+        $found = CheckoutService::findLiveProduct($product);
+        $cart->add($found);
+        $tracker->track('AddToCart', Tracker::productData($found), identity: Identity::fromRequest($request));
 
         return redirect()->route('checkout');
     }
