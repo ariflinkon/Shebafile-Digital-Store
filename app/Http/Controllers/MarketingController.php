@@ -54,6 +54,24 @@ class MarketingController extends Controller
         return redirect()->away($url);
     }
 
+    /** Short tracked link from an SMS or WhatsApp message. */
+    public function link(string $token, int $n): RedirectResponse
+    {
+        $message = MarketingMessage::query()->where('token', $token)->first();
+        $url = $message?->links[$n - 1] ?? null;
+        if (! $url) {
+            return redirect()->route('home');
+        }
+        $message->forceFill([
+            'clicks' => $message->clicks + 1,
+            'clicked_at' => $message->clicked_at ?? now(),
+            'opened_at' => $message->opened_at ?? now(),
+            'delivered_at' => $message->delivered_at ?? now(),
+        ])->saveQuietly();
+
+        return redirect()->away($url);
+    }
+
     public function unsubscribeForm(Request $request, User $user, string $channel): View
     {
         return view('marketing.unsubscribe', ['user' => $user, 'channel' => $channel, 'done' => false, 'action' => $request->fullUrl()]);

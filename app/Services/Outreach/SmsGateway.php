@@ -176,13 +176,16 @@ class SmsGateway
                 break;
             case 'delivered':
                 $msg->forceFill(['status' => 'delivered', 'sent_at' => $msg->sent_at ?? $at, 'delivered_at' => $at, 'error' => null])->save();
+                if (($related = $msg->related) instanceof MarketingMessage && ! $related->delivered_at) {
+                    $related->forceFill(['delivered_at' => $at])->save();
+                }
                 break;
             case 'read':
                 // WhatsApp blue ticks: read implies delivered. A campaign message counts as opened.
                 $msg->forceFill(['status' => 'delivered', 'sent_at' => $msg->sent_at ?? $at, 'delivered_at' => $msg->delivered_at ?? $at, 'read_at' => $msg->read_at ?? $at, 'error' => null])->save();
                 $related = $msg->related;
-                if ($related instanceof MarketingMessage && ! $related->opened_at) {
-                    $related->forceFill(['opened_at' => $at])->save();
+                if ($related instanceof MarketingMessage && (! $related->opened_at || ! $related->delivered_at)) {
+                    $related->forceFill(['opened_at' => $related->opened_at ?? $at, 'delivered_at' => $related->delivered_at ?? $at])->save();
                 }
                 break;
             case 'failed':

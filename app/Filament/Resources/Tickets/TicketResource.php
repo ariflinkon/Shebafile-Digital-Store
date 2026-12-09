@@ -22,6 +22,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 /** Customer support tickets: one conversation per problem, replies e-mailed to the customer. */
@@ -66,7 +67,8 @@ class TicketResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = Ticket::query()->where('status', 'open')->count();
+        // Counted at most once a minute: the menu is drawn on every admin page.
+        $open = Cache::remember('nav.badge.ticket', 60, fn () => Ticket::query()->where('status', 'open')->count());
 
         return $open ? (string) $open : null;
     }

@@ -51,4 +51,29 @@ class Links
     {
         return substr(hash_hmac('sha256', $token.'|'.$url, (string) config('app.key')), 0, 20);
     }
+
+    /**
+     * SMS / WhatsApp: our own links become short tracked ones (shebafile.com/m/l/{token}/{n}), which are also shorter
+     * than the UTM-tagged originals, so clicks show in the channel report.
+     */
+    public static function shortenTextLinks(string $text, MarketingMessage $message): string
+    {
+        $links = [];
+        $text = (string) preg_replace_callback('~https?://[^\s<>"]+~u', function ($m) use (&$links, $message) {
+            $url = rtrim($m[0], '.,;:!?)');
+            $tail = substr($m[0], strlen($url));
+            if (! self::isOurs($url) || str_contains($url, '/unsubscribe/') || count($links) >= 9) {
+                return $m[0];
+            }
+            $links[] = $url;
+
+            return route('marketing.link', ['token' => $message->token, 'n' => count($links)]).$tail;
+        }, $text);
+
+        if ($links) {
+            $message->forceFill(['links' => $links])->saveQuietly();
+        }
+
+        return $text;
+    }
 }

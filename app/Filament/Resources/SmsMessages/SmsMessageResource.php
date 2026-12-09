@@ -36,7 +36,7 @@ class SmsMessageResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('SMS & WhatsApp outbox');
+        return __('Outgoing messages');
     }
 
     public static function getModelLabel(): string
@@ -46,7 +46,7 @@ class SmsMessageResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('SMS & WhatsApp outbox');
+        return __('Outgoing messages');
     }
 
     public static function canViewAny(): bool

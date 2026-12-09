@@ -20,6 +20,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 /** Customer reviews: approve before they show, reply in public, hide spam. */
@@ -63,7 +64,8 @@ class ReviewResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $pending = Review::query()->where('status', 'pending')->count();
+        // Counted at most once a minute: the menu is drawn on every admin page.
+        $pending = Cache::remember('nav.badge.review', 60, fn () => Review::query()->where('status', 'pending')->count());
 
         return $pending ? (string) $pending : null;
     }

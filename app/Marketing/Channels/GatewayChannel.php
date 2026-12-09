@@ -2,6 +2,7 @@
 
 namespace App\Marketing\Channels;
 
+use App\Marketing\Links;
 use App\Models\MarketingMessage;
 use App\Models\MessageTemplate;
 use App\Services\Outreach\SmsGateway;
@@ -21,7 +22,8 @@ class GatewayChannel implements Channel
 
     public function send(MarketingMessage $message, MessageTemplate $template, array $content, array $vars): array
     {
-        $queued = $this->gateway->queue($message->recipient, (string) $content['body'], 'marketing', [
+        $body = Links::shortenTextLinks((string) $content['body'], $message);
+        $queued = $this->gateway->queue($message->recipient, $body, 'marketing', [
             'channel' => $this->channel, 'related' => $message, 'user' => $message->user_id,
         ]);
 

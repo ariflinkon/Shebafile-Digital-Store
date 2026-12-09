@@ -43,9 +43,15 @@ class SmsDeviceResource extends Resource
 
     protected static ?string $modelLabel = 'sender';
 
-    protected static ?string $navigationLabel = 'SMS & WhatsApp senders';
+    public static function getNavigationLabel(): string
+    {
+        return __('Sending phones & servers');
+    }
 
-    protected static ?string $pluralModelLabel = 'SMS & WhatsApp senders';
+    public static function getPluralModelLabel(): string
+    {
+        return __('Sending phones & servers');
+    }
 
     protected static ?string $slug = 'senders';
 

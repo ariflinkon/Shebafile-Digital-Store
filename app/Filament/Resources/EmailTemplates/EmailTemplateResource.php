@@ -36,7 +36,7 @@ class EmailTemplateResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Store e-mail templates');
+        return __('Order & account e-mails');
     }
 
     public static function getModelLabel(): string
@@ -46,7 +46,7 @@ class EmailTemplateResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('Store e-mail templates');
+        return __('Order & account e-mails');
     }
 
     public static function canViewAny(): bool

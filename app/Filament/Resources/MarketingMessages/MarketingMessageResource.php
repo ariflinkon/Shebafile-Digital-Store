@@ -36,7 +36,7 @@ class MarketingMessageResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Sent messages (all channels)');
+        return __('Message history');
     }
 
     public static function getPluralModelLabel(): string

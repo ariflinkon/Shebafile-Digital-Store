@@ -33,7 +33,7 @@ class SmsOptoutResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('SMS & WhatsApp opt-outs');
+        return __('Unsubscribed numbers');
     }
 
     public static function getModelLabel(): string
@@ -43,7 +43,7 @@ class SmsOptoutResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('SMS & WhatsApp opt-outs');
+        return __('Unsubscribed numbers');
     }
 
     public static function canViewAny(): bool

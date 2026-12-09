@@ -11,13 +11,13 @@ use Illuminate\Support\Str;
 class MarketingMessage extends Model
 {
     protected $fillable = ['campaign_id', 'automation_id', 'user_id', 'subject_type', 'subject_id', 'channel', 'recipient', 'subject_line',
-        'status', 'provider_id', 'error', 'token', 'sent_at', 'opened_at', 'clicked_at', 'clicks'];
+        'status', 'provider_id', 'error', 'token', 'sent_at', 'delivered_at', 'opened_at', 'clicked_at', 'clicks', 'links'];
 
     protected $attributes = ['status' => 'queued', 'clicks' => 0];
 
     protected function casts(): array
     {
-        return ['sent_at' => 'datetime', 'opened_at' => 'datetime', 'clicked_at' => 'datetime'];
+        return ['sent_at' => 'datetime', 'delivered_at' => 'datetime', 'opened_at' => 'datetime', 'clicked_at' => 'datetime', 'links' => 'array'];
     }
 
     protected static function booted(): void

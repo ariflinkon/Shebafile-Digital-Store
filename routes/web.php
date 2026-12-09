@@ -139,6 +139,7 @@ Route::get('/support/tickets/{ticket}/files/{message}/{index}', [SupportControll
 */
 Route::get('/m/o/{token}', [MarketingController::class, 'open'])->middleware('throttle:120,1')->name('marketing.open');
 Route::get('/m/c/{token}', [MarketingController::class, 'click'])->middleware('throttle:120,1')->name('marketing.click');
+Route::get('/m/l/{token}/{n}', [MarketingController::class, 'link'])->whereNumber('n')->middleware('throttle:120,1')->name('marketing.link');
 Route::get('/m/unsubscribe/{user}/{channel}', [MarketingController::class, 'unsubscribeForm'])
     ->whereIn('channel', ['email', 'sms', 'whatsapp'])->middleware(['signed', 'throttle:30,1'])->name('marketing.unsubscribe');
 Route::post('/m/unsubscribe/{user}/{channel}', [MarketingController::class, 'unsubscribe'])

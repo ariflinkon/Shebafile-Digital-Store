@@ -118,6 +118,8 @@ class MarketingSender
         $message->update([
             'status' => $result['ok'] ? 'sent' : 'failed',
             'sent_at' => $result['ok'] ? now() : null,
+            // An e-mail counts as delivered once the mail server accepts it; SMS / WhatsApp report it from the phone.
+            'delivered_at' => $result['ok'] && $message->channel === 'email' ? now() : null,
             'provider_id' => $result['provider_id'] ?? null,
             'error' => $result['error'] ?? null,
             'subject_line' => isset($content['subject']) ? mb_substr((string) $content['subject'], 0, 250) : null,
