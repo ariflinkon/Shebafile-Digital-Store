@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
+use App\Http\Middleware\MaintenanceMode;
+use App\Http\Middleware\ResolveVisitorContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +15,25 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Hostinger / Cloudflare sit in front of the app: trust their forwarded headers
+        // so request()->ip() and HTTPS detection are correct.
+        $middleware->trustProxies(at: '*');
+
+        $middleware->web(append: [
+            ResolveVisitorContext::class,
+            MaintenanceMode::class,
+        ]);
+
+        $middleware->alias([
+            'verified.when_required' => EnsureEmailIsVerifiedWhenRequired::class,
+        ]);
+
+        // Storefront guests are sent to the storefront login.
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(fn () => route('account.dashboard'));
+
+        // Payment gateways post back without a CSRF token; they are verified server-side instead.
+        $middleware->preventRequestForgery(except: ['payment/*/callback', 'payment/*/ipn', 'webhooks/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

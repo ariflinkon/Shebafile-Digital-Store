@@ -1,8 +1,25 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+|--------------------------------------------------------------------------
+| Scheduler
+|--------------------------------------------------------------------------
+| Hostinger shared hosting cannot keep a queue worker running, so a single
+| cron entry runs the scheduler every minute (see DEPLOY.md):
+|
+|   * * * * * cd /home/USER/domains/shebafile.com/shebafile && php artisan schedule:run >> /dev/null 2>&1
+|
+| The scheduler then drains the database queue (e-mail delivery, pixel events,
+| marketing sends) in short bursts.
+*/
+
+Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3 --backoff=30')
+    ->everyMinute()
+    ->withoutOverlapping(5);
+
+Schedule::command('queue:prune-failed --hours=720')->daily();
+Schedule::command('auth:clear-resets')->everyFifteenMinutes();
+Schedule::command('activitylog:clean --force')->weekly();
+Schedule::command('model:prune')->daily();

@@ -1,0 +1,218 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| ShebaFile application config
+|--------------------------------------------------------------------------
+| Static config lives here. Anything an admin can change at runtime lives in
+| the `settings` table and is read with setting('group.key'); the `defaults`
+| below are the fallback values for those settings.
+*/
+
+return [
+
+    // Admin panel URL path: https://shebafile.com/{admin_path}
+    'admin_path' => env('ADMIN_PATH', 'admin'),
+
+    'base_currency' => 'BDT',
+
+    'locales' => [
+        'bn' => ['name' => 'বাংলা', 'native' => 'বাংলা', 'dir' => 'ltr', 'hreflang' => 'bn-BD'],
+        'en' => ['name' => 'English', 'native' => 'English', 'dir' => 'ltr', 'hreflang' => 'en'],
+    ],
+
+    // Typography. Admin panel: Inter. The storefront's Bangla + English pair is chosen with the
+    // frontend design; until then the placeholder pages use Inter with the system Bangla font.
+    'fonts' => [
+        'admin' => 'Inter',
+        'bn' => 'Inter',
+        'en' => 'Inter',
+        'google_fonts_url' => 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+    ],
+
+    // Brand palette (used by the admin theme now and the storefront later).
+    'brand' => [
+        'midnight_indigo' => '#1B1356',
+        'royal_purple' => '#771095',
+        'deep_violet' => '#402B99',
+        'lavender' => '#EFE3F6',
+        'white' => '#FFFFFF',
+    ],
+
+    // Social login providers supported by the storefront.
+    'social_providers' => ['google', 'facebook'],
+
+    /*
+    | Setting keys stored encrypted at rest (APP_KEY). Secrets typed in the admin
+    | (API keys, passwords) are never saved as plain text in the database.
+    */
+    'encrypted_settings' => [
+        'auth.google_client_secret',
+        'auth.facebook_client_secret',
+        'mail.password',
+        'locale.geo_api_key',
+    ],
+
+    /*
+    | Default values for every settings group. The admin screens edit these.
+    */
+    'defaults' => [
+        'general' => [
+            'site_name' => ['bn' => 'শেবাফাইল', 'en' => 'ShebaFile'],
+            'tagline' => ['bn' => 'বাংলাদেশের ডিজিটাল প্রোডাক্ট মার্কেটপ্লেস', 'en' => 'Digital products for Bangladesh and beyond'],
+            'support_email' => 'support@shebafile.com',
+            'support_phone' => null,
+            'whatsapp' => null,
+            'address' => null,
+            'logo' => null,
+            'logo_dark' => null,
+            'favicon' => null,
+            'timezone' => 'Asia/Dhaka',
+            'date_format' => 'd M Y',
+            'maintenance' => false,
+            'maintenance_message' => [
+                'bn' => 'সাইটে কিছু কাজ চলছে। একটু পরে আবার আসুন।',
+                'en' => 'We are doing some maintenance. Please check back shortly.',
+            ],
+            'admin_order_alert_emails' => [],
+        ],
+
+        'locale' => [
+            'default' => 'bn',             // used when the country is unknown
+            'geo_detect' => true,          // choose language + currency from the visitor's country
+            // Country → language/currency. Bangladesh gets Bangla + BDT;
+            // every other country gets the "international" pair below.
+            'country_rules' => [
+                'BD' => ['locale' => 'bn', 'currency' => 'BDT'],
+            ],
+            'international_locale' => 'en',
+            'international_currency' => 'USD',
+            'geo_provider' => 'https://ipwho.is/{ip}?fields=country_code',
+            'geo_api_key' => null,
+            'bangla_digits' => true,       // show ১২৩ instead of 123 on the Bangla site
+            'admin_locale' => 'en',        // default admin panel language (each staff user can override)
+        ],
+
+        'auth' => [
+            'registration_enabled' => true,
+            'require_email_verification' => true,
+            'google_enabled' => false,
+            'google_client_id' => null,
+            'google_client_secret' => null,
+            'facebook_enabled' => false,
+            'facebook_client_id' => null,
+            'facebook_client_secret' => null,
+            'auto_link_social_accounts' => true,
+            'guest_checkout' => true,
+            'auto_create_account_after_guest_checkout' => true,
+        ],
+
+        'mail' => [
+            'override' => false,           // false = use .env mail settings
+            'host' => 'smtp.hostinger.com',
+            'port' => 465,
+            'scheme' => 'smtps',
+            'username' => null,
+            'password' => null,
+            'from_address' => 'hello@shebafile.com',
+            'from_name' => 'ShebaFile',
+        ],
+
+        // Feature switches. Every product is a one-time purchase; there are no subscriptions.
+        // Membership (one-time-priced access passes) is optional and off by default.
+        'features' => [
+            'membership' => false,
+            'affiliates' => true,
+            'gift_cards' => true,
+            'wishlist' => true,
+            'reviews' => true,
+            'product_qa' => true,
+            'blog' => true,
+            'knowledge_base' => true,
+            'social_proof' => false,
+            'multi_currency' => true,
+        ],
+
+        'theme' => [
+            'primary' => '#771095',
+            'secondary' => '#402B99',
+            'dark' => '#1B1356',
+            'soft' => '#EFE3F6',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Roles & permissions
+    |--------------------------------------------------------------------------
+    | `php artisan shebafile:sync-roles` (also run by the installer) creates every
+    | permission below and gives each built-in role its set. Admins pass every
+    | check. Admins can create more roles from the panel.
+    */
+    'permissions' => [
+        'dashboard' => ['view'],
+        'products' => ['view', 'create', 'update', 'delete', 'import_export'],
+        'orders' => ['view', 'create', 'update', 'refund', 'resend_delivery', 'export'],
+        'customers' => ['view', 'update', 'delete', 'export'],
+        'coupons' => ['view', 'manage'],
+        'gift_cards' => ['view', 'manage'],
+        'affiliates' => ['view', 'manage', 'payouts'],
+        'reviews' => ['view', 'moderate'],
+        'support' => ['view', 'reply'],
+        'content' => ['view', 'manage'],          // pages, blog, menus, banners, media, knowledge base
+        'marketing' => ['view', 'manage', 'send'], // campaigns, automations, SMS / WhatsApp / e-mail
+        'reports' => ['view', 'export'],
+        'licenses' => ['view', 'manage'],
+        'seo' => ['manage'],
+        'tracking' => ['manage'],
+        'settings' => ['view', 'manage'],
+        'payments' => ['manage'],                 // gateway credentials
+        'users' => ['view', 'manage'],            // staff accounts
+        'roles' => ['manage'],
+        'activity' => ['view'],
+        'system' => ['manage'],                   // backups, cache, queue, logs
+    ],
+
+    'roles' => [
+        'admin' => [
+            'label' => ['bn' => 'অ্যাডমিন', 'en' => 'Admin'],
+            'staff' => true,
+            'permissions' => '*',
+        ],
+        'manager' => [
+            'label' => ['bn' => 'ম্যানেজার', 'en' => 'Manager'],
+            'staff' => true,
+            'permissions' => [
+                'dashboard.*', 'products.*', 'orders.*', 'customers.*', 'coupons.*', 'gift_cards.*',
+                'affiliates.view', 'affiliates.manage', 'reviews.*', 'support.*', 'content.*',
+                'marketing.*', 'reports.*', 'licenses.*', 'seo.manage', 'tracking.manage', 'activity.view',
+            ],
+        ],
+        'support' => [
+            'label' => ['bn' => 'সাপোর্ট', 'en' => 'Support'],
+            'staff' => true,
+            'permissions' => [
+                'dashboard.view', 'orders.view', 'orders.resend_delivery', 'customers.view',
+                'reviews.*', 'support.*', 'licenses.view', 'licenses.manage', 'products.view',
+            ],
+        ],
+        'content-editor' => [
+            'label' => ['bn' => 'কন্টেন্ট এডিটর', 'en' => 'Content Editor'],
+            'staff' => true,
+            'permissions' => ['dashboard.view', 'products.view', 'products.update', 'content.*', 'seo.manage', 'reviews.view'],
+        ],
+        'accountant' => [
+            'label' => ['bn' => 'অ্যাকাউন্ট্যান্ট', 'en' => 'Accountant'],
+            'staff' => true,
+            'permissions' => [
+                'dashboard.view', 'orders.view', 'orders.refund', 'orders.export', 'customers.view',
+                'reports.*', 'affiliates.view', 'affiliates.payouts', 'coupons.view', 'gift_cards.view',
+            ],
+        ],
+        'customer' => [
+            'label' => ['bn' => 'কাস্টমার', 'en' => 'Customer'],
+            'staff' => false,
+            'permissions' => [],
+        ],
+    ],
+];
