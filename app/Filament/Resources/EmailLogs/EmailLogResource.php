@@ -23,7 +23,7 @@ class EmailLogResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('E-mail log');
+        return __('Sent e-mail log');
     }
 
     public static function getModelLabel(): string
@@ -33,7 +33,7 @@ class EmailLogResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('E-mail log');
+        return __('Sent e-mail log');
     }
 
     public static function canViewAny(): bool

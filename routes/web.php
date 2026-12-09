@@ -14,25 +14,25 @@ use App\Http\Controllers\Engagement\PopupController;
 use App\Http\Controllers\Engagement\SocialProofController;
 use App\Http\Controllers\Engagement\WaitlistController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\SeoController;
-use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Shop\AffiliateController;
-use App\Http\Controllers\ThumbnailController;
 use App\Http\Controllers\Shop\CartController;
-use App\Http\Controllers\Shop\CatalogController;
-use App\Http\Controllers\Shop\ExpressCheckoutController;
-use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\CartRecoveryController;
+use App\Http\Controllers\Shop\CatalogController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\DownloadController;
+use App\Http\Controllers\Shop\ExpressCheckoutController;
 use App\Http\Controllers\Shop\GiftCardController;
 use App\Http\Controllers\Shop\InvoiceController;
 use App\Http\Controllers\Shop\PaymentController;
+use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\ReviewController;
 use App\Http\Controllers\Shop\WishlistController;
+use App\Http\Controllers\ThumbnailController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -138,6 +138,7 @@ Route::get('/support/tickets/{ticket}/files/{message}/{index}', [SupportControll
 */
 Route::get('/m/o/{token}', [MarketingController::class, 'open'])->middleware('throttle:120,1')->name('marketing.open');
 Route::get('/m/c/{token}', [MarketingController::class, 'click'])->middleware('throttle:120,1')->name('marketing.click');
+Route::get('/m/l/{token}/{n}', [MarketingController::class, 'link'])->whereNumber('n')->middleware('throttle:120,1')->name('marketing.link');
 Route::get('/m/unsubscribe/{user}/{channel}', [MarketingController::class, 'unsubscribeForm'])
     ->whereIn('channel', ['email', 'sms', 'whatsapp'])->middleware(['signed', 'throttle:30,1'])->name('marketing.unsubscribe');
 Route::post('/m/unsubscribe/{user}/{channel}', [MarketingController::class, 'unsubscribe'])

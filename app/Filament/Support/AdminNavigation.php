@@ -49,6 +49,7 @@ class AdminNavigation
             Settings\MarketingSettings::class => ['marketing', 9],
 
             // Channels: e-mail, SMS and WhatsApp together.
+            Reports\ChannelReportsPage::class => ['channels', 0],
             R\MarketingMessages\MarketingMessageResource::class => ['channels', 1],
             Settings\MailSettings::class => ['channels', 2],
             R\EmailTemplates\EmailTemplateResource::class => ['channels', 2, Settings\MailSettings::class],

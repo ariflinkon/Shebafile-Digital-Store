@@ -45,7 +45,7 @@ DB_DATABASE=u000000000_shebafile
 DB_USERNAME=u000000000_shebafile
 DB_PASSWORD=ডাটাবেস-পাসওয়ার্ড
 
-SESSION_DRIVER=database
+SESSION_DRIVER=file   # faster than database on shared hosting
 CACHE_STORE=file
 QUEUE_CONNECTION=database
 
@@ -164,3 +164,11 @@ php artisan up
 5a. One-time import of the old WooCommerce shop (no e-mails are sent): put the two CSVs in `~/import/`, run `php artisan shebafile:import-legacy --products=~/import/wc-products.csv --orders=~/import/orders_full.csv --wp-uploads=~/domains/shebafile.com/public_html_old/wp-content/uploads` (add `--dry-run` to preview), then delete the CSVs. The import also gives the old paid orders download access (counted from the import day, no e-mails); re-run `php artisan shebafile:grant-access` after adding files to products.
 6. In `/admin`: General, Language & currency, Currencies (real USD rate), Login (Google/Facebook keys), E-mail, Payments (EPS credentials: test in Sandbox with "Test EPS connection" and one order, then switch to Live), Checkout.
 7. Cloudflare in front is recommended (free country header, CDN).
+
+## Speed checklist (after every deploy)
+
+1. `php artisan optimize` (config, routes, views, events, Filament components and icons are cached; without it the admin is much slower).
+2. hPanel → Advanced → PHP Configuration: PHP 8.3+ with **OPcache on**; `memory_limit` 256M.
+3. `.env`: `APP_DEBUG=false`, `CACHE_STORE=file`, `SESSION_DRIVER=file`, `LOG_LEVEL=warning`.
+4. hPanel → Performance → turn on the **LiteSpeed / CDN** cache for static files only (not for HTML: carts and logins are per visitor).
+5. `public/.htaccess` already compresses text files and lets browsers keep CSS/JS/fonts for a year (their URLs change on deploy) and images for 30 days.

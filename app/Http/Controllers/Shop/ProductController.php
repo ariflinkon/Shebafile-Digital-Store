@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductDailyStat;
 use App\Services\Reviews\ReviewService;
-use App\Support\Blocks\BlockResolver;
 use App\Services\Tracking\Identity;
 use App\Services\Tracking\Tracker;
+use App\Support\Blocks\BlockResolver;
 use App\Support\Storefront;
 use App\Support\Thumbnails;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class ProductController extends Controller
         abort_unless($product && ($product->isLive() || $product->acceptsWaitlist() || auth('admin')->check()), 404);
 
         $tracker->track('ViewContent', Tracker::productData($product), identity: Identity::fromRequest($request));
-        \App\Models\ProductDailyStat::view($product); // admin analytics; written after the response, bots and staff skipped
+        ProductDailyStat::view($product); // admin analytics; written after the response, bots and staff skipped
 
         $bumps = $product->relatedProducts('order_bump')->live()->get();
         $related = $product->relatedProducts('related')->inCatalog()->limit(4)->get();

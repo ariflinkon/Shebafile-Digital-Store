@@ -19,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 /** Paying affiliates: requests from their dashboard, or started here; marked paid with the bKash/bank reference. */
@@ -66,7 +67,8 @@ class AffiliatePayoutResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = AffiliatePayout::query()->where('status', 'requested')->count();
+        // Counted at most once a minute: the menu is drawn on every admin page.
+        $open = Cache::remember('nav.badge.affiliatepayout', 60, fn () => AffiliatePayout::query()->where('status', 'requested')->count());
 
         return $open ? (string) $open : null;
     }

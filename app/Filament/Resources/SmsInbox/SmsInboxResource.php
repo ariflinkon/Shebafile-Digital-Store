@@ -31,12 +31,12 @@ class SmsInboxResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('SMS & WhatsApp replies');
+        return __('Customer replies');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('SMS & WhatsApp replies');
+        return __('Customer replies');
     }
 
     public static function canViewAny(): bool

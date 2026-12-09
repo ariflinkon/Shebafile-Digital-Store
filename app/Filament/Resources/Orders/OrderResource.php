@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 /** Orders (WooCommerce-style statuses). Orders are created by checkout; admins view, change status and add notes. */
@@ -81,7 +82,8 @@ class OrderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Order::query()->whereIn('status', ['processing', 'on_hold'])->count();
+        // Counted at most once a minute: the menu is drawn on every admin page.
+        $count = Cache::remember('nav.badge.order', 60, fn () => Order::query()->whereIn('status', ['processing', 'on_hold'])->count());
 
         return $count ? (string) $count : null;
     }

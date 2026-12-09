@@ -19,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use UnitEnum;
 
@@ -62,7 +63,8 @@ class ProductQuestionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = ProductQuestion::query()->whereNull('answer')->where('status', '!=', 'hidden')->count();
+        // Counted at most once a minute: the menu is drawn on every admin page.
+        $open = Cache::remember('nav.badge.productquestion', 60, fn () => ProductQuestion::query()->whereNull('answer')->where('status', '!=', 'hidden')->count());
 
         return $open ? (string) $open : null;
     }

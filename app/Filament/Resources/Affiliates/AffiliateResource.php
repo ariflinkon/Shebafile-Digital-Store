@@ -19,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rules\Unique;
 use UnitEnum;
 
@@ -60,7 +61,8 @@ class AffiliateResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $pending = Affiliate::query()->where('status', 'pending')->count();
+        // Counted at most once a minute: the menu is drawn on every admin page.
+        $pending = Cache::remember('nav.badge.affiliate', 60, fn () => Affiliate::query()->where('status', 'pending')->count());
 
         return $pending ? (string) $pending : null;
     }

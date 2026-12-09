@@ -104,6 +104,10 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.admin.theme'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.admin.sidebar-width'))
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.admin.sidebar-resizer'))
+            // Moving between admin pages swaps only the content (no full reload).
+            ->spa()
             ->maxContentWidth('full')
             ->unsavedChangesAlerts()
             ->databaseTransactions()
