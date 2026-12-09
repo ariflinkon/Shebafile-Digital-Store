@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Content;
 
 use App\Http\Controllers\Controller;
 use App\Models\Page;
+use App\Services\Tracking\PageScripts;
 use App\Support\Blocks\BlockResolver;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,6 +22,7 @@ class PageController extends Controller
 
         $page = Page::query()->live()->where('slug', mb_strtolower($slug))->first();
         abort_unless($page, 404);
+        app(PageScripts::class)->use($page->tracking);
 
         return view('pages.show', [
             'page' => $page,

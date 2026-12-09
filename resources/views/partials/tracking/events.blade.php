@@ -31,3 +31,4 @@ document.querySelectorAll('#sf-consent [data-consent]').forEach(function (b) { b
 }); });
 </script>
 @endif
+{!! app(\App\Services\Tracking\PageScripts::class)->body() !!}

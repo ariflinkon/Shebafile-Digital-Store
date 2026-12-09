@@ -20,14 +20,14 @@ class StorefrontEngagementViewsTest extends TestCase
             'regular_price' => 1000, 'waitlist_enabled' => true]);
         $hidden = Product::create(['name' => ['en' => 'Secret'], 'status' => 'scheduled', 'published_at' => now()->addDays(5), 'regular_price' => 100]);
 
-        $this->get('/product/'.$soon->slug.'?lang=en')->assertOk()
+        $this->get('/'.$soon->slug.'?lang=en')->assertOk()
             ->assertSee(route('waitlist.store', $soon->slug), false)
             ->assertSee(__('store.product.notify_me', [], 'en'))
             ->assertDontSee(route('checkout.express', $soon->id), false)
             ->assertDontSee(route('cart.add', $soon->id), false);
 
         // Not on a waitlist and not live yet: still hidden from visitors.
-        $this->get('/product/'.$hidden->slug)->assertNotFound();
+        $this->get('/'.$hidden->slug)->assertNotFound();
     }
 
     public function test_pre_order_page_sells_now_and_offers_a_release_day_email(): void
@@ -35,7 +35,7 @@ class StorefrontEngagementViewsTest extends TestCase
         $pre = Product::create(['name' => ['en' => 'Template pack'], 'status' => 'published', 'regular_price' => 500,
             'is_preorder' => true, 'available_at' => now()->addDays(10), 'waitlist_enabled' => true]);
 
-        $this->get('/product/'.$pre->slug)->assertOk()
+        $this->get('/'.$pre->slug)->assertOk()
             ->assertSee(route('checkout.express', $pre->id), false)
             ->assertSee(route('waitlist.store', $pre->slug), false);
     }
@@ -92,7 +92,7 @@ class StorefrontEngagementViewsTest extends TestCase
         app(Settings::class)->set('checkout.custom_fields', [['key' => 'source', 'label' => ['en' => 'Where did you find us?'], 'type' => 'select', 'required' => true, 'options' => 'Facebook, Google']]);
         Coupon::create(['code' => 'auto10', 'description' => 'Ten off', 'type' => 'percent', 'amount' => 10, 'is_active' => true, 'auto_apply' => true]);
 
-        $this->get('/product/'.$product->slug.'?lang=en')->assertOk()
+        $this->get('/'.$product->slug.'?lang=en')->assertOk()
             ->assertSee('data-tiers', false)
             ->assertSee('value="'.$single->id.'" data-variant-input', false)
             ->assertSee('5 sites')

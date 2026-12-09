@@ -75,6 +75,20 @@ class TrackingSettings extends SettingsPage
                     ->helperText(static::secretHint('tiktok_access_token')),
                 TextInput::make('tiktok_test_event_code')->label(__('Test event code'))->maxLength(30),
             ]),
+            Section::make('Pinterest')->columns(2)->collapsible()->collapsed()->schema([
+                Toggle::make('pinterest_enabled')->label(__('admin.common.active'))->live()->columnSpanFull(),
+                TextInput::make('pinterest_tag_id')->label('Tag ID')->maxLength(30)->required(fn (Get $get) => (bool) $get('pinterest_enabled')),
+                TextInput::make('pinterest_ad_account_id')->label(__('Ad account ID (for the Conversions API)'))->maxLength(30),
+                TextInput::make('pinterest_access_token')->label(__('Conversions API access token'))->password()->revealable()
+                    ->helperText(static::secretHint('pinterest_access_token')),
+                Toggle::make('pinterest_test_mode')->label(__('Test mode (events are checked, not counted)')),
+            ]),
+            Section::make('Snapchat')->columns(2)->collapsible()->collapsed()->schema([
+                Toggle::make('snapchat_enabled')->label(__('admin.common.active'))->live()->columnSpanFull(),
+                TextInput::make('snapchat_pixel_id')->label('Pixel ID')->maxLength(60)->required(fn (Get $get) => (bool) $get('snapchat_enabled')),
+                TextInput::make('snapchat_access_token')->label(__('Conversions API access token'))->password()->revealable()
+                    ->helperText(static::secretHint('snapchat_access_token')),
+            ]),
             Section::make(__('Other'))->columns(2)->collapsible()->collapsed()->schema([
                 TextInput::make('clarity_id')->label('Microsoft Clarity ID')->maxLength(30),
                 TextInput::make('hotjar_id')->label('Hotjar Site ID')->numeric(),

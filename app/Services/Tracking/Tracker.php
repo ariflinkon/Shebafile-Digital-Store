@@ -8,7 +8,9 @@ use App\Models\Product;
 use App\Services\Checkout\CartLine;
 use App\Services\Tracking\Platforms\Facebook;
 use App\Services\Tracking\Platforms\Google;
+use App\Services\Tracking\Platforms\Pinterest;
 use App\Services\Tracking\Platforms\Platform;
+use App\Services\Tracking\Platforms\Snapchat;
 use App\Services\Tracking\Platforms\TikTok;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -26,7 +28,7 @@ class Tracker
     /** @return array<string, Platform> */
     public function platforms(): array
     {
-        return ['facebook' => new Facebook, 'google' => new Google, 'tiktok' => new TikTok];
+        return ['facebook' => new Facebook, 'google' => new Google, 'tiktok' => new TikTok, 'pinterest' => new Pinterest, 'snapchat' => new Snapchat];
     }
 
     public function platform(string $name): ?Platform

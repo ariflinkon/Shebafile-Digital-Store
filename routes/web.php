@@ -14,25 +14,25 @@ use App\Http\Controllers\Engagement\PopupController;
 use App\Http\Controllers\Engagement\SocialProofController;
 use App\Http\Controllers\Engagement\WaitlistController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\SeoController;
-use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Shop\AffiliateController;
-use App\Http\Controllers\ThumbnailController;
 use App\Http\Controllers\Shop\CartController;
-use App\Http\Controllers\Shop\CatalogController;
-use App\Http\Controllers\Shop\ExpressCheckoutController;
-use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\CartRecoveryController;
+use App\Http\Controllers\Shop\CatalogController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\DownloadController;
+use App\Http\Controllers\Shop\ExpressCheckoutController;
 use App\Http\Controllers\Shop\GiftCardController;
 use App\Http\Controllers\Shop\InvoiceController;
 use App\Http\Controllers\Shop\PaymentController;
+use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\ReviewController;
 use App\Http\Controllers\Shop\WishlistController;
+use App\Http\Controllers\ThumbnailController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -47,7 +47,8 @@ Route::get('/category/{slug}', [CatalogController::class, 'category'])->name('ca
 Route::get('/tag/{slug}', [CatalogController::class, 'tag'])->name('tag.show');
 Route::get('/search', [CatalogController::class, 'search'])->middleware('throttle:60,1')->name('search');
 Route::get('/search/suggest', [CatalogController::class, 'suggest'])->middleware('throttle:120,1')->name('search.suggest');
-Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
+// Old product addresses (/product/{slug}) move to shebafile.com/{slug} for good.
+Route::get('/product/{slug}', fn (string $slug) => redirect('/'.rawurlencode($slug).(request()->getQueryString() ? '?'.request()->getQueryString() : ''), 301))->name('product.legacy');
 // WebP thumbnails of uploaded images, made on first request (then served as static files).
 Route::get('/thumb/{width}/{path}', ThumbnailController::class)->whereNumber('width')->where('path', '.*')
     ->middleware('throttle:300,1')->name('thumbnail');
@@ -217,4 +218,8 @@ Route::middleware('auth:web')->group(function () {
 | Static pages (/about, /privacy-policy, ...). Fallback = only when no other route matched,
 | so pages never hide a real route; unknown slugs go to the 404 handler (redirects + 404 log).
 */
+// Products live at shebafile.com/{slug}. Registered after every other route, so it never hides one;
+// a slug that is not a product is handed to the static page (or the 404 handler).
+Route::get('/{slug}', [ProductController::class, 'show'])->where('slug', '[^/]+')->name('product.show');
+
 Route::fallback([PageController::class, 'show']);

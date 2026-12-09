@@ -10,6 +10,7 @@ use App\Models\EmailLog;
 use App\Models\EmailTemplate;
 use App\Models\MessageTemplate;
 use App\Models\Order;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\Redirect;
 use App\Models\Segment;
@@ -18,6 +19,7 @@ use App\Notifications\TicketReceived;
 use App\Services\Checkout\Cart;
 use App\Services\Checkout\CouponValidator;
 use App\Services\Security\Captcha;
+use App\Services\Tracking\Tracker;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -168,5 +170,41 @@ class StoreRulesTest extends TestCase
         $this->assertNull(Category::find($courses->id));
         $this->assertNull(Category::find($empty->id));
         $this->assertTrue(Redirect::where('from_path', Category::path($oldCoursesSlug))->exists());
+    }
+
+    public function test_products_live_at_the_root_address_and_share_it_with_pages(): void
+    {
+        $this->assertSame(url('/'.$this->product->slug), $this->product->url());
+        $this->get('/'.$this->product->slug)->assertOk();
+        $this->get('/product/'.$this->product->slug.'?ref=fb')->assertStatus(301)->assertRedirect(url('/'.$this->product->slug).'?ref=fb');
+
+        Page::create(['title' => ['en' => 'About'], 'slug' => 'about', 'status' => 'published', 'published_at' => now()->subDay()]);
+        $this->get('/about')->assertOk();
+        $this->get('/no-such-thing')->assertNotFound();
+
+        $clash = Product::create(['name' => ['en' => 'About'], 'status' => 'draft', 'regular_price' => 1]);
+        $this->assertNotSame('about', $clash->slug);
+        $shop = Product::create(['name' => ['en' => 'Cart'], 'status' => 'draft', 'regular_price' => 1]);
+        $this->assertNotSame('cart', $shop->slug);
+    }
+
+    public function test_pinterest_snapchat_tags_and_per_product_scripts(): void
+    {
+        app(Settings::class)->setGroup('tracking', ['pinterest_enabled' => true, 'pinterest_tag_id' => '2612345', 'snapchat_enabled' => true, 'snapchat_pixel_id' => 'snap-1',
+            'fb_enabled' => true, 'fb_pixel_id' => '111', 'events' => ['ViewContent', 'AddToCart', 'Purchase']]);
+        $this->product->update(['tracking' => ['fb_pixel_id' => '222', 'head_html' => '<meta name="partner" content="x">', 'body_html' => '<!-- partner body -->']]);
+
+        $html = $this->get('/'.$this->product->slug)->assertOk()->getContent();
+        $this->assertStringContainsString("pintrk('load'", $html);
+        $this->assertStringContainsString("snaptr('init'", $html);
+        $this->assertStringContainsString("fbq('trackSingle', \"222\"", $html);
+        $this->assertStringContainsString('<meta name="partner" content="x">', $html);
+        $this->assertStringContainsString('<!-- partner body -->', $html);
+
+        $tracker = app(Tracker::class);
+        $js = $tracker->browserScript([['event' => 'Purchase', 'id' => 'purchase-1', 'data' => ['value' => 500, 'currency' => 'BDT', 'order_id' => 'SF-1', 'items' => [['id' => 7, 'name' => 'X', 'price' => 500, 'quantity' => 1]]]]]);
+        $this->assertStringContainsString('pintrk("track","checkout"', $js);
+        $this->assertStringContainsString('snaptr("track","PURCHASE"', $js);
+        $this->assertStringContainsString('"client_dedup_id":"purchase-1"', $js);
     }
 }

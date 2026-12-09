@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -93,7 +92,7 @@ class Product extends Model
     {
         static::saving(function (Product $product) {
             if (blank($product->slug)) {
-                $product->slug = Slug::unique(static::class, Slug::source($product->name), $product->getKey());
+                $product->slug = Slug::uniqueAtRoot(Slug::source($product->name), $product);
             }
             if ($product->status === 'published' && ! $product->published_at) {
                 $product->published_at = now();
@@ -254,10 +253,10 @@ class Product extends Model
         return $this->hasMany(CourseLesson::class)->orderBy('sort')->orderBy('id');
     }
 
-    /** Public page of the product (the storefront route arrives with the design). */
+    /** Public page of the product: shebafile.com/{slug}. */
     public function url(?string $locale = null): string
     {
-        $url = Route::has('product.show') ? route('product.show', $this->slug) : url('/product/'.$this->slug);
+        $url = url('/'.rawurlencode((string) $this->slug));
 
         return $locale ? $url.'?lang='.$locale : $url;
     }

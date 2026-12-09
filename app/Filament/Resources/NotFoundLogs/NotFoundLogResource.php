@@ -76,7 +76,7 @@ class NotFoundLogResource extends Resource
             ])
             ->recordActions([
                 Action::make('redirect')->label(__('Redirect'))->icon('heroicon-o-arrow-uturn-right')
-                    ->schema([TextInput::make('to_url')->label(__('New address'))->required()->maxLength(500)->placeholder('/product/new-name')
+                    ->schema([TextInput::make('to_url')->label(__('New address'))->required()->maxLength(500)->placeholder('/new-name')
                         ->regex('~^(/|https?://)~i')])
                     ->action(function (NotFoundLog $record, array $data) {
                         Redirect::point($record->path, $data['to_url']);

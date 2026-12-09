@@ -62,16 +62,16 @@ class ReportsSeoSystemTest extends TestCase
     public function test_renamed_product_redirects_from_its_old_address_without_chains(): void
     {
         $this->product->update(['slug' => 'invoice-pro']);
-        $this->get('/product/invoice-app?ref=fb')->assertRedirect(url('/product/invoice-pro').'?ref=fb')->assertStatus(301);
+        $this->get('/invoice-app?ref=fb')->assertRedirect(url('/invoice-pro').'?ref=fb')->assertStatus(301);
 
         $this->product->update(['slug' => 'invoice-max']);
-        $this->get('/product/invoice-app')->assertRedirect(url('/product/invoice-max'));
-        $this->get('/product/invoice-pro/')->assertRedirect(url('/product/invoice-max'));
+        $this->get('/invoice-app')->assertRedirect(url('/invoice-max'));
+        $this->get('/invoice-pro/')->assertRedirect(url('/invoice-max'));
         $this->assertSame(3, Redirect::query()->sum('hits'));
 
         // Renaming back to an old name removes the redirect that would loop.
         $this->product->update(['slug' => 'invoice-app']);
-        $this->assertNull(Redirect::query()->where('from_path', '/product/invoice-app')->first());
+        $this->assertNull(Redirect::query()->where('from_path', '/invoice-app')->first());
 
         $category = Category::create(['name' => ['en' => 'Templates'], 'slug' => 'templates']);
         $category->update(['slug' => 'excel-templates']);
@@ -117,8 +117,8 @@ class ReportsSeoSystemTest extends TestCase
         Product::create(['name' => ['en' => 'Draft'], 'slug' => 'draft-one', 'status' => 'draft', 'regular_price' => 10]);
 
         $xml = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->getContent();
-        $this->assertStringContainsString('<loc>'.url('/product/invoice-app').'</loc>', $xml);
-        $this->assertStringContainsString('hreflang="en" href="'.url('/product/invoice-app').'?lang=en"', $xml);
+        $this->assertStringContainsString('<loc>'.url('/invoice-app').'</loc>', $xml);
+        $this->assertStringContainsString('hreflang="en" href="'.url('/invoice-app').'?lang=en"', $xml);
         $this->assertStringNotContainsString('hidden', $xml);
         $this->assertStringNotContainsString('draft-one', $xml);
         $this->assertNotFalse(simplexml_load_string($xml));
