@@ -4,6 +4,7 @@ return [
     'nav' => [
         'catalog' => 'Catalog',
         'sales' => 'Sales',
+        'support' => 'Support',
         'marketing' => 'Marketing',
         'content' => 'Content',
         'people' => 'People',
@@ -114,6 +115,7 @@ return [
         'marketing' => 'SMS, WhatsApp & marketing',
         'seo' => 'SEO',
         'reviews' => 'Reviews & questions',
+        'support' => 'Support tickets',
     ],
     'seo' => [
         'title' => 'SEO title',
@@ -369,5 +371,27 @@ return [
         'label' => 'Review', 'plural' => 'Reviews',
         'question' => 'Question', 'questions' => 'Product questions',
         'statuses' => ['pending' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Rejected', 'published' => 'Published', 'hidden' => 'Hidden'],
+    ],
+    'content' => [
+        'pages' => ['label' => 'Page', 'plural' => 'Pages'],
+        'posts' => ['label' => 'Blog post', 'plural' => 'Blog posts'],
+        'post_categories' => ['label' => 'Blog category', 'plural' => 'Blog categories'],
+        'help_articles' => ['label' => 'Help article', 'plural' => 'Help articles'],
+        'help_categories' => ['label' => 'Help category', 'plural' => 'Help categories'],
+        'statuses' => ['draft' => 'Draft', 'published' => 'Published', 'scheduled' => 'Scheduled'],
+        'templates' => ['default' => 'Standard (with title)', 'full_width' => 'Full width', 'landing' => 'Landing page (no header menu)'],
+        'placements' => ['footer' => 'Footer menu', 'legal' => 'Footer: legal links'],
+        'landing_tab' => 'Landing page',
+        'landing_hint' => 'Optional sections shown on the product page under the buy box: features, video, FAQ, testimonials, countdown... Leave empty for the standard product page.',
+        'blocks' => [
+            'hero' => 'Hero banner', 'rich_text' => 'Text', 'features' => 'Features', 'image' => 'Image', 'video' => 'Video',
+            'gallery' => 'Gallery', 'faq' => 'FAQ', 'testimonials' => 'Testimonials', 'cta' => 'Call to action',
+            'products' => 'Products', 'buy_box' => 'Buy box', 'stats' => 'Numbers', 'steps' => 'Steps', 'countdown' => 'Countdown',
+        ],
+    ],
+    'tickets' => [
+        'label' => 'Ticket', 'plural' => 'Support tickets',
+        'statuses' => ['open' => 'Waiting for us', 'answered' => 'Answered', 'on_hold' => 'On hold', 'closed' => 'Closed'],
+        'priorities' => ['low' => 'Low', 'normal' => 'Normal', 'high' => 'High', 'urgent' => 'Urgent'],
     ],
 ];

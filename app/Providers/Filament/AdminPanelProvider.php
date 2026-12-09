@@ -75,6 +75,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 'catalog' => NavigationGroup::make(fn () => __('admin.nav.catalog')),
                 'sales' => NavigationGroup::make(fn () => __('admin.nav.sales')),
+                'support' => NavigationGroup::make(fn () => __('admin.nav.support')),
                 'marketing' => NavigationGroup::make(fn () => __('admin.nav.marketing')),
                 'content' => NavigationGroup::make(fn () => __('admin.nav.content')),
                 'people' => NavigationGroup::make(fn () => __('admin.nav.people')),

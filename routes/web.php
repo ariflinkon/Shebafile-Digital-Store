@@ -6,6 +6,10 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\Content\BlogController;
+use App\Http\Controllers\Content\HelpController;
+use App\Http\Controllers\Content\PageController;
+use App\Http\Controllers\Content\SupportController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\MarketingController;
@@ -81,6 +85,26 @@ Route::get('/product/{product:slug}/questions', [ReviewController::class, 'quest
 Route::post('/product/{product:slug}/questions', [ReviewController::class, 'ask'])->middleware('throttle:5,1')->name('questions.store');
 
 /*
+| Content: blog, help center, support tickets. Static pages are the fallback route at the very end.
+*/
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/category/{category:slug}', [BlogController::class, 'category'])->name('blog.category');
+Route::get('/blog/{post:slug}', [BlogController::class, 'show'])->name('blog.show');
+
+Route::get('/help', [HelpController::class, 'index'])->name('help.index');
+Route::get('/help/search', [HelpController::class, 'search'])->middleware('throttle:60,1')->name('help.search');
+Route::post('/help/article/{article}/feedback', [HelpController::class, 'feedback'])->whereNumber('article')->middleware('throttle:20,1')->name('help.feedback');
+Route::get('/help/{category:slug}', [HelpController::class, 'category'])->name('help.category');
+Route::get('/help/{category:slug}/{slug}', [HelpController::class, 'article'])->name('help.article');
+
+Route::get('/support', [SupportController::class, 'create'])->name('support.create');
+Route::post('/support', [SupportController::class, 'store'])->middleware('throttle:5,10')->name('support.store');
+Route::get('/support/tickets/{ticket}', [SupportController::class, 'show'])->middleware('throttle:60,1')->name('support.show');
+Route::post('/support/tickets/{ticket}/reply', [SupportController::class, 'reply'])->middleware('throttle:10,1')->name('support.reply');
+Route::get('/support/tickets/{ticket}/files/{message}/{index}', [SupportController::class, 'attachment'])
+    ->whereNumber(['message', 'index'])->middleware('throttle:30,1')->name('support.attachment');
+
+/*
 | Marketing: e-mail open pixel, tracked clicks, unsubscribe (signed links), newsletter double opt-in.
 */
 Route::get('/m/o/{token}', [MarketingController::class, 'open'])->middleware('throttle:120,1')->name('marketing.open');
@@ -145,8 +169,15 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/licenses', [AccountController::class, 'licenses'])->name('licenses');
         Route::get('/courses', [CourseController::class, 'index'])->name('courses');
         Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
+        Route::get('/tickets', [SupportController::class, 'index'])->name('tickets');
         Route::get('/profile', [AccountController::class, 'profile'])->name('profile');
         Route::put('/profile', [AccountController::class, 'updateProfile'])->name('profile.update');
         Route::put('/password', [AccountController::class, 'updatePassword'])->name('password.update');
     });
 });
+
+/*
+| Static pages (/about, /privacy-policy, ...). Fallback = only when no other route matched,
+| so pages never hide a real route; unknown slugs go to the 404 handler (redirects + 404 log).
+*/
+Route::fallback([PageController::class, 'show']);

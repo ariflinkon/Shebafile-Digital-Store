@@ -234,6 +234,13 @@ return [
             'questions_auto_publish' => false,
         ],
 
+        // Support tickets.
+        'support' => [
+            'allow_guests' => true,     // visitors without an account can open a ticket (they get a private link)
+            'notify_email' => null,     // new tickets and customer replies go here (empty = general.support_email)
+            'auto_close_days' => 7,     // answered tickets close after this many days without a reply (0 = never)
+        ],
+
         'seo' => [
             'title_separator' => ' | ',
             'default_description' => [
