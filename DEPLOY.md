@@ -82,6 +82,26 @@ cd ~/domains/shebafile.com/shebafile && php artisan schedule:run >> /dev/null 2>
 
 শিডিউলার প্রতি মিনিটে কিউ খালি করে (সর্বোচ্চ ৫৫ সেকেন্ড), তাই আলাদা কিউ ওয়ার্কার লাগে না।
 
+## ৫ক. পুরোনো WooCommerce ডেটা আনা (শুধু একবার)
+
+পুরোনো সাইটের প্রোডাক্ট, কাস্টমার ও অর্ডার (আসল স্ট্যাটাসসহ) নতুন ডাটাবেজে আনতে, ইনস্টলের পরে **একবার** চালান। কোনো কাস্টমারকে কোনো ইমেইল যাবে না।
+
+1. দুটো CSV (`wc-products.csv`, `orders_full.csv`) File Manager দিয়ে `~/import/` ফোল্ডারে রাখুন (public_html-এর বাইরে)।
+2. চালান:
+
+```bash
+cd ~/domains/shebafile.com/shebafile
+php artisan shebafile:import-legacy \
+  --products=~/import/wc-products.csv --orders=~/import/orders_full.csv \
+  --wp-uploads=~/domains/shebafile.com/public_html_old/wp-content/uploads
+```
+
+`--wp-uploads` দিলে পুরোনো প্রোডাক্টের ছবি ও ডাউনলোড ফাইল নতুন সাইটে কপি হয়। আগে দেখে নিতে চাইলে শেষে `--dry-run` যোগ করুন (কিছু সেভ হয় না)। দুবার চালালেও ডুপ্লিকেট হয় না।
+
+3. শেষ হলে `~/import/` ফোল্ডারের CSV মুছে দিন (এতে কাস্টমারের ব্যক্তিগত তথ্য আছে)।
+
+ইমপোর্ট করা কাস্টমারদের পাসওয়ার্ড নেই; তারা Google/Facebook দিয়ে অথবা "পাসওয়ার্ড ভুলে গেছি" থেকে লগইন করবেন। যে অর্ডারের প্রোডাক্ট পুরোনো ক্যাটালগে আর নেই, সেগুলো "Draft + Hidden" প্রোডাক্ট হিসেবে তৈরি হয়; অ্যাডমিন → Products-এ Source = import ফিল্টারে দেখা যাবে।
+
 ## ৬. লাইভের আগে অ্যাডমিনে যা সেট করবেন
 
 | জায়গা | কী করবেন |
@@ -119,5 +139,6 @@ php artisan up
 3. `.env` as above: `APP_DEBUG=false`, MySQL, `CACHE_STORE=file`, `QUEUE_CONNECTION=database`, Hostinger SMTP.
 4. `php artisan shebafile:install --email=you@shebafile.com`, then `php artisan optimize`. Staff must set up 2FA at first sign-in.
 5. Cron every minute: `php artisan schedule:run` (drains the database queue; no daemon needed).
+5a. One-time import of the old WooCommerce shop (no e-mails are sent): put the two CSVs in `~/import/`, run `php artisan shebafile:import-legacy --products=~/import/wc-products.csv --orders=~/import/orders_full.csv --wp-uploads=~/domains/shebafile.com/public_html_old/wp-content/uploads` (add `--dry-run` to preview), then delete the CSVs.
 6. In `/admin`: General, Language & currency, Currencies (real USD rate), Login (Google/Facebook keys), E-mail.
 7. Cloudflare in front is recommended (free country header, CDN).

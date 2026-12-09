@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Slug;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+
+/**
+ * A digital product. Every product is a one-time purchase; prices are BDT.
+ * Translatable fields (name, descriptions, purchase note) are {"bn": "...", "en": "..."}.
+ */
+class Product extends Model
+{
+    use LogsActivity, SoftDeletes;
+
+    public const TYPES = ['download', 'course', 'software', 'bundle', 'external_link', 'lead_magnet', 'membership'];
+
+    public const STATUSES = ['draft', 'published', 'scheduled', 'private'];
+
+    public const VISIBILITIES = ['catalog_search', 'catalog', 'search', 'hidden'];
+
+    public const RELATION_TYPES = ['related', 'upsell', 'cross_sell', 'frequently_bought', 'downsell', 'order_bump'];
+
+    protected $fillable = [
+        'type', 'status', 'visibility', 'name', 'slug', 'sku', 'short_description', 'description',
+        'regular_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'usd_price', 'is_featured',
+        'is_preorder', 'available_at', 'waitlist_enabled', 'sold_individually',
+        'access_type', 'access_days', 'download_limit', 'download_expiry_days', 'purchase_note', 'external_delivery',
+        'thumbnail', 'gallery', 'demo_video_url', 'live_preview_url', 'sample_file',
+        'allow_reviews', 'attributes', 'seo', 'tracking', 'meta', 'sort', 'published_at', 'source', 'legacy_id', 'created_by',
+    ];
+
+    protected $attributes = [
+        'type' => 'download',
+        'status' => 'draft',
+        'visibility' => 'catalog_search',
+        'access_type' => 'lifetime',
+        'source' => 'admin',
+        'regular_price' => 0,
+        'sold_individually' => true,
+        'allow_reviews' => true,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'name' => 'array',
+            'short_description' => 'array',
+            'description' => 'array',
+            'purchase_note' => 'array',
+            'external_delivery' => 'array',
+            'gallery' => 'array',
+            'attributes' => 'array',
+            'seo' => 'array',
+            'tracking' => 'array',
+            'meta' => 'array',
+            'regular_price' => 'decimal:2',
+            'sale_price' => 'decimal:2',
+            'usd_price' => 'decimal:2',
+            'rating_avg' => 'decimal:2',
+            'sale_starts_at' => 'datetime',
+            'sale_ends_at' => 'datetime',
+            'available_at' => 'datetime',
+            'published_at' => 'datetime',
+            'is_featured' => 'boolean',
+            'is_preorder' => 'boolean',
+            'waitlist_enabled' => 'boolean',
+            'sold_individually' => 'boolean',
+            'allow_reviews' => 'boolean',
+            'access_days' => 'integer',
+            'download_limit' => 'integer',
+            'download_expiry_days' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Product $product) {
+            if (blank($product->slug)) {
+                $product->slug = Slug::unique(static::class, Slug::source($product->name), $product->getKey());
+            }
+            if ($product->status === 'published' && ! $product->published_at) {
+                $product->published_at = now();
+            }
+            if ($product->access_type !== 'limited') {
+                $product->access_days = null;
+            }
+        });
+    }
+
+    // ── Relations ────────────────────────────────────────────────────────────
+
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class)->withPivot('is_primary');
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('sort');
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(ProductFile::class)->orderBy('sort');
+    }
+
+    /** Products included in this bundle. */
+    public function bundleProducts(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'bundle_items', 'bundle_id', 'product_id')->withPivot('sort')->orderByPivot('sort');
+    }
+
+    /** Related / upsell / cross-sell / order bump … products. */
+    public function relatedProducts(?string $type = null): BelongsToMany
+    {
+        $relation = $this->belongsToMany(self::class, 'product_relations', 'product_id', 'related_product_id')
+            ->withPivot(['type', 'special_price', 'sort'])->orderByPivot('sort');
+
+        return $type ? $relation->wherePivot('type', $type) : $relation;
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    // ── Scopes ───────────────────────────────────────────────────────────────
+
+    /** Live products: published (or scheduled whose time has come). */
+    public function scopeLive(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('status', 'published')
+            ->orWhere(fn (Builder $q) => $q->where('status', 'scheduled')->where('published_at', '<=', now())));
+    }
+
+    /** Shown in shop listings. */
+    public function scopeInCatalog(Builder $query): Builder
+    {
+        return $query->live()->whereIn('visibility', ['catalog_search', 'catalog']);
+    }
+
+    public function scopeSearchable(Builder $query): Builder
+    {
+        return $query->live()->whereIn('visibility', ['catalog_search', 'search']);
+    }
+
+    // ── Pricing ──────────────────────────────────────────────────────────────
+
+    public function isOnSale(): bool
+    {
+        if ($this->sale_price === null || (float) $this->sale_price >= (float) $this->regular_price) {
+            return false;
+        }
+
+        return (! $this->sale_starts_at || $this->sale_starts_at->isPast())
+            && (! $this->sale_ends_at || $this->sale_ends_at->isFuture());
+    }
+
+    /** Price the customer pays now (BDT). */
+    public function price(): float
+    {
+        return $this->isOnSale() ? (float) $this->sale_price : (float) $this->regular_price;
+    }
+
+    public function discountPercent(): int
+    {
+        return $this->isOnSale() && (float) $this->regular_price > 0
+            ? (int) round(100 - ($this->price() / (float) $this->regular_price * 100))
+            : 0;
+    }
+
+    public function isFree(): bool
+    {
+        return $this->price() <= 0;
+    }
+
+    public function isLive(): bool
+    {
+        return $this->status === 'published'
+            || ($this->status === 'scheduled' && $this->published_at?->isPast());
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'status', 'visibility', 'regular_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'type'])
+            ->logOnlyDirty()->dontSubmitEmptyLogs()->useLogName('catalog');
+    }
+}
