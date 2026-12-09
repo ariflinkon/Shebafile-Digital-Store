@@ -226,6 +226,14 @@ return [
             'abandoned_after_minutes' => 30,  // a checkout counts as abandoned after this
         ],
 
+        // Reviews and questions (switch them off in Features).
+        'reviews' => [
+            'buyers_only' => true,          // only customers who bought the product can review it
+            'auto_approve' => false,        // false = staff approve each review before it shows
+            'auto_approve_min_rating' => 4, // with auto_approve: verified reviews with at least this many stars go live at once
+            'questions_auto_publish' => false,
+        ],
+
         'seo' => [
             'title_separator' => ' | ',
             'default_description' => [

@@ -16,6 +16,8 @@ use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\DownloadController;
 use App\Http\Controllers\Shop\PaymentController;
+use App\Http\Controllers\Shop\ReviewController;
+use App\Http\Controllers\Shop\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -72,6 +74,13 @@ Route::get('/payment/test/{transaction}', [PaymentController::class, 'test'])->n
 Route::post('/payment/test/{transaction}', [PaymentController::class, 'testSettle'])->name('payment.test.settle');
 
 /*
+| Reviews (buyers only by default, moderated) and questions on product pages.
+*/
+Route::get('/product/{product:slug}/reviews', [ReviewController::class, 'index'])->middleware('throttle:60,1')->name('reviews.index');
+Route::get('/product/{product:slug}/questions', [ReviewController::class, 'questions'])->middleware('throttle:60,1')->name('questions.index');
+Route::post('/product/{product:slug}/questions', [ReviewController::class, 'ask'])->middleware('throttle:5,1')->name('questions.store');
+
+/*
 | Marketing: e-mail open pixel, tracked clicks, unsubscribe (signed links), newsletter double opt-in.
 */
 Route::get('/m/o/{token}', [MarketingController::class, 'open'])->middleware('throttle:120,1')->name('marketing.open');
@@ -121,6 +130,8 @@ Route::middleware('auth:web')->group(function () {
     Route::middleware('verified.when_required')->group(function () {
         Route::get('/learn/{product:slug}', [CourseController::class, 'start'])->name('learn.start');
         Route::post('/learn/{product:slug}/{lesson}/complete', [CourseController::class, 'complete'])->whereNumber('lesson')->name('learn.complete');
+        Route::post('/product/{product:slug}/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
+        Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->whereNumber('product')->middleware('throttle:60,1')->name('wishlist.toggle');
     });
 
     /*
@@ -133,6 +144,7 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/downloads', [AccountController::class, 'downloads'])->name('downloads');
         Route::get('/licenses', [AccountController::class, 'licenses'])->name('licenses');
         Route::get('/courses', [CourseController::class, 'index'])->name('courses');
+        Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
         Route::get('/profile', [AccountController::class, 'profile'])->name('profile');
         Route::put('/profile', [AccountController::class, 'updateProfile'])->name('profile.update');
         Route::put('/password', [AccountController::class, 'updatePassword'])->name('password.update');

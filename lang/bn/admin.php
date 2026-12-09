@@ -113,6 +113,7 @@ return [
         'tracking' => 'পিক্সেল ও ট্র্যাকিং',
         'marketing' => 'SMS, WhatsApp ও মার্কেটিং',
         'seo' => 'SEO',
+        'reviews' => 'রিভিউ ও প্রশ্ন',
     ],
     'seo' => [
         'title' => 'SEO টাইটেল',
@@ -363,5 +364,10 @@ return [
             'draft' => 'ড্রাফট', 'scheduled' => 'নির্ধারিত', 'sending' => 'পাঠানো হচ্ছে', 'sent' => 'পাঠানো হয়েছে', 'cancelled' => 'বাতিল',
             'queued' => 'অপেক্ষমাণ', 'failed' => 'ব্যর্থ', 'skipped' => 'বাদ',
         ],
+    ],
+    'reviews' => [
+        'label' => 'রিভিউ', 'plural' => 'রিভিউ',
+        'question' => 'প্রশ্ন', 'questions' => 'প্রোডাক্টের প্রশ্ন',
+        'statuses' => ['pending' => 'অপেক্ষমাণ', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল', 'published' => 'প্রকাশিত', 'hidden' => 'লুকানো'],
     ],
 ];
