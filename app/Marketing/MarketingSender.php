@@ -5,8 +5,7 @@ namespace App\Marketing;
 use App\Jobs\SendMarketingMessage;
 use App\Marketing\Channels\Channel;
 use App\Marketing\Channels\EmailChannel;
-use App\Marketing\Channels\SmsChannel;
-use App\Marketing\Channels\WhatsAppChannel;
+use App\Marketing\Channels\GatewayChannel;
 use App\Models\AbandonedCart;
 use App\Models\Entitlement;
 use App\Models\MarketingMessage;
@@ -24,8 +23,7 @@ class MarketingSender
     public function channel(string $name): Channel
     {
         return match ($name) {
-            'sms' => app(SmsChannel::class),
-            'whatsapp' => app(WhatsAppChannel::class),
+            'sms', 'whatsapp' => app(GatewayChannel::class, ['channel' => $name]),
             default => app(EmailChannel::class),
         };
     }

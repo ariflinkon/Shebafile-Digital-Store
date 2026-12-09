@@ -82,6 +82,18 @@ cd ~/domains/shebafile.com/shebafile && php artisan schedule:run >> /dev/null 2>
 
 শিডিউলার প্রতি মিনিটে কিউ খালি করে (সর্বোচ্চ ৫৫ সেকেন্ড), তাই আলাদা কিউ ওয়ার্কার লাগে না।
 
+**WhatsApp সার্ভার (নিজের নম্বর থেকে WhatsApp পাঠাতে চাইলে):** দ্বিতীয় একটা cron job, এটাও **প্রতি মিনিটে**:
+
+```
+/bin/sh ~/domains/shebafile.com/shebafile/whatsapp-server/run.sh
+```
+
+এটা হোস্টিংয়ের Node.js 22 দিয়ে বিল্ট-ইন WhatsApp সার্ভার চালু রাখে, বন্ধ হয়ে গেলে আবার চালু করে। তারপর অ্যাডমিনে **Settings → SMS & WhatsApp**-এ WhatsApp চালু করুন, **Marketing → SMS & WhatsApp senders → Add WhatsApp number** দিয়ে নম্বর যোগ করুন, **Link WhatsApp** চাপুন আর ফোনের WhatsApp → Linked devices দিয়ে QR স্ক্যান করুন।
+
+**SMS (নিজের সিম থেকে):** অ্যান্ড্রয়েড ফোনে GeckoX অ্যাপটা (একই অ্যাপ একাধিক ওয়েবসাইট চালায়) খুলে **Marketing → SMS & WhatsApp senders → Add SMS phone → Pair**-এর QR স্ক্যান করুন। কোনো SMS প্রোভাইডার লাগে না।
+
+**ইমেইল:** **Settings → E-mail**-এ পাঠানোর সার্ভিস বাছুন (নিজের মেইলবক্স SMTP, PHP mail, Brevo বা SendLayer) আর **Spam check**-এ যে DNS রেকর্ড Missing দেখায় সেগুলো hPanel → DNS-এ যোগ করুন।
+
 ## ৫ক. পুরোনো WooCommerce ডেটা আনা (শুধু একবার)
 
 পুরোনো সাইটের প্রোডাক্ট, কাস্টমার ও অর্ডার (আসল স্ট্যাটাসসহ) নতুন ডাটাবেজে আনতে, ইনস্টলের পরে **একবার** চালান। কোনো কাস্টমারকে কোনো ইমেইল যাবে না।

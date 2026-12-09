@@ -50,6 +50,8 @@ return [
         'auth.google_client_secret',
         'auth.facebook_client_secret',
         'mail.password',
+        'mail.brevo_key',
+        'mail.sendlayer_key',
         'locale.geo_api_key',
         'payments.eps_password',
         'payments.eps_hash_key',
@@ -57,8 +59,6 @@ return [
         'tracking.fb_access_token',
         'tracking.ga4_api_secret',
         'tracking.tiktok_access_token',
-        'marketing.sms_api_key',
-        'marketing.whatsapp_token',
     ],
 
     /*
@@ -116,8 +116,12 @@ return [
             'auto_create_account_after_guest_checkout' => true,
         ],
 
+        // E-mail (Admin → Settings → E-mail). Drivers: env (.env file) | smtp (your mailbox on the website's
+        // server, like WP Mail SMTP) | php (PHP mail(), WordPress's default) | brevo | sendlayer.
         'mail' => [
-            'override' => false,           // false = use .env mail settings
+            'driver' => null,              // null = "smtp" when the old override switch is on, else "env"
+            'marketing_driver' => 'same',  // campaigns / automations can use another driver (e.g. Brevo)
+            'override' => false,           // old switch, kept for saved settings
             'host' => 'smtp.hostinger.com',
             'port' => 465,
             'scheme' => 'smtps',
@@ -125,6 +129,10 @@ return [
             'password' => null,
             'from_address' => 'hello@shebafile.com',
             'from_name' => 'ShebaFile',
+            'reply_to' => null,
+            'brevo_key' => null,
+            'sendlayer_key' => null,
+            'dkim_selector' => null,
         ],
 
         // Feature switches. Every product is a one-time purchase; there are no subscriptions.
@@ -208,20 +216,9 @@ return [
 
         // Marketing only: SMS and WhatsApp never carry product delivery.
         'marketing' => [
-            'sms_enabled' => false,
-            'sms_provider' => 'bulksmsbd',    // bulksmsbd | smsnetbd | custom
-            'sms_url' => null,                // custom: https://…?key={api_key}&to={to}&msg={message}&from={sender_id}
-            'sms_method' => 'GET',            // GET | POST
-            'sms_api_key' => null,
-            'sms_sender_id' => null,
-            'sms_success_contains' => null,   // text the provider's answer contains when the SMS was accepted
-            'whatsapp_enabled' => false,
-            'whatsapp_phone_number_id' => null,
-            'whatsapp_token' => null,         // permanent system-user token (Meta Business)
-            'whatsapp_graph_version' => 'v26.0',
             'utm_source' => 'shebafile',
             'sends_per_minute' => 60,         // campaign speed (shared hosting mail limits)
-            'quiet_start' => 22,              // no SMS / WhatsApp from 10 PM …
+            'quiet_start' => 22,              // no marketing SMS / WhatsApp from 10 PM …
             'quiet_end' => 9,                 // … to 9 AM (Bangladesh time)
             'double_opt_in' => true,          // newsletter sign-ups confirm by e-mail first
             'abandoned_after_minutes' => 30,  // a checkout counts as abandoned after this
@@ -233,6 +230,28 @@ return [
             'auto_approve' => false,        // false = staff approve each review before it shows
             'auto_approve_min_rating' => 4, // with auto_approve: verified reviews with at least this many stars go live at once
             'questions_auto_publish' => false,
+        ],
+
+        // Own SMS / WhatsApp gateway (no third-party provider): the Android SMS app with your SIM and the WhatsApp
+        // server on this hosting fetch the queued messages (Admin → Marketing → Senders; docs/sms-gateway-api.md).
+        'sms' => [
+            'enabled' => false,             // send SMS through paired Android phones
+            'whatsapp_enabled' => false,    // send WhatsApp through the linked number
+            'default_per_minute' => 6,      // new SMS phone limits (operators block bursts)
+            'default_per_day' => 200,
+            'whatsapp_per_minute' => 3,     // new WhatsApp number limits: start low, raise slowly
+            'whatsapp_per_day' => 100,
+            'poll_seconds' => 20,
+            'heartbeat_seconds' => 300,
+            'send_gap_ms' => 3000,
+            'claim_batch' => 5,
+            'claim_timeout_minutes' => 10,  // unreported messages go back to the queue
+            'max_attempts' => 3,
+            'ttl_hours' => 48,              // a message nobody could send in time is dropped
+            'pairing_minutes' => 15,
+            'stop_keywords' => 'stop,unsubscribe,বন্ধ',
+            'start_keywords' => 'start,চালু',
+            'marketing_footer' => ['bn' => 'বন্ধ করতে STOP লিখুন', 'en' => 'Reply STOP to opt out'],
         ],
 
         // Invoices (PDF from the order page, the account and the admin; attached to the delivery e-mail).
