@@ -154,8 +154,8 @@ class DeliveryService
     protected function productsFor(OrderItem $item): Collection
     {
         $product = $item->product;
-        if (! $product) {
-            return collect();
+        if (! $product || $product->type === 'gift_card') {
+            return collect(); // gift cards are delivered as codes (GiftCardService), not downloads
         }
 
         // A bundle gives access to itself (it may carry its own files) and to every product in it.

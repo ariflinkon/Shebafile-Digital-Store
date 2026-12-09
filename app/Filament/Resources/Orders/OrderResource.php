@@ -108,6 +108,8 @@ class OrderResource extends Resource
                     Grid::make(['default' => 2, 'md' => 5])->schema([
                         TextEntry::make('subtotal')->label(__('admin.orders.subtotal'))->formatStateUsing(fn ($state) => static::bdt($state)),
                         TextEntry::make('discount_total')->label(__('admin.orders.discount'))->formatStateUsing(fn ($state) => '− '.static::bdt($state)),
+                        TextEntry::make('gift_card_total')->label(__('checkout.gift_card.paid_with'))->formatStateUsing(fn ($state) => '− '.static::bdt($state))
+                            ->visible(fn ($record) => (float) $record->gift_card_total > 0),
                         TextEntry::make('fee_total')->label(__('admin.orders.fees'))->formatStateUsing(fn ($state) => static::bdt($state)),
                         TextEntry::make('refunded_total')->label(__('admin.orders.refunded'))->formatStateUsing(fn ($state) => static::bdt($state)),
                         TextEntry::make('total')->label(__('admin.orders.total'))->weight('bold')->size('lg')->formatStateUsing(fn ($state) => static::bdt($state)),

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Models\BlocklistEntry;
 use App\Models\Coupon;
+use App\Models\GiftCard;
 use App\Models\Order;
 use App\Payments\PaymentException;
 use App\Payments\PaymentManager;
@@ -13,6 +14,7 @@ use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\CouponValidator;
 use App\Services\Checkout\PaymentService;
 use App\Services\Delivery\DeliveryService;
+use App\Services\GiftCards\GiftCardService;
 use App\Services\Tracking\Identity;
 use App\Services\Tracking\Tracker;
 use Illuminate\Http\RedirectResponse;
@@ -45,13 +47,18 @@ class CheckoutController extends Controller
             app(Tracker::class)->track('InitiateCheckout', Tracker::cartData($lines, $discount), identity: Identity::fromRequest($request));
         }
 
+        $giftCard = feature('gift_cards') ? GiftCard::findByCode($cart->giftCardCode()) : null;
+        $giftCardAmount = $giftCard ? app(GiftCardService::class)->usable($giftCard, max(0, $cart->subtotal() - $discount)) : 0.0;
+
         return view('shop.checkout', [
             'lines' => $lines,
             'bumps' => $cart->bumps(),
             'coupon' => $coupon,
             'subtotal' => $cart->subtotal(),
             'discount' => $discount,
-            'total' => max(0, $cart->subtotal() - $discount),
+            'giftCard' => $giftCard,
+            'giftCardAmount' => $giftCardAmount,
+            'total' => max(0, round($cart->subtotal() - $discount - $giftCardAmount, 2)),
             'gateway' => $gateways->default(),
             'user' => $user,
             'checkoutToken' => Str::random(40),
@@ -90,7 +97,9 @@ class CheckoutController extends Controller
         }
 
         if ((float) $order->total <= 0) {
-            $payments->markPaid($order, 'free', __('checkout.free'));
+            (float) $order->gift_card_total > 0
+                ? $payments->markPaid($order, 'gift_card', __('checkout.gift_card.method'))
+                : $payments->markPaid($order, 'free', __('checkout.free'));
 
             return redirect()->to($this->receivedUrl($order));
         }

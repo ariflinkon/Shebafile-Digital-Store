@@ -3,6 +3,7 @@
 namespace App\Services\Checkout;
 
 use App\Models\Coupon;
+use App\Models\GiftCard;
 use App\Models\Product;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Collection;
@@ -17,10 +18,10 @@ class Cart
 
     public function __construct(protected Session $session) {}
 
-    /** @return array{items: array<int, int>, coupon: ?string} */
+    /** @return array{items: array<int, int>, coupon: ?string, gift_card: ?string} */
     protected function state(): array
     {
-        return $this->session->get(self::KEY, []) + ['items' => [], 'coupon' => null];
+        return $this->session->get(self::KEY, []) + ['items' => [], 'coupon' => null, 'gift_card' => null];
     }
 
     protected function put(array $state): void
@@ -85,6 +86,18 @@ class Cart
     {
         $state = $this->state();
         $state['coupon'] = $coupon?->code;
+        $this->put($state);
+    }
+
+    public function giftCardCode(): ?string
+    {
+        return $this->state()['gift_card'];
+    }
+
+    public function setGiftCard(?GiftCard $card): void
+    {
+        $state = $this->state();
+        $state['gift_card'] = $card?->code;
         $this->put($state);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Coupons;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Models\Affiliate;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Product;
@@ -79,6 +80,11 @@ class CouponResource extends Resource
                     ->options(fn () => Category::pathOptions()),
                 Toggle::make('exclude_sale_items')->label(__('admin.coupons.exclude_sale_items')),
                 Toggle::make('first_order_only')->label(__('admin.coupons.first_order_only')),
+                Select::make('affiliate_id')->label(__('Affiliate (gets the commission)'))->searchable()->native(false)
+                    ->visible(fn () => feature('affiliates'))
+                    ->options(fn () => Affiliate::query()->with('user:id,name')->where('status', 'active')->get()
+                        ->mapWithKeys(fn (Affiliate $a) => [$a->id => $a->user?->name.' ('.$a->code.')'])->all())
+                    ->helperText(__('Influencer code: every sale with this coupon credits this affiliate.')),
             ]),
             Section::make(__('admin.coupons.limits'))->columnSpan(['lg' => 1])->schema([
                 Toggle::make('is_active')->label(__('admin.common.active'))->default(true),

@@ -15,10 +15,12 @@ use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\Shop\AffiliateController;
 use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\DownloadController;
+use App\Http\Controllers\Shop\GiftCardController;
 use App\Http\Controllers\Shop\PaymentController;
 use App\Http\Controllers\Shop\ReviewController;
 use App\Http\Controllers\Shop\WishlistController;
@@ -52,6 +54,9 @@ Route::get('/feeds/{channel}.xml', [FeedController::class, 'products'])->whereIn
 Route::get('/cart', [CartController::class, 'show'])->name('cart');
 Route::post('/cart/coupon', [CartController::class, 'applyCoupon'])->middleware('throttle:10,1')->name('cart.coupon');
 Route::delete('/cart/coupon', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
+Route::post('/cart/gift-card', [CartController::class, 'applyGiftCard'])->middleware('throttle:10,1')->name('cart.gift-card');
+Route::delete('/cart/gift-card', [CartController::class, 'removeGiftCard'])->name('cart.gift-card.remove');
+Route::get('/gift-card/balance', [GiftCardController::class, 'balance'])->middleware('throttle:10,1')->name('gift-card.balance');
 Route::post('/cart/{product}', [CartController::class, 'add'])->name('cart.add');
 Route::delete('/cart/{product}', [CartController::class, 'remove'])->whereNumber('product')->name('cart.remove');
 // "Buy now" links for landing pages and ads: add to cart and go straight to checkout.
@@ -156,6 +161,12 @@ Route::middleware('auth:web')->group(function () {
         Route::post('/learn/{product:slug}/{lesson}/complete', [CourseController::class, 'complete'])->whereNumber('lesson')->name('learn.complete');
         Route::post('/product/{product:slug}/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
         Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->whereNumber('product')->middleware('throttle:60,1')->name('wishlist.toggle');
+
+        // Affiliate program (customer side).
+        Route::get('/affiliate', [AffiliateController::class, 'dashboard'])->name('affiliate.dashboard');
+        Route::post('/affiliate/apply', [AffiliateController::class, 'apply'])->middleware('throttle:5,1')->name('affiliate.apply');
+        Route::put('/affiliate/payout-details', [AffiliateController::class, 'payoutDetails'])->name('affiliate.payout-details');
+        Route::post('/affiliate/payouts', [AffiliateController::class, 'requestPayout'])->middleware('throttle:5,1')->name('affiliate.payout');
     });
 
     /*
@@ -170,6 +181,8 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/courses', [CourseController::class, 'index'])->name('courses');
         Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
         Route::get('/tickets', [SupportController::class, 'index'])->name('tickets');
+        Route::get('/gift-cards', [GiftCardController::class, 'index'])->name('gift-cards');
+        Route::post('/gift-cards/{card}/send', [GiftCardController::class, 'send'])->whereNumber('card')->middleware('throttle:10,1')->name('gift-cards.send');
         Route::get('/profile', [AccountController::class, 'profile'])->name('profile');
         Route::put('/profile', [AccountController::class, 'updateProfile'])->name('profile.update');
         Route::put('/password', [AccountController::class, 'updatePassword'])->name('password.update');

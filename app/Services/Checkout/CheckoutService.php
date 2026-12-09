@@ -6,9 +6,12 @@ use App\Http\Controllers\Shop\CartRecoveryController;
 use App\Http\Middleware\CaptureAttribution;
 use App\Models\AbandonedCart;
 use App\Models\Coupon;
+use App\Models\GiftCard;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Affiliates\AffiliateService;
+use App\Services\GiftCards\GiftCardService;
 use App\Services\Tracking\Identity;
 use App\Support\CurrencyManager;
 use App\Support\Phone;
@@ -56,11 +59,22 @@ class CheckoutService
 
         $subtotal = round($lines->sum(fn (CartLine $l) => $l->total()), 2);
         $total = max(0, round($subtotal - $discount, 2));
+
+        // Gift card pays for what it can; EPS charges the rest.
+        $giftCard = feature('gift_cards') ? GiftCard::findByCode($this->cart->giftCardCode()) : null;
+        if ($giftCard && ($problem = $giftCard->problem())) {
+            $this->cart->setGiftCard(null);
+            throw ValidationException::withMessages(['gift_card' => __('checkout.gift_card.'.$problem)]);
+        }
+        $giftAmount = $giftCard ? app(GiftCardService::class)->usable($giftCard, $total) : 0.0;
+        $total = round($total - $giftAmount, 2);
+
         $customer = $user ?? $this->customerFor($email, $data);
+        $affiliate = app(AffiliateService::class)->attribute($request, $coupon, $email, $customer);
         $currency = app(CurrencyManager::class);
         $displayCurrency = $currency->current();
 
-        return DB::transaction(function () use ($data, $lines, $email, $coupon, $discount, $subtotal, $total, $customer, $request, $currency, $displayCurrency) {
+        return DB::transaction(function () use ($data, $lines, $email, $coupon, $discount, $subtotal, $total, $customer, $request, $currency, $displayCurrency, $giftCard, $giftAmount, $affiliate) {
             $order = Order::create([
                 'checkout_token' => $data['checkout_token'],
                 'user_id' => $customer?->id,
@@ -70,6 +84,7 @@ class CheckoutService
                 'exchange_rate' => $displayCurrency === 'BDT' ? 1 : ($currency->get($displayCurrency)['rate'] ?? null),
                 'subtotal' => $subtotal,
                 'discount_total' => $discount,
+                'gift_card_total' => $giftAmount,
                 'total' => $total,
                 'coupon_codes' => $coupon ? [$coupon->code] : null,
                 'customer_name' => trim($data['name']),
@@ -85,8 +100,16 @@ class CheckoutService
                 'locale' => app()->getLocale(),
                 'created_via' => 'checkout',
                 // Browser ids for the server-side Purchase event that fires later, when EPS confirms.
-                'meta' => ['tracking' => Arr::except(Identity::fromRequest($request, $customer), ['email', 'phone', 'name'])],
+                'meta' => array_filter([
+                    'tracking' => Arr::except(Identity::fromRequest($request, $customer), ['email', 'phone', 'name']),
+                    'affiliate' => $affiliate,
+                    'gift_card' => $giftCard?->maskedCode(),
+                ]),
             ]);
+
+            if ($giftCard && $giftAmount > 0) {
+                app(GiftCardService::class)->charge($giftCard, $order, $giftAmount);
+            }
 
             $this->addItems($order, $lines, $discount);
 
