@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SmsOptouts;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\SmsOptout;
 use App\Services\Outreach\SmsGateway;
 use BackedEnum;
@@ -18,6 +19,8 @@ use UnitEnum;
 /** Numbers that get no marketing SMS or WhatsApp (they replied STOP, or were added here). */
 class SmsOptoutResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = SmsOptout::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-no-symbol';

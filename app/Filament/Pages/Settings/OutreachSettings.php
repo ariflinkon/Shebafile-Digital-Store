@@ -36,7 +36,7 @@ class OutreachSettings extends SettingsPage
 
     public static function getNavigationLabel(): string
     {
-        return __('SMS & WhatsApp');
+        return __('SMS & WhatsApp settings');
     }
 
     public function getTitle(): string

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Categories;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Category;
 use App\Support\Slug;
 use BackedEnum;
@@ -26,6 +27,7 @@ use UnitEnum;
 class CategoryResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'products';
 

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PostCategories;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\ContentFields;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\PostCategory;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -20,6 +21,7 @@ use UnitEnum;
 class PostCategoryResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'content';
 

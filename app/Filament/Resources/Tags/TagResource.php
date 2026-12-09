@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Tags;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Tag;
 use App\Support\Slug;
 use BackedEnum;
@@ -20,6 +21,7 @@ use UnitEnum;
 class TagResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'products';
 

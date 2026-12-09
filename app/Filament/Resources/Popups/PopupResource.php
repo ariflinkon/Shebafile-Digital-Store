@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Popups;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Coupon;
 use App\Models\Popup;
 use BackedEnum;
@@ -30,6 +31,7 @@ use UnitEnum;
 class PopupResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'marketing';
 

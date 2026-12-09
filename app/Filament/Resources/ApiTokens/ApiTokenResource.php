@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ApiTokens;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\ApiToken;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -18,6 +19,8 @@ use UnitEnum;
 /** REST API keys for n8n, Zapier, Make and scripts. The full key is shown once, when created. */
 class ApiTokenResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = ApiToken::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';

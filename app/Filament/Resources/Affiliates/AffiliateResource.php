@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Affiliates;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Affiliate;
 use App\Models\User;
 use App\Services\Affiliates\AffiliateService;
@@ -25,6 +26,7 @@ use UnitEnum;
 class AffiliateResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'affiliates';
 

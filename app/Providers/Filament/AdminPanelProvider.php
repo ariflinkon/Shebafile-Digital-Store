@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Support\AdminNavigation;
 use App\Http\Middleware\Admin\SetAdminLocale;
 use App\Notifications\Auth\AdminSignInCode;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -74,16 +75,10 @@ class AdminPanelProvider extends PanelProvider
             ->unsavedChangesAlerts()
             ->databaseTransactions()
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
-            ->navigationGroups([
-                'catalog' => NavigationGroup::make(fn () => __('admin.nav.catalog')),
-                'sales' => NavigationGroup::make(fn () => __('admin.nav.sales')),
-                'support' => NavigationGroup::make(fn () => __('admin.nav.support')),
-                'marketing' => NavigationGroup::make(fn () => __('admin.nav.marketing')),
-                'content' => NavigationGroup::make(fn () => __('admin.nav.content')),
-                'people' => NavigationGroup::make(fn () => __('admin.nav.people')),
-                'settings' => NavigationGroup::make(fn () => __('admin.nav.settings'))->collapsed(),
-                'system' => NavigationGroup::make(fn () => __('admin.nav.system'))->collapsed(),
-            ])
+            ->navigationGroups(collect(AdminNavigation::GROUPS)
+                ->mapWithKeys(fn (string $group) => [$group => NavigationGroup::make(fn () => __('admin.nav.'.$group))
+                    ->collapsed(in_array($group, ['settings', 'system', 'seo'], true))])
+                ->all())
             ->navigationItems([
                 NavigationItem::make('view_site')
                     ->label(fn () => __('admin.nav.view_site'))

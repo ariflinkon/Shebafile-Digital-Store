@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Tickets;
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Ticket;
 use App\Models\User;
 use BackedEnum;
@@ -27,6 +28,7 @@ use UnitEnum;
 class TicketResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'support';
 

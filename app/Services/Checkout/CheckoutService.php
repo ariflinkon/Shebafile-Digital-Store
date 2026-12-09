@@ -9,6 +9,7 @@ use App\Models\Coupon;
 use App\Models\GiftCard;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\GiftCards\GiftCardService;
@@ -162,8 +163,9 @@ class CheckoutService
         foreach ($lines as $line) {
             $order->items()->create([
                 'product_id' => $line->product->id,
-                'name' => t($line->product->name, 'bn') ?: t($line->product->name),
-                'sku' => $line->product->sku,
+                'variant_id' => $line->variant?->id,
+                'name' => $line->name('bn') ?: $line->name(),
+                'sku' => $line->variant?->sku ?: $line->product->sku,
                 'quantity' => $line->quantity,
                 'unit_price' => $line->unitPrice,
                 'total' => $line->total(),
@@ -216,6 +218,16 @@ class CheckoutService
     public static function productIds(Order $order): array
     {
         return $order->items->pluck('product_id')->filter()->all();
+    }
+
+    /** The chosen tier of a product (an active one), or null for its default. */
+    public static function findVariant(Product $product, mixed $variantId): ?ProductVariant
+    {
+        if (! filled($variantId) || ! is_numeric($variantId)) {
+            return null;
+        }
+
+        return $product->variants()->where('is_active', true)->whereKey((int) $variantId)->firstOr(fn () => abort(404));
     }
 
     public static function findLiveProduct(int|string $idOrSlug): Product

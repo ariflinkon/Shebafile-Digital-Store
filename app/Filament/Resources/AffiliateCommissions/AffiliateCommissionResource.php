@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AffiliateCommissions;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Affiliate;
 use App\Models\AffiliateCommission;
 use BackedEnum;
@@ -23,6 +24,7 @@ use UnitEnum;
 class AffiliateCommissionResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'affiliates';
 

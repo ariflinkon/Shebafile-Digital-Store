@@ -36,7 +36,7 @@ class CartController extends Controller
     public function add(Request $request, Cart $cart, Tracker $tracker, string $product): RedirectResponse
     {
         $found = CheckoutService::findLiveProduct($product);
-        $cart->add($found, (int) $request->input('quantity', 1));
+        $cart->add($found, (int) $request->input('quantity', 1), CheckoutService::findVariant($found, $request->input('variant')));
         ProductDailyStat::cart($found);
         $tracker->track('AddToCart', Tracker::productData($found), identity: Identity::fromRequest($request));
 
@@ -48,7 +48,7 @@ class CartController extends Controller
     public function buy(Request $request, Cart $cart, Tracker $tracker, string $product): RedirectResponse
     {
         $found = CheckoutService::findLiveProduct($product);
-        $cart->add($found);
+        $cart->add($found, 1, CheckoutService::findVariant($found, $request->input('variant')));
         ProductDailyStat::cart($found);
         $tracker->track('AddToCart', Tracker::productData($found), identity: Identity::fromRequest($request));
 

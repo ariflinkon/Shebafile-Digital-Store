@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Webhooks;
 
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Webhook;
 use App\Services\Integrations\WebhookDispatcher;
 use BackedEnum;
@@ -27,6 +28,8 @@ use UnitEnum;
  */
 class WebhookResource extends Resource
 {
+    use PlacedInNavigation;
+
     protected static ?string $model = Webhook::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bolt';

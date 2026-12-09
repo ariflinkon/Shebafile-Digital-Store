@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Pages;
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\BlockBuilder;
 use App\Filament\Support\ContentFields;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Page;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -31,6 +32,7 @@ use UnitEnum;
 class PageResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'content';
 

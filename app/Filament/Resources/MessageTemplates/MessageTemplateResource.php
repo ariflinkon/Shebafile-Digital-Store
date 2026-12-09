@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MessageTemplates;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Marketing\MarketingSender;
 use App\Models\Automation;
 use App\Models\Campaign;
@@ -32,6 +33,7 @@ use UnitEnum;
 class MessageTemplateResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'marketing';
 
@@ -113,7 +115,7 @@ class MessageTemplateResource extends Resource
         $sender = app(MarketingSender::class);
         $channel = $sender->channel($template->channel);
         if (! $channel->available()) {
-            Notification::make()->title(__('This channel is switched off or not set up (Settings → SMS, WhatsApp & marketing).'))->warning()->send();
+            Notification::make()->title(__('This channel is switched off or not set up (Channels → E-mail settings / SMS & WhatsApp settings).'))->warning()->send();
 
             return;
         }

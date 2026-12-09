@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Coupons;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
+use App\Filament\Support\PlacedInNavigation;
 use App\Models\Affiliate;
 use App\Models\Category;
 use App\Models\Coupon;
@@ -32,6 +33,7 @@ use UnitEnum;
 class CouponResource extends Resource
 {
     use AuthorizesWithPermissions;
+    use PlacedInNavigation;
 
     protected static string $permissionGroup = 'coupons';
 
