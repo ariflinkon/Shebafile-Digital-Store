@@ -80,8 +80,6 @@ class AdminNavigation
 
             // SEO and tracking.
             Settings\SeoSettings::class => ['seo', 1],
-            R\Redirects\RedirectResource::class => ['seo', 2],
-            R\NotFoundLogs\NotFoundLogResource::class => ['seo', 3],
             Settings\TrackingSettings::class => ['seo', 4],
             R\TrackingEvents\TrackingEventResource::class => ['seo', 5],
 

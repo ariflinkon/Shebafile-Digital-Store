@@ -31,11 +31,6 @@ class HelpArticle extends Model
         return $this->belongsTo(HelpCategory::class, 'help_category_id');
     }
 
-    public function urlAttributes(): array
-    {
-        return ['slug', 'help_category_id'];
-    }
-
     public function url(?string $locale = null): string
     {
         $category = $this->relationLoaded('category') && $this->category?->id === $this->help_category_id

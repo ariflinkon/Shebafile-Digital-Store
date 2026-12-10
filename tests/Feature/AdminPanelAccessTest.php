@@ -128,7 +128,8 @@ class AdminPanelAccessTest extends TestCase
         $this->assertStringNotContainsString('Hind Siliguri', $html);
         // Same type as the storefront.
         $this->assertStringContainsString('Plus Jakarta Sans', $html);
-        $this->assertStringContainsString('Anek+Bangla', $html);
+        $this->assertStringContainsString('/store/fonts/fonts.css', $html); // self-hosted, no Google request
+        $this->assertStringNotContainsString('fonts.googleapis.com', $html);
     }
 
     public function test_admin_email_sign_in_code_is_sent_at_once_even_with_a_database_queue(): void

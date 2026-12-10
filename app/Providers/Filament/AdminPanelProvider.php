@@ -11,6 +11,7 @@ use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Enums\GlobalSearchPosition;
 use Filament\Enums\UserMenuPosition;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -92,8 +93,9 @@ class AdminPanelProvider extends PanelProvider
                 'success' => Color::hex('#13804A'),
                 'danger' => Color::hex('#D3263F'),
             ])
-            // Same type as the storefront: Plus Jakarta Sans for Latin, Anek Bangla for Bangla.
-            ->font('Plus Jakarta Sans', url: 'https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap')
+            // Same type as the storefront (Plus Jakarta Sans + Anek Bangla), served from our own server: no Google request.
+            ->font('Plus Jakarta Sans', url: '/store/fonts/fonts.css', provider: LocalFontProvider::class,
+                preload: ['/store/fonts/plus-jakarta-sans-latin.woff2'])
             // Narrow, deep-coloured sidebar from the top of the page down, so the content area gets the width.
             // No top bar: search and the user menu live in the sidebar.
             ->topbar(false)
