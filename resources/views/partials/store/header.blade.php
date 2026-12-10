@@ -40,18 +40,8 @@
                         <a href="{{ $item['url'] ?: route('shop', ['deal' => 1]) }}">{{ $item['label'] }}<span class="bdg">{{ bn_digits($nav['sale_count']) }}</span></a>
                         @break
                     @default
-                        @if ($hasCols($item))
+                        @if ($item['children'])
                             <button type="button" data-mega="m{{ $i }}" aria-expanded="false" aria-controls="mega-m{{ $i }}">{{ $item['label'] }}<x-ico n="down"/></button>
-                        @elseif ($item['children'])
-                            <div class="mdd">
-                                <button type="button" aria-haspopup="true">{{ $item['label'] }}<x-ico n="down"/></button>
-                                <div class="mddm">
-                                    @foreach ($item['children'] as $child)
-                                        @if ($child['url'])<a href="{{ $child['url'] }}" @if ($child['new_tab']) target="_blank" rel="noopener" @endif>@if ($child['icon'])<x-ico n="{{ \App\Support\Storefront::heroIcon($child['icon']) }}" class="two"/>@endif{{ $child['label'] }}@if ($child['badge'])<span class="mbdg">{{ $child['badge'] }}</span>@endif</a>@endif
-                                    @endforeach
-                                    @if ($item['url'])<a class="mall" href="{{ $item['url'] }}">{{ __('store.view_all') }}<x-ico n="arrow"/></a>@endif
-                                </div>
-                            </div>
                         @elseif ($item['url'])
                             <a href="{{ $item['url'] }}" @if ($item['new_tab']) target="_blank" rel="noopener" @endif>{{ $item['label'] }}@if ($item['badge'])<span class="bdg">{{ $item['badge'] }}</span>@endif</a>
                         @endif
@@ -155,19 +145,32 @@
     @endif
 
     @foreach ($main as $i => $item)
-        @if ($item['display'] === 'links' && $hasCols($item))
+        @if ($item['display'] === 'links' && $item['children'])
             <div class="mega" id="mega-m{{ $i }}" hidden>
-                <div class="megain m-cols">
-                    @foreach (array_slice($item['children'], 0, 4) as $col)
-                        <div class="mcol">
-                            <h4>@if ($col['icon'])<x-ico n="{{ \App\Support\Storefront::heroIcon($col['icon']) }}" class="two"/>@endif
-                                @if ($col['url'])<a href="{{ $col['url'] }}" @if ($col['new_tab']) target="_blank" rel="noopener" @endif>{{ $col['label'] }}</a>@else{{ $col['label'] }}@endif</h4>
-                            @foreach ($col['children'] as $link)
-                                <a href="{{ $link['url'] }}" @if ($link['new_tab']) target="_blank" rel="noopener" @endif>{{ $link['label'] }}@if ($link['badge'])<span class="mbdg">{{ $link['badge'] }}</span>@endif</a>
+                @if ($hasCols($item))
+                    <div class="megain m-cols">
+                        @foreach (array_slice($item['children'], 0, 4) as $col)
+                            <div class="mcol">
+                                <h4>@if ($col['icon'])<x-ico n="{{ \App\Support\Storefront::heroIcon($col['icon']) }}" class="two"/>@endif
+                                    @if ($col['url'])<a href="{{ $col['url'] }}" @if ($col['new_tab']) target="_blank" rel="noopener" @endif>{{ $col['label'] }}</a>@else{{ $col['label'] }}@endif</h4>
+                                @foreach ($col['children'] as $link)
+                                    <a href="{{ $link['url'] }}" @if ($link['new_tab']) target="_blank" rel="noopener" @endif>{{ $link['label'] }}@if ($link['badge'])<span class="mbdg">{{ $link['badge'] }}</span>@endif</a>
+                                @endforeach
+                            </div>
+                        @endforeach
+                        @for ($c = min(4, count($item['children'])); $c < 4; $c++)<div></div>@endfor
+                @else
+                    {{-- Plain sub-links: a grid of icon tiles --}}
+                    <div class="megain m-links">
+                        <div class="mtiles">
+                            @foreach ($item['children'] as $link)
+                                @continue(! $link['url'])
+                                <a href="{{ $link['url'] }}" @if ($link['new_tab']) target="_blank" rel="noopener" @endif>
+                                    <x-ico n="{{ $link['icon'] ? \App\Support\Storefront::heroIcon($link['icon']) : \App\Support\Storefront::iconFor($link['label'].' '.$link['url']) }}" class="two"/>
+                                    <span>{{ $link['label'] }}</span>@if ($link['badge'])<span class="mbdg">{{ $link['badge'] }}</span>@endif</a>
                             @endforeach
                         </div>
-                    @endforeach
-                    @for ($c = min(4, count($item['children'])); $c < 4; $c++)<div></div>@endfor
+                @endif
                     @include('partials.store.promo', ['p' => $bestCourse ?? $nav['deal'], 'label' => $bestCourse ? __('store.types.course') : __('store.deal_label')])
                     @if ($item['url'])<div class="mfoot"><span><x-ico n="inf"/>{{ __('store.mega_note') }}</span><a class="lk" href="{{ $item['url'] }}">{{ __('store.view_all') }}<x-ico n="arrow"/></a></div>@endif
                 </div>

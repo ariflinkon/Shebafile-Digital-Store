@@ -406,6 +406,8 @@
             </section>
             @else
             <section id="order">
+                @php($bumpPos = setting('checkout.bump_position') ?: 'after_fields')
+                @php($notePos = setting('checkout.note_position') ?: 'above_button')
                 <h2>{{ __('store.product.order') }}</h2>
                 <form class="ic-co" method="post" action="{{ route('checkout.express', $p->id) }}" data-once data-capture="{{ route('checkout.capture') }}">
                     @csrf
@@ -415,22 +417,19 @@
                         @if ($errors->any() && ! $errors->has('rating'))
                             <div class="alert err-box">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
                         @endif
+                        @if ($bumpPos === 'top')@include('shop.partials.bumps')@endif
                         <div class="fld"><label class="l" for="co-name">{{ __('store.product.your_name') }} <i>*</i></label><input class="f" id="co-name" name="name" required maxlength="120" autocomplete="name" value="{{ old('name', $user?->name) }}"></div>
                         <div class="fld"><label class="l" for="co-email">{{ __('checkout.email') }} <i>*</i></label><input class="f" id="co-email" type="email" name="email" required maxlength="191" autocomplete="email" placeholder="{{ __('store.product.email_note') }}" value="{{ old('email', $userEmail) }}" @if ($user) readonly @endif></div>
-                        @include('partials.store.checkout-fields', ['prefix' => 'ic', 'compact' => true])
-                        @foreach ($bumps as $bump)
-                            @php($bp = (float) ($bump->pivot->special_price ?? $bump->price()))
-                            <div class="bump">
-                                <label class="ck"><input type="checkbox" name="bumps[]" value="{{ $bump->id }}" data-bump-price="{{ $bp }}" @checked(in_array($bump->id, old('bumps', [])))>{{ __('store.product.bump_title', ['price' => money($bp)]) }}: {{ t($bump->name) }}</label>
-                                @if ($bp < $bump->price())<p>{{ __('store.product.bump_note', ['price' => money($bump->price())]) }}</p>@endif
-                            </div>
-                        @endforeach
+                        @include('partials.store.checkout-fields', ['prefix' => 'ic', 'compact' => true, 'except' => $notePos === 'after_fields' ? [] : ['note']])
+                        @if ($bumpPos === 'after_fields')@include('shop.partials.bumps')@endif
                         <label class="ck sm"><input type="checkbox" name="marketing_consent" value="1" @checked(old('marketing_consent'))>{{ __('checkout.marketing_consent') }}</label>
                         @if ($terms = setting('checkout.terms_page_url'))
                             <label class="ck sm"><input type="checkbox" name="terms" value="1" required><a href="{{ $terms }}" target="_blank" rel="noopener">{{ __('checkout.terms') }}</a></label>
                         @endif
                         <div class="capt">{{ captcha('checkout') }}</div>
                         @error('captcha')<p class="err small">{{ $message }}</p>@enderror
+                        @if ($notePos === 'above_button')@include('partials.store.checkout-fields', ['prefix' => 'ic', 'only' => ['note']])@endif
+                        @if ($bumpPos === 'above_button')@include('shop.partials.bumps')@endif
                         <button class="btn wide xl" type="submit"><x-ico n="lock"/>
                             @if ($isFree && $bumps->isEmpty())
                                 {{ __('store.product.get_free') }}
@@ -439,6 +438,7 @@
                             @endif
                         </button>
                         <div class="secure"><x-ico n="shield"/>{{ __('store.product.secure') }}</div>
+                        @if ($bumpPos === 'below_button')@include('shop.partials.bumps')@endif
                     </div>
                     <div class="ic-sum">
                         <img class="paywith" src="/store/img/pay/checkout-pay-with.webp" width="1600" height="276" alt="EPS: bKash, Nagad, Rocket, Visa, Mastercard" loading="lazy">

@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Filament\Pages\Settings;
+
+use App\Support\Fonts;
+use BackedEnum;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+
+/** Storefront fonts (Bangla + English) and text size / boldness. */
+class AppearanceSettings extends SettingsPage
+{
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-paint-brush';
+
+    protected static ?string $slug = 'settings/appearance';
+
+    protected static ?int $navigationSort = 3;
+
+    public static function group(): string
+    {
+        return 'appearance';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Fonts & text size');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Fonts & text size');
+    }
+
+    protected function fields(): array
+    {
+        $options = fn (array $list) => collect($list)->mapWithKeys(fn ($f) => [$f => $f])->put('custom', __('Upload my own font file'))->all();
+        $upload = fn (string $key) => FileUpload::make('font_'.$key.'_file')->label(__('Font file (.woff2, .woff or .ttf)'))
+            ->disk('uploads')->directory('fonts/custom')->maxSize(2048)
+            ->acceptedFileTypes(['font/woff2', 'font/woff', 'font/ttf', 'application/font-woff', 'application/x-font-ttf', 'application/octet-stream'])
+            ->visible(fn (Get $get) => $get('font_'.$key) === 'custom')->required(fn (Get $get) => $get('font_'.$key) === 'custom');
+
+        return [
+            Section::make(__('Fonts'))->description(__('Google fonts are downloaded to your server once when you save, so pages stay fast.'))->columns(2)->schema([
+                Select::make('font_en')->label(__('English font'))->options($options(Fonts::ENGLISH))->default(Fonts::DEFAULT_EN)->required()->live()->native(false),
+                Select::make('font_bn')->label(__('Bangla font'))->options($options(Fonts::BANGLA))->default(Fonts::DEFAULT_BN)->required()->live()->native(false),
+                $upload('en'),
+                $upload('bn'),
+            ]),
+            Section::make(__('Text size and boldness'))->columns(2)->schema([
+                TextInput::make('body_size')->label(__('Body text size (px)'))->numeric()->minValue(14)->maxValue(20)->step(0.5)->default(16)->required(),
+                TextInput::make('heading_scale')->label(__('Heading size (%)'))->numeric()->minValue(80)->maxValue(130)->default(100)->suffix('%')->required(),
+                Select::make('body_weight')->label(__('Body text weight'))->options([300 => __('Light'), 400 => __('Normal'), 500 => __('Medium')])->default(400)->required()->native(false),
+                Select::make('heading_weight')->label(__('Heading weight'))->options([600 => __('Semi bold'), 700 => __('Bold'), 800 => __('Extra bold')])->default(700)->required()->native(false),
+            ]),
+        ];
+    }
+
+    protected function mutateBeforeFill(array $values): array
+    {
+        return $values + ['font_en' => Fonts::DEFAULT_EN, 'font_bn' => Fonts::DEFAULT_BN, 'body_size' => 16, 'heading_scale' => 100, 'body_weight' => 400, 'heading_weight' => 700];
+    }
+
+    protected function mutateBeforeSave(array $data): array
+    {
+        foreach (['en', 'bn'] as $key) {
+            $family = $data['font_'.$key];
+            $data['font_'.$key.'_css'] = $family === 'custom' ? null : Fonts::install($family);
+            if ($family !== 'custom' && ! in_array($family, Fonts::BUNDLED, true) && ! $data['font_'.$key.'_css']) {
+                Notification::make()->title(__('Could not download :font. Try again in a minute.', ['font' => $family]))->danger()->send();
+                $data['font_'.$key] = $key === 'en' ? Fonts::DEFAULT_EN : Fonts::DEFAULT_BN;
+            }
+        }
+
+        return $data;
+    }
+}

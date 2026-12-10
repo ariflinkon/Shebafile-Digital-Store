@@ -11,9 +11,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@hasSection('title')@yield('title') · {{ t(setting('general.site_name')) }}@else{{ t(setting('general.site_name')) }} · {{ t(setting('general.tagline')) }}@endif</title>
     <script>try{var t=localStorage.getItem('sf-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-    <link rel="preload" href="/store/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    @if (is_bn())<link rel="preload" href="/store/fonts/anek-bangla-bengali.woff2" as="font" type="font/woff2" crossorigin>@endif
+    @php($fonts = \App\Support\Fonts::head())
+    @if ($fonts['preload_en'])<link rel="preload" href="/store/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>@endif
+    @if (is_bn() && $fonts['preload_bn'])<link rel="preload" href="/store/fonts/anek-bangla-bengali.woff2" as="font" type="font/woff2" crossorigin>@endif
     <link rel="stylesheet" href="{{ \App\Support\Storefront::asset('store.css') }}">
+    @foreach ($fonts['links'] as $href)<link rel="stylesheet" href="{{ $href }}">@endforeach
+    <style>{!! $fonts['css'] !!}</style>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0D0A2B" media="(prefers-color-scheme: dark)">
     @include('partials.seo')

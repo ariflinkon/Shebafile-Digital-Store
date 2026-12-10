@@ -88,6 +88,7 @@ class AdminNavigation
             // Settings: store-wide options.
             Settings\GeneralSettings::class => ['settings', 1],
             Settings\LocaleSettings::class => ['settings', 2],
+            Settings\AppearanceSettings::class => ['settings', 2],
             R\Currencies\CurrencyResource::class => ['settings', 3, Settings\LocaleSettings::class],
             Settings\FeatureSettings::class => ['settings', 4],
             Settings\PaymentSettings::class => ['settings', 5],

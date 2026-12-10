@@ -40,6 +40,16 @@ class CheckoutSettings extends SettingsPage
                 Toggle::make('require_phone')->label(__('Mobile number required at checkout'))->columnSpanFull(),
                 TextInput::make('pending_expiry_hours')->label(__('Cancel unpaid orders after (hours)'))->numeric()->minValue(1)->maxValue(720),
                 TextInput::make('terms_page_url')->label(__('Terms page URL (adds an "I agree" checkbox)'))->url(),
+                Select::make('bump_position')->label(__('Product page order form: where linked (order bump) products show'))->native(false)
+                    ->options([
+                        'after_fields' => __('Under the customer fields'),
+                        'top' => __('At the top of the form'),
+                        'above_button' => __('Just above the order button'),
+                        'below_button' => __('Under the order button'),
+                    ])->default('after_fields')->placeholder(__('Under the customer fields')),
+                Select::make('note_position')->label(__('Product page order form: where the comment box shows'))->native(false)
+                    ->options(['above_button' => __('Just above the order button'), 'after_fields' => __('With the customer fields'), 'hidden' => __('Do not show on the product page')])
+                    ->default('above_button')->placeholder(__('Just above the order button')),
             ]),
             Section::make(__('Checkout form fields'))
                 ->description(__('Name and e-mail are always asked: files are sent to the e-mail. Fewer fields usually means more sales.'))
