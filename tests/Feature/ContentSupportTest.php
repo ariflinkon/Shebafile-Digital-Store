@@ -100,11 +100,11 @@ class ContentSupportTest extends TestCase
             ->fillForm(['title' => ['en' => 'Cart'], 'slug' => 'cart', 'status' => 'published', 'template' => 'default'])
             ->call('create')->assertHasFormErrors(['slug']);
         Livewire::test(CreatePage::class)
-            ->fillForm(['title' => ['en' => 'Refund policy'], 'slug' => '', 'status' => 'published', 'template' => 'default', 'placement' => 'legal',
+            ->fillForm(['title' => ['en' => 'Delivery policy'], 'slug' => '', 'status' => 'published', 'template' => 'default', 'placement' => 'legal',
                 'blocks' => [['type' => 'hero', 'data' => ['heading' => ['bn' => '', 'en' => 'Refunds'], 'style' => 'light']]]])
             ->call('create')->assertHasNoFormErrors();
-        $this->assertSame('Refunds', collect(Page::query()->where('slug', 'refund-policy')->sole()->blocks)->first()['data']['heading']['en']);
-        $this->get('/refund-policy')->assertOk()->assertSee('[hero]', false);
+        $this->assertSame('Refunds', collect(Page::query()->where('slug', 'delivery-policy')->sole()->blocks)->first()['data']['heading']['en']);
+        $this->get('/delivery-policy')->assertOk()->assertSee('[hero]', false);
     }
 
     public function test_blog(): void

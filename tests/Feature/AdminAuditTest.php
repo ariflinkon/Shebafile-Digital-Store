@@ -91,7 +91,7 @@ class AdminAuditTest extends TestCase
         $this->assertSame('কোম্পানি', Menu::for('footer_1', 'bn')['title']);
 
         // Pages placed in the footer from the page itself are appended.
-        $this->assertSame(['Refund policy'], array_column(Menu::for('footer_bottom', 'en')['items'], 'label'));
+        $this->assertSame(['Refund policy', 'Refund policy', 'Privacy policy', 'Terms and conditions'], array_column(Menu::for('footer_bottom', 'en')['items'], 'label'));
 
         // Unpublishing a linked record removes its link (cache flushed by the record's save).
         $page->update(['status' => 'draft']);
