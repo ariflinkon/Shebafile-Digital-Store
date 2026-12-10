@@ -25,6 +25,7 @@
                         @endforeach
                         <li><a href="{{ route('shop') }}"><x-ico n="right"/>{{ __('store.shop.title') }}</a></li>
                         @if ($nav['sale_count'])<li><a href="{{ route('shop', ['deal' => 1]) }}"><x-ico n="right"/>{{ __('store.todays_deals') }}</a></li>@endif
+                        <li><a href="{{ route('tools.index') }}"><x-ico n="right"/>{{ __('store.tools.menu') }}</a></li>
                     @endif
                 </ul>
             </div>

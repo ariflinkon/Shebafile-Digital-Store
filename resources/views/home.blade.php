@@ -147,25 +147,15 @@
     </section>
 @endif
 
-{{-- 6. Free resources --}}
-@if ($free->isNotEmpty())
-    <section class="band lav">
-        <div class="wrap c">
-            <h2>{{ __('store.home.free_title') }}</h2>
-            <p class="lead">{{ __('store.home.free_text') }}</p>
-            <div class="tools">
-                @foreach ($free as $p)
-                    <div>
-                        <x-ico n="{{ Storefront::categoryIcon($p->categories->first()) }}" class="two"/>
-                        <h3>{{ t($p->name) }}</h3>
-                        <p>{{ Storefront::excerpt($p->short_description, 110) }}</p>
-                        <a class="lk" href="{{ $p->url() }}">{{ __('store.home.free_cta') }}<x-ico n="arrow"/></a>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
-@endif
+{{-- 6. Free tools --}}
+<section class="band lav">
+    <div class="wrap c">
+        <h2>{{ __('store.tools.title') }}</h2>
+        <p class="lead">{{ __('store.tools.lead') }}</p>
+        <a class="btn" href="{{ route('tools.index') }}" style="margin-top:22px">{{ __('store.tools.all') }}<x-ico n="arrow"/></a>
+        @include('tools.cards')
+    </div>
+</section>
 
 {{-- 7. Who buys here / how it works --}}
 <section class="band">

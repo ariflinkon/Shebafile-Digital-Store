@@ -288,7 +288,6 @@ class Storefront
                 'steps' => $steps,
                 'spotlight' => $ids($catalog()->whereNotNull('thumbnail')->orderByDesc('is_featured')->orderByDesc('sales_count'), 3),
                 'tabs' => array_filter($tabs),
-                'free' => $ids($catalog()->where(fn ($q) => $q->where('type', 'lead_magnet')->orWhere('regular_price', '<=', 0)), 4),
                 'tags' => Tag::query()->withCount(['products' => fn ($q) => $q->inCatalog()])->orderByDesc('products_count')
                     ->limit(8)->get()->filter(fn ($t) => $t->products_count > 0)->map(fn ($t) => ['name' => $t->name, 'slug' => $t->slug])->values()->all(),
             ];

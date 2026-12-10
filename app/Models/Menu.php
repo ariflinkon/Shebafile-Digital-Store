@@ -15,6 +15,7 @@ use Throwable;
 class Menu extends Model
 {
     public const LOCATIONS = [
+        'main' => 'Header main menu (mega menus)',
         'header' => 'Header: extra links next to the mega menus',
         'mobile' => 'Mobile menu: extra links',
         'footer_1' => 'Footer column 1',
@@ -23,7 +24,19 @@ class Menu extends Model
         'footer_bottom' => 'Footer bottom line (terms, privacy, refund policy…)',
     ];
 
-    public const TYPES = ['url', 'page', 'category', 'product', 'post', 'route'];
+    public const TYPES = ['url', 'page', 'category', 'product', 'post', 'route', 'none'];
+
+    /**
+     * How a top-level item of the main menu opens. "links": a plain link, a dropdown of its sub-links, or a mega menu
+     * of columns when sub-links have their own links. The others fill the panel automatically from the catalog.
+     */
+    public const DISPLAYS = [
+        'links' => 'Your links (link, dropdown or mega menu columns)',
+        'categories' => 'Automatic: categories with their products',
+        'software' => 'Automatic: best-selling software',
+        'deals' => 'Automatic: deals link with count',
+        'help' => 'Automatic: help panel (downloads, FAQ, contact)',
+    ];
 
     /** Page "Link in" (set on the page itself) → menu location. */
     public const PAGE_PLACEMENTS = ['footer' => 'footer_3', 'legal' => 'footer_bottom'];
@@ -33,6 +46,7 @@ class Menu extends Model
         'home' => 'Home', 'shop' => 'Shop', 'blog.index' => 'Blog', 'help.index' => 'Help center', 'support.create' => 'Contact support',
         'cart' => 'Cart', 'login' => 'Log in', 'register' => 'Register', 'account.dashboard' => 'My account', 'account.downloads' => 'My downloads',
         'account.orders' => 'My orders', 'account.courses' => 'My courses', 'affiliate.dashboard' => 'Affiliate program',
+        'tools.index' => 'Free tools',
     ];
 
     protected $fillable = ['location', 'title', 'items', 'is_active'];
@@ -84,6 +98,9 @@ class Menu extends Model
             }
 
             $out = [];
+            if (! $menus->contains('location', 'main')) {
+                $out['main'] = ['title' => '', 'items' => static::resolveItems(static::defaultMain(), [], $locale)];
+            }
             foreach ($menus as $menu) {
                 $out[$menu->location] = ['title' => t($menu->title, $locale), 'items' => static::resolveItems($menu->items ?? [], $urls, $locale)];
             }
@@ -110,12 +127,18 @@ class Menu extends Model
             $label = t($item['label'] ?? null, $locale);
             $url = match ($type) {
                 'url' => filled($item['url'] ?? null) ? $item['url'] : null,
+                'none' => null,
                 'route' => $target && Route::has($target) ? rescue(fn () => route($target), null, false) : null,
                 default => $urls[$type][(int) $target]['url'] ?? null,
             };
+            $display = array_key_exists($item['display'] ?? 'links', static::DISPLAYS) ? ($item['display'] ?? 'links') : 'links';
             $label = $label ?: ($urls[$type][(int) $target]['name'] ?? (static::ROUTES[$target] ?? ''));
+            $label = $label ?: match ($display) {
+                'categories' => __('store.categories', [], $locale), 'software' => __('store.software', [], $locale),
+                'deals' => __('store.deals', [], $locale), 'help' => __('store.help', [], $locale), default => '',
+            };
             $children = static::resolveItems($item['children'] ?? [], $urls, $locale);
-            if ((! $url && ! $children) || $label === '') {
+            if ((! $url && ! $children && $display === 'links') || $label === '') {
                 continue; // deleted / unpublished target: the link disappears instead of breaking
             }
             $out[] = [
@@ -124,11 +147,28 @@ class Menu extends Model
                 'new_tab' => (bool) ($item['new_tab'] ?? false),
                 'icon' => $item['icon'] ?? null,
                 'badge' => t($item['badge'] ?? null, $locale) ?: null,
+                'display' => $display,
                 'children' => $children,
             ];
         }
 
         return $out;
+    }
+
+    /** The main menu a fresh store starts with (also used until a "main" menu is saved). */
+    public static function defaultMain(array $courseLinks = []): array
+    {
+        $label = fn (string $key) => ['bn' => __($key, [], 'bn'), 'en' => __($key, [], 'en')];
+
+        return [
+            ['type' => 'none', 'display' => 'categories', 'label' => $label('store.categories')],
+            ['type' => 'url', 'url' => '/shop?type=course', 'display' => 'links', 'label' => $label('store.courses'), 'children' => $courseLinks],
+            ['type' => 'url', 'url' => '/shop?type=software', 'display' => 'software', 'label' => $label('store.software')],
+            ['type' => 'url', 'url' => '/shop?deal=1', 'display' => 'deals', 'label' => $label('store.deals')],
+            ['type' => 'route', 'target' => 'tools.index', 'display' => 'links', 'label' => $label('store.tools.menu')],
+            ['type' => 'none', 'display' => 'help', 'label' => $label('store.help')],
+            ['type' => 'route', 'target' => 'blog.index', 'display' => 'links', 'label' => $label('store.blog')],
+        ];
     }
 
     /** @return list<array> */

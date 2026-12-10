@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Filament\Actions\ExportCsvAction;
 use App\Filament\Pages\Reports\AnalyticsPage;
+use App\Filament\Resources\Menus\MenuResource;
 use App\Filament\Resources\Menus\Pages\CreateMenu;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Widgets\NeedsAttention;
+use App\Http\Controllers\ToolController;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\CouponUsage;
@@ -120,6 +122,52 @@ class AdminAuditTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame(['Contact', 'Help'], array_column(Menu::for('header', 'en')['items'], 'label'));
+    }
+
+    public function test_new_records_return_to_the_list_after_create(): void
+    {
+        Livewire::test(CreateMenu::class)
+            ->fillForm(['location' => 'footer_2', 'is_active' => true, 'items' => [['type' => 'url', 'url' => '/help', 'label' => ['en' => 'Help']]]])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(MenuResource::getUrl('index'));
+    }
+
+    public function test_main_menu_is_editable_and_drives_the_header_mega_menus(): void
+    {
+        $category = Category::create(['name' => ['en' => 'Video courses', 'bn' => 'ভিডিও কোর্স']]);
+        $main = Menu::query()->where('location', 'main')->firstOrFail(); // made by the migration
+        $this->assertSame(['categories', 'links', 'software', 'deals', 'links', 'help', 'links'], array_column($main->items, 'display'));
+
+        // Rename "Courses" and give it a mega menu column with its own links.
+        $items = $main->items;
+        $items[1]['label'] = ['bn' => 'কোর্সসমূহ', 'en' => 'All courses'];
+        $items[1]['children'] = [['type' => 'category', 'target' => $category->id, 'children' => [
+            ['type' => 'url', 'url' => '/learn-excel', 'label' => ['en' => 'Excel', 'bn' => 'এক্সেল']],
+        ]]];
+        $main->update(['items' => $items]);
+
+        $resolved = Menu::for('main', 'en')['items'];
+        $this->assertSame('All courses', $resolved[1]['label']);
+        $this->assertSame('Video courses', $resolved[1]['children'][0]['label']);
+        $this->assertSame('Excel', $resolved[1]['children'][0]['children'][0]['label']);
+        $this->assertContains('Free tools', array_column($resolved, 'label'));
+
+        $this->get('/?lang=en')->assertOk()->assertSee('All courses')->assertSee('Excel')->assertSee('class="megain m-cols"', false)
+            ->assertSee(route('tools.index'), false);
+        $this->get('/admin/menus/'.$main->id.'/edit')->assertOk();
+    }
+
+    public function test_free_tools_pages_and_account_menu(): void
+    {
+        $this->get('/free-tools')->assertOk()->assertSee(route('tools.show', 'income-tax'), false);
+        foreach (ToolController::TOOLS as $tool) {
+            $this->get('/free-tools/'.$tool)->assertOk()->assertSee('data-tool="'.$tool.'"', false);
+        }
+        $this->get('/free-tools/unknown')->assertNotFound();
+
+        // Guests see log in + create account inside "My account", with language there too.
+        $this->get('/')->assertOk()->assertSee('class="ddm accm"', false)->assertSee(route('register'), false)->assertSee(route('preferences.locale', 'en'), false);
     }
 
     protected function paid(Product $product, float $total, string $email, ?string $paidAt = null, array $attributes = []): Order

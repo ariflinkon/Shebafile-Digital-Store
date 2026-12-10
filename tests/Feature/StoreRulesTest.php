@@ -176,7 +176,7 @@ class StoreRulesTest extends TestCase
     {
         $this->assertSame(url('/'.$this->product->slug), $this->product->url());
         $this->get('/'.$this->product->slug)->assertOk();
-        $this->get('/product/'.$this->product->slug.'?ref=fb')->assertStatus(301)->assertRedirect(url('/'.$this->product->slug).'?ref=fb');
+        $this->get('/product/'.$this->product->slug)->assertNotFound(); // no old-style address, no redirect hop
 
         Page::create(['title' => ['en' => 'About'], 'slug' => 'about', 'status' => 'published', 'published_at' => now()->subDay()]);
         $this->get('/about')->assertOk();
