@@ -23,4 +23,10 @@ class CreateUser extends CreateRecord
             $this->record->assignRole('customer');
         }
     }
+
+    /** After saving a new record, go back to the list (not the edit page). */
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

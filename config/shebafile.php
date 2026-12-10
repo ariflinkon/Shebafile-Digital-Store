@@ -403,4 +403,12 @@ return [
             'permissions' => [],
         ],
     ],
+
+    // Free tools (/free-tools). Personal income tax: Finance Act 2026, income years 2025-26 and 2026-27.
+    'tax' => [
+        'free' => ['general' => 400000, 'women' => 450000, 'disabled' => 525000, 'fighter' => 550000],
+        // [band size in BDT (null = the rest), rate %] after the tax-free limit
+        'slabs' => [[300000, 10], [400000, 15], [500000, 20], [2000000, 25], [null, 30]],
+        'minimum' => 5000,
+    ],
 ];

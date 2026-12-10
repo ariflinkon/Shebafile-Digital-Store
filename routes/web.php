@@ -33,6 +33,7 @@ use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\ReviewController;
 use App\Http\Controllers\Shop\WishlistController;
 use App\Http\Controllers\ThumbnailController;
+use App\Http\Controllers\ToolController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,9 +47,9 @@ Route::get('/shop', [CatalogController::class, 'index'])->name('shop');
 Route::get('/category/{slug}', [CatalogController::class, 'category'])->name('category.show');
 Route::get('/tag/{slug}', [CatalogController::class, 'tag'])->name('tag.show');
 Route::get('/search', [CatalogController::class, 'search'])->middleware('throttle:60,1')->name('search');
+Route::get('/free-tools', [ToolController::class, 'index'])->name('tools.index');
+Route::get('/free-tools/{tool}', [ToolController::class, 'show'])->whereIn('tool', ToolController::TOOLS)->name('tools.show');
 Route::get('/search/suggest', [CatalogController::class, 'suggest'])->middleware('throttle:120,1')->name('search.suggest');
-// Old product addresses (/product/{slug}) move to shebafile.com/{slug} for good.
-Route::get('/product/{slug}', fn (string $slug) => redirect('/'.rawurlencode($slug).(request()->getQueryString() ? '?'.request()->getQueryString() : ''), 301))->name('product.legacy');
 // WebP thumbnails of uploaded images, made on first request (then served as static files).
 Route::get('/thumb/{width}/{path}', ThumbnailController::class)->whereNumber('width')->where('path', '.*')
     ->middleware('throttle:300,1')->name('thumbnail');

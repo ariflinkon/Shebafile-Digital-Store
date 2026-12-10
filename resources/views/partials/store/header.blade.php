@@ -5,9 +5,13 @@
     $currencies = app(\App\Support\CurrencyManager::class);
     $codes = feature('multi_currency') ? $currencies->activeCodes() : [];
     $customer = auth('web')->user();
-    $courseCats = collect($cats)->filter(fn ($c) => count($c['children']))->take(4);
     $bestCourse = collect($cats)->flatMap(fn ($c) => $c['products'])->firstWhere('type', 'course');
     $hasBlog = feature('blog') && Route::has('blog.index');
+    // Admin "Header main menu": each item is a link, a dropdown, a mega menu of columns or an automatic panel.
+    $main = collect(menu('main')['items'])->filter(fn ($item) => match ($item['display']) {
+        'categories' => (bool) $cats, 'software' => (bool) $nav['software'], 'deals' => (bool) $nav['sale_count'], default => true,
+    })->values();
+    $hasCols = fn (array $item) => collect($item['children'])->contains(fn ($c) => ! empty($c['children']));
     $support = setting('general.support_email');
     $whatsapp = setting('general.whatsapp');
     ['title' => $headerTitle, 'items' => $headerMenu] = menu('header');
@@ -21,20 +25,38 @@
             <img class="lg-d" src="/brand/shebafile-logo-white.webp" width="653" height="177" alt="ShebaFile">
         </a>
         <nav class="mnav" aria-label="{{ __('store.menu') }}">
-            @if ($cats)
-                <button type="button" data-mega="cat" aria-expanded="false" aria-controls="mega-cat">{{ __('store.categories') }}<x-ico n="down"/></button>
-            @endif
-            @if ($courseCats->isNotEmpty())
-                <button type="button" data-mega="course" aria-expanded="false" aria-controls="mega-course">{{ __('store.courses') }}<x-ico n="down"/></button>
-            @endif
-            @if ($nav['software'])
-                <button type="button" data-mega="soft" aria-expanded="false" aria-controls="mega-soft">{{ __('store.software') }}<x-ico n="down"/></button>
-            @endif
-            @if ($nav['sale_count'])
-                <a href="{{ route('shop', ['deal' => 1]) }}">{{ __('store.deals') }}<span class="bdg">{{ bn_digits($nav['sale_count']) }}</span></a>
-            @endif
-            <button type="button" data-mega="guide" aria-expanded="false" aria-controls="mega-guide">{{ __('store.help') }}<x-ico n="down"/></button>
-            @if ($hasBlog)<a class="nblog" href="{{ route('blog.index') }}">{{ __('store.blog') }}</a>@endif
+            @foreach ($main as $i => $item)
+                @switch($item['display'])
+                    @case('categories')
+                        <button type="button" data-mega="cat" aria-expanded="false" aria-controls="mega-cat">{{ $item['label'] }}<x-ico n="down"/></button>
+                        @break
+                    @case('software')
+                        <button type="button" data-mega="soft" aria-expanded="false" aria-controls="mega-soft">{{ $item['label'] }}<x-ico n="down"/></button>
+                        @break
+                    @case('help')
+                        <button type="button" data-mega="guide" aria-expanded="false" aria-controls="mega-guide">{{ $item['label'] }}<x-ico n="down"/></button>
+                        @break
+                    @case('deals')
+                        <a href="{{ $item['url'] ?: route('shop', ['deal' => 1]) }}">{{ $item['label'] }}<span class="bdg">{{ bn_digits($nav['sale_count']) }}</span></a>
+                        @break
+                    @default
+                        @if ($hasCols($item))
+                            <button type="button" data-mega="m{{ $i }}" aria-expanded="false" aria-controls="mega-m{{ $i }}">{{ $item['label'] }}<x-ico n="down"/></button>
+                        @elseif ($item['children'])
+                            <div class="mdd">
+                                <button type="button" aria-haspopup="true">{{ $item['label'] }}<x-ico n="down"/></button>
+                                <div class="mddm">
+                                    @foreach ($item['children'] as $child)
+                                        @if ($child['url'])<a href="{{ $child['url'] }}" @if ($child['new_tab']) target="_blank" rel="noopener" @endif>@if ($child['icon'])<x-ico n="{{ \App\Support\Storefront::heroIcon($child['icon']) }}" class="two"/>@endif{{ $child['label'] }}@if ($child['badge'])<span class="mbdg">{{ $child['badge'] }}</span>@endif</a>@endif
+                                    @endforeach
+                                    @if ($item['url'])<a class="mall" href="{{ $item['url'] }}">{{ __('store.view_all') }}<x-ico n="arrow"/></a>@endif
+                                </div>
+                            </div>
+                        @elseif ($item['url'])
+                            <a href="{{ $item['url'] }}" @if ($item['new_tab']) target="_blank" rel="noopener" @endif>{{ $item['label'] }}@if ($item['badge'])<span class="bdg">{{ $item['badge'] }}</span>@endif</a>
+                        @endif
+                @endswitch
+            @endforeach
             {{-- Admin "header" menu. One short link shows inline; anything more is grouped under one dropdown so the row never overflows. --}}
             @php($single = count($headerMenu) === 1 && empty($headerMenu[0]['children']) && mb_strlen($headerMenu[0]['label']) <= 14 ? $headerMenu[0] : null)
             @if ($single && $single['url'])
@@ -62,35 +84,42 @@
             <div class="sug" hidden data-none="{{ __('store.search_none') }}" data-all="{{ __('store.search_all_short') }}"></div>
         </form>
 
-        @if (count($codes) > 1)
-            <div class="dd cur">
-                <button type="button" data-dd aria-expanded="false" aria-haspopup="true" aria-label="{{ __('store.currency') }}">{{ $currencies->get(current_currency())['symbol'] ?? '' }} {{ current_currency() }}<x-ico n="down"/></button>
-                <div class="ddm" hidden>
-                    @foreach ($codes as $code)
-                        <a href="{{ route('preferences.currency', $code) }}" rel="nofollow" @class(['on' => $code === current_currency()])><span>{{ t($currencies->get($code)['name']) }}</span><b>{{ $currencies->get($code)['symbol'] }} {{ $code }}</b></a>
-                    @endforeach
-                </div>
-            </div>
-        @endif
-        <div class="dd lng">
-            <button type="button" data-dd aria-expanded="false" aria-haspopup="true" aria-label="{{ __('store.language') }}"><x-ico n="globe" class="m-hide"/>{{ config('shebafile.locales.'.app()->getLocale().'.native') }}<x-ico n="down"/></button>
-            <div class="ddm" hidden>
-                @foreach (config('shebafile.locales') as $code => $meta)
-                    <a href="{{ route('preferences.locale', $code) }}" hreflang="{{ $meta['hreflang'] }}" rel="nofollow" @class(['on' => $code === app()->getLocale()])>{{ $meta['native'] }}@if ($code === app()->getLocale())<x-ico n="tick"/>@endif</a>
-                @endforeach
-            </div>
-        </div>
         <button type="button" class="ib thm" data-theme-toggle aria-label="{{ __('store.theme.toggle') }}" title="{{ __('store.theme.toggle') }}"><x-ico n="moon" class="t-moon"/><x-ico n="sun" class="t-sun"/></button>
         <a class="ib" href="{{ route('cart') }}" aria-label="{{ __('store.cart') }}"><x-ico n="cart"/><span class="bdg" @if (! $cartCount) hidden @endif>{{ bn_digits($cartCount) }}</span></a>
-        @if ($customer)
-            <a class="btn sm lgn" href="{{ route('account.dashboard') }}"><x-ico n="user"/>{{ __('store.account') }}</a>
-        @else
-            <a class="btn sm lgn" href="{{ route('login') }}"><x-ico n="user"/>{{ __('store.login') }}</a>
-        @endif
+        {{-- My account: sign-in / sign-up or account links, plus language and currency. --}}
+        <div class="dd acc">
+            <button type="button" class="btn sm accb" data-dd aria-expanded="false" aria-haspopup="true" aria-label="{{ __('store.account') }}"><x-ico n="user"/><span class="acct">{{ __('store.account') }}</span><x-ico n="down" class="acct"/></button>
+            <div class="ddm accm" hidden>
+                @if ($customer)
+                    <div class="acch"><b>{{ $customer->name }}</b><span>{{ $customer->email }}</span></div>
+                    <a href="{{ route('account.dashboard') }}"><span class="al"><x-ico n="user"/>{{ __('store.account') }}</span></a>
+                    <a href="{{ route('account.orders') }}"><span class="al"><x-ico n="receipt"/>{{ __('store.footer.orders') }}</span></a>
+                    <a href="{{ route('account.downloads') }}"><span class="al"><x-ico n="dl"/>{{ __('store.footer.downloads') }}</span></a>
+                    <form method="post" action="{{ route('logout') }}">@csrf<button type="submit"><x-ico n="arrow"/>{{ __('store.logout') }}</button></form>
+                @else
+                    <a class="btn sm" href="{{ route('login') }}">{{ __('store.login') }}</a>
+                    <a class="btn sm out" href="{{ route('register') }}">{{ __('store.register') }}</a>
+                @endif
+                <div class="accs">{{ __('store.language') }}</div>
+                <div class="accp">
+                    @foreach (config('shebafile.locales') as $code => $meta)
+                        <a href="{{ route('preferences.locale', $code) }}" hreflang="{{ $meta['hreflang'] }}" rel="nofollow" @class(['on' => $code === app()->getLocale()])>{{ $meta['native'] }}</a>
+                    @endforeach
+                </div>
+                @if (count($codes) > 1)
+                    <div class="accs">{{ __('store.currency') }}</div>
+                    <div class="accp">
+                        @foreach ($codes as $code)
+                            <a href="{{ route('preferences.currency', $code) }}" rel="nofollow" @class(['on' => $code === current_currency()]) title="{{ t($currencies->get($code)['name']) }}">{{ $currencies->get($code)['symbol'] }} {{ $code }}</a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
     </div>
 
     {{-- Mega menus --}}
-    @if ($cats)
+    @if ($main->contains('display', 'categories'))
         <div class="mega" id="mega-cat" hidden>
             <div class="megain m-cat">
                 <div class="mlist" role="tablist">
@@ -125,25 +154,28 @@
         </div>
     @endif
 
-    @if ($courseCats->isNotEmpty())
-        <div class="mega" id="mega-course" hidden>
-            <div class="megain m-cols">
-                @foreach ($courseCats as $cat)
-                    <div class="mcol">
-                        <h4><x-ico n="{{ $cat['icon'] }}" class="two"/><a href="{{ route('category.show', $cat['slug']) }}">{{ t($cat['name']) }}</a></h4>
-                        @foreach (array_slice($cat['children'], 0, 6) as $child)
-                            <a href="{{ route('category.show', $child['slug']) }}">{{ t($child['name']) }}</a>
-                        @endforeach
-                    </div>
-                @endforeach
-                @for ($i = $courseCats->count(); $i < 4; $i++)<div></div>@endfor
-                @include('partials.store.promo', ['p' => $bestCourse, 'label' => __('store.types.course')])
-                <div class="mfoot"><span><x-ico n="inf"/>{{ __('store.mega_note') }}</span><a class="lk" href="{{ route('shop', ['type' => 'course']) }}">{{ __('store.view_all') }}<x-ico n="arrow"/></a></div>
+    @foreach ($main as $i => $item)
+        @if ($item['display'] === 'links' && $hasCols($item))
+            <div class="mega" id="mega-m{{ $i }}" hidden>
+                <div class="megain m-cols">
+                    @foreach (array_slice($item['children'], 0, 4) as $col)
+                        <div class="mcol">
+                            <h4>@if ($col['icon'])<x-ico n="{{ \App\Support\Storefront::heroIcon($col['icon']) }}" class="two"/>@endif
+                                @if ($col['url'])<a href="{{ $col['url'] }}" @if ($col['new_tab']) target="_blank" rel="noopener" @endif>{{ $col['label'] }}</a>@else{{ $col['label'] }}@endif</h4>
+                            @foreach ($col['children'] as $link)
+                                <a href="{{ $link['url'] }}" @if ($link['new_tab']) target="_blank" rel="noopener" @endif>{{ $link['label'] }}@if ($link['badge'])<span class="mbdg">{{ $link['badge'] }}</span>@endif</a>
+                            @endforeach
+                        </div>
+                    @endforeach
+                    @for ($c = min(4, count($item['children'])); $c < 4; $c++)<div></div>@endfor
+                    @include('partials.store.promo', ['p' => $bestCourse ?? $nav['deal'], 'label' => $bestCourse ? __('store.types.course') : __('store.deal_label')])
+                    @if ($item['url'])<div class="mfoot"><span><x-ico n="inf"/>{{ __('store.mega_note') }}</span><a class="lk" href="{{ $item['url'] }}">{{ __('store.view_all') }}<x-ico n="arrow"/></a></div>@endif
+                </div>
             </div>
-        </div>
-    @endif
+        @endif
+    @endforeach
 
-    @if ($nav['software'])
+    @if ($main->contains('display', 'software'))
         <div class="mega" id="mega-soft" hidden>
             <div class="megain m-soft">
                 @foreach ($nav['software'] as $p)
@@ -156,6 +188,7 @@
         </div>
     @endif
 
+    @if ($main->contains('display', 'help'))
     <div class="mega" id="mega-guide" hidden>
         <div class="megain m-guide">
             <div>
@@ -185,6 +218,7 @@
             </div>
         </div>
     </div>
+    @endif
 </header>
 
 {{-- Mobile drawer --}}
@@ -194,17 +228,38 @@
         <button type="button" class="ib" data-mob-close aria-label="{{ __('store.close') }}"><x-ico n="x"/></button>
     </div>
     <form class="msr" action="{{ route('search') }}" method="get" role="search"><x-ico n="search"/><input type="search" name="q" placeholder="{{ __('store.search_placeholder') }}" aria-label="{{ __('store.search') }}"></form>
-    @if ($cats)
-        <details open><summary>{{ __('store.categories') }}<x-ico n="down"/></summary>
-            @foreach ($cats as $cat)
-                <a href="{{ route('category.show', $cat['slug']) }}"><x-ico n="{{ $cat['icon'] }}" class="two"/>{{ t($cat['name']) }}<small>{{ bn_digits($cat['count']) }}</small></a>
-            @endforeach
-        </details>
-    @endif
-    @if ($nav['sale_count'])
-        <a href="{{ route('shop', ['deal' => 1]) }}">{{ __('store.todays_deals') }}<span class="bdg">{{ bn_digits($nav['sale_count']) }}</span></a>
-    @endif
-    @if ($hasBlog)<a href="{{ route('blog.index') }}">{{ __('store.blog') }}</a>@endif
+    @foreach ($main as $item)
+        @switch($item['display'])
+            @case('categories')
+                <details open><summary>{{ $item['label'] }}<x-ico n="down"/></summary>
+                    @foreach ($cats as $cat)
+                        <a href="{{ route('category.show', $cat['slug']) }}"><x-ico n="{{ $cat['icon'] }}" class="two"/>{{ t($cat['name']) }}<small>{{ bn_digits($cat['count']) }}</small></a>
+                    @endforeach
+                </details>
+                @break
+            @case('deals')
+                <a href="{{ $item['url'] ?: route('shop', ['deal' => 1]) }}">{{ $item['label'] }}<span class="bdg">{{ bn_digits($nav['sale_count']) }}</span></a>
+                @break
+            @case('software')
+                <a href="{{ $item['url'] ?: route('shop', ['type' => 'software']) }}">{{ $item['label'] }}</a>
+                @break
+            @case('help')
+                <a href="{{ $item['url'] ?: (feature('knowledge_base') && Route::has('help.index') ? route('help.index') : route('support.create')) }}">{{ $item['label'] }}</a>
+                @break
+            @default
+                @if ($item['children'])
+                    <details><summary>{{ $item['label'] }}<x-ico n="down"/></summary>
+                        @foreach ($item['children'] as $child)
+                            @if ($child['url'])<a href="{{ $child['url'] }}" @if ($child['new_tab']) target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a>@elseif ($child['children'])<span class="mddh">{{ $child['label'] }}</span>@endif
+                            @foreach ($child['children'] as $link)<a class="sub" href="{{ $link['url'] }}">{{ $link['label'] }}</a>@endforeach
+                        @endforeach
+                        @if ($item['url'])<a href="{{ $item['url'] }}">{{ __('store.view_all') }}</a>@endif
+                    </details>
+                @elseif ($item['url'])
+                    <a href="{{ $item['url'] }}" @if ($item['new_tab']) target="_blank" rel="noopener" @endif>{{ $item['label'] }}@if ($item['badge'])<span class="bdg">{{ $item['badge'] }}</span>@endif</a>
+                @endif
+        @endswitch
+    @endforeach
     @foreach ($mobileMenu as $item)
         @if (! empty($item['children']))
             <details><summary>{{ $item['label'] }}<x-ico n="down"/></summary>
@@ -216,17 +271,6 @@
             <a href="{{ $item['url'] }}" @if ($item['new_tab']) target="_blank" rel="noopener" @endif>{{ $item['label'] }}@if ($item['badge'])<span class="bdg">{{ $item['badge'] }}</span>@endif</a>
         @endif
     @endforeach
-    <a href="{{ $customer ? route('account.dashboard') : route('login') }}"><x-ico n="user"/>{{ $customer ? __('store.account') : __('store.login') }}</a>
     <button type="button" class="mob-thm" data-theme-toggle><x-ico n="moon" class="t-moon"/><x-ico n="sun" class="t-sun"/><span class="t-moon">{{ __('store.theme.dark') }}</span><span class="t-sun">{{ __('store.theme.light') }}</span></button>
-    <div class="mob-pref">
-        @foreach (config('shebafile.locales') as $code => $meta)
-            <a href="{{ route('preferences.locale', $code) }}" rel="nofollow" @class(['on' => $code === app()->getLocale()])>{{ $meta['native'] }}</a>
-        @endforeach
-        @if (count($codes) > 1)
-            @foreach ($codes as $code)
-                <a href="{{ route('preferences.currency', $code) }}" rel="nofollow" @class(['on' => $code === current_currency()])>{{ $code }}</a>
-            @endforeach
-        @endif
-    </div>
 </div>
 <div class="scrim" data-scrim hidden></div>

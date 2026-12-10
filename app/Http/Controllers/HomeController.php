@@ -13,7 +13,7 @@ class HomeController extends Controller
         $nav = Storefront::nav();
 
         // Every product id the page shows, loaded in one query.
-        $ids = collect($home['tabs'])->flatten()->merge($home['spotlight'])->merge($home['free'])->unique()->values()->all();
+        $ids = collect($home['tabs'])->flatten()->merge($home['spotlight'])->unique()->values()->all();
         $products = Storefront::productsByIds($ids)->keyBy('id');
         $pick = fn (array $list) => collect($list)->map(fn ($id) => $products->get($id))->filter()->values();
 
@@ -36,7 +36,6 @@ class HomeController extends Controller
             'steps' => $home['steps'],
             'spotlight' => $pick($home['spotlight']),
             'tabs' => $tabs,
-            'free' => $pick($home['free']),
             'tags' => $home['tags'],
             'stats' => Storefront::stats(),
         ]);

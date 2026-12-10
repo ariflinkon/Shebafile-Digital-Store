@@ -80,8 +80,12 @@ class MenuResource extends Resource
 
         $fields = [
             Grid::make(['default' => 1, 'md' => 4])->schema([
+                Select::make('display')->label(__('Opens'))->native(false)->default('links')->required()->live()
+                    ->options(collect(Menu::DISPLAYS)->map(fn ($l) => __($l))->all())
+                    ->visible(fn (Get $get) => $depth === 0 && $get('../../location') === 'main')
+                    ->helperText(__('Automatic panels fill themselves from the catalog.'))->columnSpan(['md' => 2]),
                 Select::make('type')->label(__('Link to'))->required()->live()->native(false)->default('page')
-                    ->options(['page' => __('Page'), 'category' => __('Category'), 'product' => __('Product'), 'post' => __('Blog post'), 'route' => __('Store page'), 'url' => __('Custom URL')]),
+                    ->options(['page' => __('Page'), 'category' => __('Category'), 'product' => __('Product'), 'post' => __('Blog post'), 'route' => __('Store page'), 'url' => __('Custom URL'), 'none' => __('No link (heading only)')]),
                 Select::make('target')->label(__('Page'))->visible($is('page'))->required($is('page'))->searchable()
                     ->getSearchResultsUsing($search(Page::class, 'title'))->getOptionLabelUsing($label(Page::class, 'title'))
                     ->options(fn () => Page::query()->latest('id')->limit(20)->get()->mapWithKeys(fn ($p) => [$p->id => t($p->title)])->all()),
@@ -103,8 +107,10 @@ class MenuResource extends Resource
                 Toggle::make('new_tab')->label(__('Open in a new tab'))->inline(false),
             ]),
         ];
-        if ($depth === 0) {
-            $fields[] = Repeater::make('children')->label(__('Sub-links (dropdown / mega menu column)'))->schema(static::itemFields(1))
+        if ($depth < 2) {
+            $fields[] = Repeater::make('children')->label($depth === 0 ? __('Sub-links (dropdown, or mega menu columns)') : __('Links in this column'))
+                ->helperText($depth === 0 ? __('Give a sub-link its own links to turn the dropdown into a mega menu with columns.') : null)
+                ->schema(static::itemFields($depth + 1))
                 ->collapsible()->collapsed()->cloneable()->reorderableWithButtons()->defaultItems(0)->maxItems(20)
                 ->itemLabel(fn (array $state) => static::itemLabel($state))->addActionLabel(__('Add sub-link'));
         }
@@ -123,7 +129,7 @@ class MenuResource extends Resource
     {
         return $schema->columns(1)->components([
             Section::make()->columns(3)->schema([
-                Select::make('location')->label(__('Where'))->required()->native(false)
+                Select::make('location')->label(__('Where'))->required()->native(false)->live()
                     ->options(collect(Menu::LOCATIONS)->map(fn ($l) => __($l))->all())
                     ->rule(fn (?Menu $record) => Rule::unique('menus', 'location')->ignore($record)),
                 TextInput::make('title.bn')->label(__('Heading (বাংলা)'))->maxLength(60)->helperText(__('Footer columns show it above the links.')),
