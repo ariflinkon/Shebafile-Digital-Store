@@ -63,6 +63,9 @@ class DeliveryService
                     }
                 }
             }
+            // Private Google Drive files: share them with the buyer's e-mail (queued, after commit).
+            // Imported orders never trigger Google's invitation e-mail.
+            app(DriveAccess::class)->grantFor($order->entitlements()->whereNull('revoked_at')->get(), notifyFallback: $order->created_via !== 'import');
         });
 
         return $created;
@@ -71,7 +74,9 @@ class DeliveryService
     /** Take access away (refund, cancellation …). Admin revokes are not undone by a later status change. */
     public function revoke(Order $order, string $reason): void
     {
+        $ids = $order->entitlements()->whereNull('revoked_at')->pluck('id');
         $order->entitlements()->whereNull('revoked_at')->update(['revoked_at' => now(), 'revoke_reason' => $reason]);
+        app(DriveAccess::class)->revokeFor($ids);
         $order->licenses()->where('status', 'active')->update(['status' => 'revoked', 'revoke_reason' => $reason]);
     }
 

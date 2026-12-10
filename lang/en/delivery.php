@@ -40,4 +40,5 @@ return [
         'intro' => 'A new version of **:product** :version is ready for you.',
         'action' => 'Download the update',
     ],
+    'drive_private' => 'Private Google Drive link: open it while signed in to Google with :email.',
 ];

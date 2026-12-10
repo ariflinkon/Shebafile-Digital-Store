@@ -40,4 +40,5 @@ return [
         'intro' => '**:product**-এর নতুন ভার্সন :version আপনার জন্য প্রস্তুত।',
         'action' => 'আপডেট ডাউনলোড করুন',
     ],
+    'drive_private' => 'প্রাইভেট Google Drive লিংক: :email দিয়ে Google-এ লগইন করা অবস্থায় খুলুন।',
 ];
