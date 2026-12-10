@@ -11,7 +11,7 @@ use Illuminate\View\View;
 
 /**
  * Static pages at /{slug}. Registered as the fallback route, so it never hides a real route;
- * anything that is not a page falls through to the 404 handler (redirects, 404 log).
+ * anything that is not a page is a plain 404.
  */
 class PageController extends Controller
 {

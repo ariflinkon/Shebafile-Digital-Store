@@ -37,11 +37,6 @@ class Category extends Model
                 $category->slug = Slug::unique(static::class, Slug::source($category->name), $category->getKey());
             }
         });
-        static::updated(function (Category $category) {
-            if ($category->wasChanged('slug') && filled($category->getOriginal('slug')) && setting('seo.auto_redirect_slugs', true)) {
-                Redirect::point(static::path($category->getOriginal('slug')), static::path($category->slug), 'auto');
-            }
-        });
     }
 
     public static function path(string $slug): string

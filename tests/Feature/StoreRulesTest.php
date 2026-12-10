@@ -12,7 +12,6 @@ use App\Models\MessageTemplate;
 use App\Models\Order;
 use App\Models\Page;
 use App\Models\Product;
-use App\Models\Redirect;
 use App\Models\Segment;
 use App\Models\Ticket;
 use App\Notifications\TicketReceived;
@@ -169,7 +168,6 @@ class StoreRulesTest extends TestCase
         $this->assertTrue($aiNew->products()->whereKey($other->id)->exists());
         $this->assertNull(Category::find($courses->id));
         $this->assertNull(Category::find($empty->id));
-        $this->assertTrue(Redirect::where('from_path', Category::path($oldCoursesSlug))->exists());
     }
 
     public function test_products_live_at_the_root_address_and_share_it_with_pages(): void

@@ -55,8 +55,6 @@ class SeoSettings extends SettingsPage
                 TextInput::make('bing_verification')->label(__('Bing Webmaster verification code'))->maxLength(100),
                 Textarea::make('robots_extra')->label(__('Extra robots.txt lines'))->rows(3)->columnSpanFull(),
                 Toggle::make('noindex_site')->label(__('Hide the whole site from search engines (staging copy only)')),
-                Toggle::make('auto_redirect_slugs')->label(__('Redirect old addresses when a product or category URL changes')),
-                Toggle::make('log_404')->label(__('Keep a list of pages not found')),
                 Text::make(fn () => __('Sitemap: :sitemap · robots.txt: :robots', ['sitemap' => route('sitemap'), 'robots' => route('robots')]))->columnSpanFull(),
             ]),
         ];

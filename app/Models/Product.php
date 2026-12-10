@@ -101,13 +101,6 @@ class Product extends Model
                 $product->access_days = null;
             }
         });
-        // Renamed URL: the old address keeps working (301) so links and Google rankings are not lost.
-        static::updated(function (Product $product) {
-            if ($product->wasChanged('slug') && filled($product->getOriginal('slug')) && setting('seo.auto_redirect_slugs', true)) {
-                $old = (clone $product)->forceFill(['slug' => $product->getOriginal('slug')]);
-                Redirect::point(parse_url($old->url(), PHP_URL_PATH), parse_url($product->url(), PHP_URL_PATH), 'auto');
-            }
-        });
     }
 
     // ── Relations ────────────────────────────────────────────────────────────
