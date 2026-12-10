@@ -389,6 +389,8 @@ return [
         'landing_tab' => 'Landing page',
         'landing_hint' => 'Optional sections shown on the product page under the buy box: features, video, FAQ, testimonials, countdown... Leave empty for the standard product page.',
         'blocks' => [
+            'home_hero' => 'Home: hero with product types', 'home_why' => 'Home: why buy here', 'home_spotlight' => 'Home: bestseller spotlight',
+            'home_tabs' => 'Home: product tabs', 'home_tools' => 'Home: free tools', 'home_people' => 'Home: who buys here', 'home_stats' => 'Home: numbers',
             'hero' => 'Hero banner', 'rich_text' => 'Text', 'features' => 'Features', 'image' => 'Image', 'video' => 'Video',
             'gallery' => 'Gallery', 'faq' => 'FAQ', 'testimonials' => 'Testimonials', 'cta' => 'Call to action',
             'products' => 'Products', 'buy_box' => 'Buy box', 'stats' => 'Numbers', 'steps' => 'Steps', 'countdown' => 'Countdown', 'custom_html' => 'Custom HTML',

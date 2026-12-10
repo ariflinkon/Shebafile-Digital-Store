@@ -67,6 +67,7 @@ class AdminNavigation
             Settings\AffiliateSettings::class => ['affiliates', 4],
 
             // Content: pages, menus, blog and help center.
+            Settings\HomePageSettings::class => ['content', 0],
             R\Pages\PageResource::class => ['content', 1],
             R\Menus\MenuResource::class => ['content', 2],
             R\Posts\PostResource::class => ['content', 3],

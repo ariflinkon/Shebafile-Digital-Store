@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Pages\Settings\HomePageSettings;
+use App\Support\Blocks\BlockResolver;
 use App\Support\Storefront;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -32,7 +35,26 @@ class HomeController extends Controller
             ];
         }
 
+        // Sections in the order set in Admin → Content → Home page (built-in ones + page-builder blocks).
+        $sections = [];
+        $resolver = app(BlockResolver::class);
+        foreach (array_values((array) (setting('home.sections') ?: HomePageSettings::defaultSections())) as $i => $section) {
+            $type = (string) ($section['type'] ?? '');
+            if (! empty($section['data']['hidden'])) {
+                continue;
+            }
+            if (str_starts_with($type, 'home_')) {
+                $data = $section['data'] ?? [];
+                $sections[] = ['builtin' => true, 'type' => substr($type, 5), 'id' => $type, 'data' => [
+                    'heading' => t($data['heading'] ?? null) ?: null, 'text' => t($data['text'] ?? null) ?: null,
+                ]];
+            } elseif ($block = $resolver->resolve([$section])[0] ?? null) {
+                $sections[] = ['builtin' => false, 'type' => $block['type'], 'id' => Str::slug($block['data']['anchor'] ?? '') ?: $block['type'].'-'.($i + 1), 'data' => $block['data']];
+            }
+        }
+
         return view('home', [
+            'sections' => array_values(array_filter($sections, fn ($s) => $s['builtin'] === false || view()->exists('home.'.$s['type']))),
             'steps' => $home['steps'],
             'spotlight' => $pick($home['spotlight']),
             'tabs' => $tabs,

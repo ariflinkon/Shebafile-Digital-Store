@@ -25,9 +25,22 @@ use Filament\Schemas\Components\Utilities\Get;
  */
 class BlockBuilder
 {
-    public static function make(string $name = 'blocks', bool $forProduct = false): Builder
+    /** The home page's built-in sections (they fill themselves from the catalog; texts are optional overrides). */
+    public const HOME_SECTIONS = ['home_hero' => 'heroicon-o-sparkles', 'home_why' => 'heroicon-o-shield-check', 'home_spotlight' => 'heroicon-o-trophy',
+        'home_tabs' => 'heroicon-o-squares-2x2', 'home_tools' => 'heroicon-o-calculator', 'home_people' => 'heroicon-o-user-group', 'home_stats' => 'heroicon-o-chart-bar'];
+
+    public static function make(string $name = 'blocks', bool $forProduct = false, bool $forHome = false): Builder
     {
-        $blocks = [
+        $home = [];
+        if ($forHome) {
+            foreach (self::HOME_SECTIONS as $type => $icon) {
+                $home[] = static::block($type, $icon, [
+                    ...static::pair('heading', __('Heading (empty = default)'), max: 160),
+                    ...static::pair('text', __('Text under the heading (empty = default)'), textarea: true),
+                ]);
+            }
+        }
+        $blocks = [...$home,
             static::block('hero', 'heroicon-o-sparkles', [
                 ...static::pair('eyebrow', __('Small text above the heading'), max: 80),
                 ...static::pair('heading', __('Heading'), required: true, max: 160),
