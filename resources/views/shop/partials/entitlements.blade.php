@@ -33,7 +33,7 @@
                     <ul class="flist">
                         @if ($files->isNotEmpty())
                             @foreach ($files as $file)
-                                <li><x-ico n="dl"/><a href="{{ $entitlement->fileUrl($file) }}" rel="nofollow">{{ $file->name }}@if ($file->version) <small>v{{ $file->version }}</small>@endif</a><a class="btn out sm" href="{{ $entitlement->fileUrl($file) }}" rel="nofollow" aria-label="{{ __('store.download') }}: {{ $file->name }}"><x-ico n="dl"/>@if ($file->size){{ bn_digits(\Illuminate\Support\Number::fileSize($file->size, 1)) }}@else{{ __('store.download') }}@endif</a></li>
+                                <li><x-ico n="dl"/><a href="{{ $entitlement->fileUrl($file) }}" rel="nofollow">{{ $file->name }}@if ($file->version) <small>v{{ $file->version }}</small>@endif</a>@if ($file->isPrivateDrive())<small class="dpriv"><x-ico n="lock"/>{{ __('delivery.drive_private', ['email' => $entitlement->email]) }}</small>@endif<a class="btn out sm" href="{{ $entitlement->fileUrl($file) }}" rel="nofollow" aria-label="{{ __('store.download') }}: {{ $file->name }}"><x-ico n="dl"/>@if ($file->size){{ bn_digits(\Illuminate\Support\Number::fileSize($file->size, 1)) }}@else{{ __('store.download') }}@endif</a></li>
                             @endforeach
                         @elseif ($files->isEmpty() && empty($product?->external_delivery) && ! $product?->isCourse())
                             <li class="muted"><x-ico n="clock"/><span>{{ __('delivery.no_files') }}</span></li>

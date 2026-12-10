@@ -50,3 +50,6 @@ Schedule::command('shebafile:whatsapp')->everyMinute()->withoutOverlapping(5);
 // Pre-orders reaching their release date get delivered; waitlists of products that became available get one e-mail.
 Schedule::command('shebafile:release-products')->everyTenMinutes()->withoutOverlapping(15);
 Schedule::command('shebafile:sync-memberships')->dailyAt('04:30')->withoutOverlapping(60);
+
+// Private Google Drive delivery: remove access of expired purchases, retry failed shares.
+Schedule::command('shebafile:drive-sync')->dailyAt('04:40')->withoutOverlapping(30);

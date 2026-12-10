@@ -9,6 +9,7 @@ use App\Filament\Support\PlacedInNavigation;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tag;
+use App\Services\Delivery\GoogleDrive;
 use App\Support\Slug;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -190,7 +191,12 @@ class ProductResource extends Resource
                                     ->preserveFilenames()->maxSize(2 * 1024 * 1024) // 2 GB (server limits apply)
                                     ->helperText(__('admin.products.file_hint')),
                                 TextInput::make('external_url')->label(__('admin.products.external_url'))->url()->maxLength(2048)
-                                    ->requiredWithout('path')->helperText(__('admin.products.external_url_hint')),
+                                    ->requiredWithout('path')->helperText(__('admin.products.external_url_hint'))->live(onBlur: true),
+                                Toggle::make('drive_private')->label(__('Private Google Drive link: only buyers\' e-mails can open it'))->columnSpanFull()
+                                    ->visible(fn (Get $get) => str_contains((string) $get('external_url'), 'drive.google.com') || str_contains((string) $get('external_url'), 'docs.google.com'))
+                                    ->helperText(fn () => app(GoogleDrive::class)->configured()
+                                        ? __('Keep the Drive link "Restricted" and share it with :email as Editor. Each buyer\'s e-mail gets view access after payment; refunds remove it.', ['email' => app(GoogleDrive::class)->accountEmail()])
+                                        : __('First add the Google service account in Settings → Delivery.')),
                                 Toggle::make('is_active')->label(__('admin.common.active'))->default(true),
                                 Select::make('variant_id')->label(__('Only for tier'))->native(false)->placeholder(__('All tiers'))
                                     ->options(fn ($livewire) => ($p = static::formProduct($livewire)) ? $p->variants()->get()->mapWithKeys(fn ($v) => [$v->id => t($v->name)])->all() : [])

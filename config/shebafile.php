@@ -55,6 +55,7 @@ return [
         'mail.sendlayer_key',
         'locale.geo_api_key',
         'payments.eps_password',
+        'delivery.drive_service_account',
         'payments.eps_hash_key',
         'courses.bunny_token_key',
         'tracking.fb_access_token',
