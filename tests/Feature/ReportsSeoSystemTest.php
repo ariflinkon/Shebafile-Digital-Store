@@ -5,25 +5,20 @@ namespace Tests\Feature;
 use App\Filament\Pages\Reports\SalesReportPage;
 use App\Filament\Pages\Settings\SeoSettings;
 use App\Filament\Pages\System\SystemTools;
-use App\Filament\Resources\NotFoundLogs\Pages\ManageNotFoundLogs;
-use App\Filament\Resources\Redirects\Pages\ManageRedirects;
 use App\Filament\Widgets\LatestOrders;
 use App\Filament\Widgets\RevenueChart;
 use App\Filament\Widgets\SalesOverview;
 use App\Filament\Widgets\TopProducts;
-use App\Models\Category;
-use App\Models\NotFoundLog;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Redirect;
 use App\Models\User;
 use App\Services\Checkout\PaymentService;
 use App\Services\Reports\SalesReport;
 use App\Services\System\DatabaseBackup;
 use App\Support\Settings;
-use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PDO;
@@ -59,56 +54,14 @@ class ReportsSeoSystemTest extends TestCase
         return $order->fresh();
     }
 
-    public function test_renamed_product_redirects_from_its_old_address_without_chains(): void
+    public function test_renamed_product_has_no_redirect_and_missing_pages_are_plain_404s(): void
     {
         $this->product->update(['slug' => 'invoice-pro']);
-        $this->get('/invoice-app?ref=fb')->assertRedirect(url('/invoice-pro').'?ref=fb')->assertStatus(301);
-
-        $this->product->update(['slug' => 'invoice-max']);
-        $this->get('/invoice-app')->assertRedirect(url('/invoice-max'));
-        $this->get('/invoice-pro/')->assertRedirect(url('/invoice-max'));
-        $this->assertSame(3, Redirect::query()->sum('hits'));
-
-        // Renaming back to an old name removes the redirect that would loop.
-        $this->product->update(['slug' => 'invoice-app']);
-        $this->assertNull(Redirect::query()->where('from_path', '/invoice-app')->first());
-
-        $category = Category::create(['name' => ['en' => 'Templates'], 'slug' => 'templates']);
-        $category->update(['slug' => 'excel-templates']);
-        $this->get('/category/templates')->assertRedirect(url('/category/excel-templates'));
-    }
-
-    public function test_missing_pages_are_logged_but_bot_scans_are_not(): void
-    {
-        $this->get('/old-shop/page', ['referer' => 'https://google.com/'])->assertNotFound();
-        $this->get('/Old-Shop/page/')->assertNotFound();
-        $this->get('/wp-login.php')->assertNotFound();
-
-        $log = NotFoundLog::sole();
-        $this->assertSame('/old-shop/page', $log->path);
-        $this->assertSame(2, $log->hits);
-        $this->assertSame('https://google.com/', $log->referer);
-
-        $this->admin();
-        Livewire::test(ManageNotFoundLogs::class)
-            ->callAction(TestAction::make('redirect')->table($log), ['to_url' => '/shop'])
-            ->assertHasNoActionErrors();
-        $this->assertSame(0, NotFoundLog::count());
-        $this->get('/old-shop/page')->assertRedirect(url('/shop'));
-    }
-
-    public function test_redirect_csv_import_and_manual_redirect(): void
-    {
-        $this->admin();
-        $csv = tempnam(sys_get_temp_dir(), 'r');
-        file_put_contents($csv, "old,new\nhttps://shebafile.com/product/autocad-2024/,/product/autocad,301\n/promo,https://facebook.com/shebafile,302\nbroken\n");
-        $this->assertSame(2, ManageRedirects::importCsv($csv));
-        $this->get('/promo')->assertRedirect('https://facebook.com/shebafile')->assertStatus(302);
-        $this->get('/product/autocad-2024')->assertStatus(301);
-
-        Livewire::test(ManageRedirects::class)
-            ->callAction('create', ['from_path' => '/PROMO/', 'to_url' => '/x', 'status_code' => 301, 'is_active' => true])
-            ->assertHasActionErrors(['from_path']);
+        $this->get('/invoice-app')->assertNotFound();
+        $this->get('/invoice-pro')->assertOk();
+        $this->get('/old-shop/page')->assertNotFound();
+        $this->assertFalse(Schema::hasTable('redirects'));
+        $this->assertFalse(Schema::hasTable('not_found_logs'));
     }
 
     public function test_sitemap_and_robots(): void
@@ -164,8 +117,6 @@ class ReportsSeoSystemTest extends TestCase
         $this->get('/admin/reports/sales')->assertOk()->assertSee('Best sellers');
         $this->get('/admin/system')->assertOk()->assertSee('Never ran');
         $this->get('/admin/settings/seo')->assertOk();
-        $this->get('/admin/redirects')->assertOk();
-        $this->get('/admin/not-found-logs')->assertOk();
 
         Livewire::test(SalesReportPage::class)->call('preset', 'month')->assertSet('from', today()->startOfMonth()->toDateString())
             ->callAction('export')->assertHasNoActionErrors()->assertFileDownloaded();

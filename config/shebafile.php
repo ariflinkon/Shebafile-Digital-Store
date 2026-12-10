@@ -316,8 +316,6 @@ return [
             'bing_verification' => null,
             'noindex_site' => false,          // true on a staging copy: search engines are asked not to index anything
             'robots_extra' => null,           // extra lines for robots.txt
-            'log_404' => true,                // keep a list of missing pages (Admin → SEO → Pages not found)
-            'auto_redirect_slugs' => true,    // a renamed product / category URL redirects from the old one
         ],
 
         'theme' => [

@@ -7,7 +7,6 @@ use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Tickets\Pages\ViewTicket;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
-use App\Models\NotFoundLog;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\PostCategory;
@@ -88,12 +87,12 @@ class ContentSupportTest extends TestCase
         $this->get('/about-us?lang=en')->assertOk()->assertSee('About us')->assertSee('[hero][faq][products][video]', false);
         $this->get('/secret')->assertNotFound();
         $this->get('/no-such-page')->assertNotFound();
-        $this->assertSame(1, NotFoundLog::query()->where('path', '/no-such-page')->count());
         $this->post('/about-us')->assertStatus(405);
 
-        // Renamed: the old address redirects.
+        // Renamed: only the new address works (no redirect hop).
         $page->update(['slug' => 'about']);
-        $this->get('/about-us')->assertRedirect(url('/about'));
+        $this->get('/about-us')->assertNotFound();
+        $this->get('/about?lang=en')->assertOk();
 
         // A page cannot take an address the store uses.
         $this->admin();
@@ -149,10 +148,10 @@ class ContentSupportTest extends TestCase
         $this->postJson('/help/article/'.$article->id.'/feedback', ['helpful' => false])->assertOk(); // same visitor: counted once
         $this->assertSame([1, 0], [$article->fresh()->helpful_yes, $article->fresh()->helpful_no]);
 
-        // Moving the article to another category keeps the old link working.
+        // Moving the article to another category gives it the new address.
         $other = HelpCategory::create(['name' => ['en' => 'Payments']]);
         $article->update(['help_category_id' => $other->id]);
-        $this->get('/help/downloads/where-is-my-download-link')->assertRedirect(url('/help/payments/where-is-my-download-link'));
+        $this->get('/help/payments/where-is-my-download-link')->assertOk();
         $this->assertStringContainsString('/help/payments/where-is-my-download-link', $this->get('/sitemap.xml')->getContent());
     }
 

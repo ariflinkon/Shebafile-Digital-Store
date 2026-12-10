@@ -14,6 +14,9 @@ class RevenueChart extends ChartWidget
 
     protected ?string $maxHeight = '280px';
 
+    // Filament polls widgets every 5 s by default: a revenue query every 5 s slows shared hosting.
+    protected ?string $pollingInterval = null;
+
     public ?string $filter = '30';
 
     public static function canView(): bool

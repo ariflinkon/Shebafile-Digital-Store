@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\Category;
-use App\Models\Redirect;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -121,7 +120,6 @@ class MergeCategoriesCommand extends Command
                 $target->products()->syncWithoutDetaching($old->products()->get(['products.id'])->mapWithKeys(fn ($p) => [$p->id => ['is_primary' => (bool) $p->pivot->is_primary]])->all());
                 $old->products()->detach();
                 Category::query()->where('parent_id', $old->id)->update(['parent_id' => $target->id]);
-                Redirect::point(Category::path($old->slug), Category::path($target->slug), 'auto');
                 $old->delete();
             }
         }
