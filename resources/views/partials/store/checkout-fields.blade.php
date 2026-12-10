@@ -2,8 +2,12 @@
      $prefix makes ids unique; $compact (product-page checkout) shows the phone plus required fields only. --}}
 @php($prefix ??= 'co')
 @php($compact ??= false)
+@php($only ??= null)
+@php($except ??= [])
 @foreach (checkout_fields() as $field)
-    @continue($compact && ! $field['required'] && $field['name'] !== 'phone')
+    @continue($only !== null && ! in_array($field['name'], $only, true))
+    @continue(in_array($field['name'], $except, true))
+    @continue($compact && ! $field['required'] && ! in_array($field['name'], ['phone', 'note'], true))
     @php($key = str_replace(['[', ']'], ['.', ''], $field['name']))
     @php($id = $prefix.'-'.\Illuminate\Support\Str::slug($key))
     @php($value = old($key, $field['name'] === 'phone' ? auth('web')->user()?->phone : null))
