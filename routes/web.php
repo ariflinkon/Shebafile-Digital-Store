@@ -15,7 +15,6 @@ use App\Http\Controllers\Engagement\SocialProofController;
 use App\Http\Controllers\Engagement\WaitlistController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\Learn\CourseController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\SeoController;
@@ -149,14 +148,6 @@ Route::post('/subscribe', [MarketingController::class, 'subscribe'])->middleware
 Route::get('/subscribe/confirm', [MarketingController::class, 'confirm'])->middleware(['signed', 'throttle:10,1'])->name('newsletter.confirm');
 
 /*
-| Courses. Free-preview lessons are open to everyone; the rest need an active purchase.
-*/
-Route::get('/learn/{product:slug}/{lesson}', [CourseController::class, 'lesson'])->whereNumber('lesson')->name('learn.lesson');
-Route::get('/learn/{product:slug}/{lesson}/video', [CourseController::class, 'video'])
-    ->whereNumber('lesson')->middleware(['signed', 'throttle:120,1'])->name('learn.video');
-Route::get('/certificate/{certificate}', [CourseController::class, 'certificate'])->name('certificate.show');
-
-/*
 | Customer authentication: e-mail + password, Google, Facebook. No phone/OTP login.
 */
 Route::middleware('guest:web')->group(function () {
@@ -184,8 +175,6 @@ Route::middleware('auth:web')->group(function () {
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
 
     Route::middleware('verified.when_required')->group(function () {
-        Route::get('/learn/{product:slug}', [CourseController::class, 'start'])->name('learn.start');
-        Route::post('/learn/{product:slug}/{lesson}/complete', [CourseController::class, 'complete'])->whereNumber('lesson')->name('learn.complete');
         Route::post('/product/{product:slug}/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
         Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->whereNumber('product')->middleware('throttle:60,1')->name('wishlist.toggle');
 
@@ -204,8 +193,6 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
         Route::get('/orders/{order:number}', [AccountController::class, 'order'])->name('orders.show');
         Route::get('/downloads', [AccountController::class, 'downloads'])->name('downloads');
-        Route::get('/licenses', [AccountController::class, 'licenses'])->name('licenses');
-        Route::get('/courses', [CourseController::class, 'index'])->name('courses');
         Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
         Route::get('/tickets', [SupportController::class, 'index'])->name('tickets');
         Route::get('/gift-cards', [GiftCardController::class, 'index'])->name('gift-cards');

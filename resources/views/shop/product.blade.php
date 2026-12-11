@@ -22,12 +22,6 @@
     $waitlist = $p->acceptsWaitlist();
     $launch = $comingSoon && $p->published_at?->isFuture() ? $p->published_at : null;
     $passItems = $p->type === 'membership' && feature('membership') ? $p->membershipProducts()->take(12) : collect();
-    $sections = $isCourse ? $p->sections->map(fn ($s) => ['title' => $s->title, 'lessons' => $s->lessons->where('is_published', true)->values()])->filter(fn ($s) => $s['lessons']->isNotEmpty())->values() : collect();
-    $loose = $isCourse ? $lessons->where('is_published', true)->whereNull('section_id')->values() : collect();
-    $lessonCount = $isCourse ? $lessons->where('is_published', true)->count() : 0;
-    $duration = fn (int $min) => $min >= 60
-        ? __('store.product.hours', ['count' => bn_digits(rtrim(rtrim(number_format($min / 60, 1), '0'), '.'))])
-        : __('store.product.minutes', ['count' => bn_digits($min)]);
     $access = $p->access_type === 'limited' && $p->access_days ? __('store.product.days', ['count' => bn_digits($p->access_days)]) : __('store.product.lifetime');
     $files = $p->activeFiles;
     $together ??= collect();
@@ -45,11 +39,8 @@
     $date = fn ($d) => $bn ? bn_digits($d->locale('bn')->translatedFormat('j F Y')) : $d->format('j M Y');
 
     $includes = array_values(array_filter([
-        $isCourse && $lessonCount ? ['video', __('store.product.lessons', ['count' => bn_digits($lessonCount)]).($minutes ? ' · '.$duration($minutes) : '')] : null,
-        ! $isCourse && $files->count() ? ['dl', __('store.product.files', ['count' => bn_digits($files->count())])] : null,
+        $files->count() ? ['dl', __('store.product.files', ['count' => bn_digits($files->count())])] : null,
         ['inf', $p->access_type === 'limited' && $p->access_days ? __('store.product.includes.limited', ['days' => bn_digits($p->access_days)]) : __('store.product.includes.access')],
-        $p->certificate_enabled ? ['cert', __('store.product.includes.certificate')] : null,
-        $p->has_license ? ['key', __('store.product.includes.license')] : null,
         ['mail', __('store.product.includes.email')],
     ]));
 
@@ -58,7 +49,6 @@
         'details' => $description !== '' || $blocks ? __('store.product.details') : null,
         'bundle' => $p->type === 'bundle' && $p->bundleProducts->isNotEmpty() ? __('store.product.bundle') : null,
         'pass' => $passItems->isNotEmpty() ? __('store.product.pass_includes') : null,
-        'curriculum' => $sections->isNotEmpty() || $loose->isNotEmpty() ? __('store.product.curriculum') : null,
         'preview' => $video || $gallery->isNotEmpty() || $p->live_preview_url || $sample ? __('store.product.gallery') : null,
         'reviews' => $showReviews ? __('store.product.reviews') : null,
         'questions' => feature('product_qa') ? __('store.product.questions') : null,
@@ -66,7 +56,7 @@
         'faq' => __('store.product.faq'),
         'order' => $comingSoon ? __('store.product.notify_title') : __('store.product.order'),
     ]);
-    $chips = array_filter([Storefront::typeLabel($p), $access, $p->certificate_enabled ? __('store.product.fact_certificate') : null, $p->has_license ? __('store.product.fact_license') : null, $preorder ? __('store.product.preorder') : null, $comingSoon ? __('store.product.coming_soon') : null]);
+    $chips = array_filter([Storefront::typeLabel($p), $access, $preorder ? __('store.product.preorder') : null, $comingSoon ? __('store.product.coming_soon') : null]);
     // Ratings imported from the old shop have a count but no review rows; bars and paging use the real rows.
     $reviewTotal = array_sum($distribution);
 @endphp
@@ -114,7 +104,6 @@
                     <span><x-ico n="users"/>{{ __($isCourse ? 'store.product.students' : 'store.product.buyers', ['count' => Storefront::num($p->sales_count)]) }}</span>
                 @endif
                 <span><x-ico n="clock"/>{{ __('store.product.updated', ['date' => $date($p->updated_at)]) }}</span>
-                @if ($lessonCount)<span><x-ico n="video"/>{{ __('store.product.lessons', ['count' => bn_digits($lessonCount)]) }}@if ($minutes) · {{ $duration($minutes) }}@endif</span>@endif
             </div>
         </div>
         <div class="pv">
@@ -141,20 +130,11 @@
                 <h2>{{ __('store.product.glance') }}</h2>
                 <div class="facts">
                     <div><x-ico n="{{ Storefront::typeIcon($p) }}" class="two"/><span><small>{{ __('store.product.fact_type') }}</small><b>{{ Storefront::typeLabel($p) }}</b></span></div>
-                    @if ($lessonCount)
-                        <div><x-ico n="video" class="two"/><span><small>{{ __('store.product.fact_lessons') }}</small><b>{{ bn_digits($lessonCount) }}</b></span></div>
-                        @if ($minutes)<div><x-ico n="clock" class="two"/><span><small>{{ __('store.product.fact_duration') }}</small><b>{{ $duration($minutes) }}</b></span></div>@endif
-                    @elseif ($files->count())
+                    @if ($files->count())
                         <div><x-ico n="dl" class="two"/><span><small>{{ __('store.product.fact_files') }}</small><b>{{ bn_digits($files->count()) }}</b></span></div>
                     @endif
                     <div><x-ico n="inf" class="two"/><span><small>{{ __('store.product.fact_access') }}</small><b>{{ $access }}</b></span></div>
                     <div><x-ico n="mail" class="two"/><span><small>{{ __('store.product.fact_delivery') }}</small><b>{{ __('store.product.by_email') }}</b></span></div>
-                    @if ($p->has_license)
-                        <div><x-ico n="key" class="two"/><span><small>{{ __('store.product.fact_license') }}</small><b>{{ $p->license_activation_limit ? __('store.product.devices', ['count' => bn_digits($p->license_activation_limit)]) : __('store.product.license_key') }}</b></span></div>
-                    @endif
-                    @if ($p->certificate_enabled)
-                        <div><x-ico n="cert" class="two"/><span><small>{{ __('store.product.fact_certificate') }}</small><b>{{ __('store.product.yes') }}</b></span></div>
-                    @endif
                 </div>
                 @if ($preorder)
                     <div class="alert info"><x-ico n="clock"/>{{ __('store.product.preorder_note', ['date' => $date($preorder)]) }}</div>
@@ -209,39 +189,6 @@
                 </section>
             @endif
 
-            @if (isset($toc['curriculum']))
-                <section id="curriculum">
-                    <h2>{{ __('store.product.curriculum') }}</h2>
-                    <p class="muted lead-s">{{ __('store.product.curriculum_summary', ['sections' => bn_digits(max(1, $sections->count())), 'lessons' => bn_digits($lessonCount)]) }}@if ($minutes) · {{ $duration($minutes) }}@endif</p>
-                    @foreach ($sections->when($loose->isNotEmpty(), fn ($c) => $c->push(['title' => __('store.product.curriculum'), 'lessons' => $loose])) as $i => $section)
-                        @php($secMin = (int) $section['lessons']->sum('duration_minutes'))
-                        <details class="mod" @if (! $i) open @endif>
-                            <summary><span class="n">{{ bn_digits($i + 1) }}</span>{{ t($section['title']) }}<small>{{ __('store.product.section_summary', ['lessons' => bn_digits($section['lessons']->count())]) }}@if ($secMin) · {{ $duration($secMin) }}@endif</small></summary>
-                            <ol>
-                                @foreach ($section['lessons'] as $lesson)
-                                    <li>
-                                        @if ($lesson->is_preview)
-                                            <x-ico n="play"/><a href="{{ route('learn.lesson', [$p->slug, $lesson->id]) }}">{{ t($lesson->title) }}</a><em>{{ __('store.product.free_lesson') }}</em>
-                                        @else
-                                            <x-ico n="lock"/>{{ t($lesson->title) }}
-                                        @endif
-                                        @if ($lesson->duration_minutes)<span>{{ bn_digits($lesson->duration_minutes) }}′</span>@endif
-                                    </li>
-                                @endforeach
-                            </ol>
-                        </details>
-                    @endforeach
-                </section>
-            @elseif ($files->count() > 1)
-                <section id="files">
-                    <h2>{{ __('store.product.files_title') }}</h2>
-                    <ul class="flist">
-                        @foreach ($files as $file)
-                            <li><x-ico n="dl"/><span>{{ $file->name }}@if ($file->version) <small>v{{ $file->version }}</small>@endif</span>@if ($file->size)<small>{{ bn_digits(\Illuminate\Support\Number::fileSize($file->size, 1)) }}</small>@endif</li>
-                        @endforeach
-                    </ul>
-                </section>
-            @endif
 
             @if (isset($toc['preview']))
                 <section id="preview">

@@ -8,7 +8,7 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * Fired exactly once, when an order's payment is confirmed (or a free order is placed).
- * Delivery e-mails, licenses, course access, the Purchase pixel/CAPI event and
+ * Delivery e-mails, access, the Purchase pixel/CAPI event and
  * marketing automations hang off this event.
  */
 class OrderPaid

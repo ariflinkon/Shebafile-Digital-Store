@@ -89,7 +89,7 @@ class HelpArticleResource extends Resource
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('category'))
             ->columns([
-                TextColumn::make('title')->label(__('Title'))->formatStateUsing(fn ($state) => t($state))->weight('bold')->wrap()
+                TextColumn::make('title')->label(__('Title'))->getStateUsing(fn ($record, $column) => t(data_get($record, $column->getName())))->weight('bold')->wrap()
                     ->description(fn (HelpArticle $record) => t($record->category?->name))->searchable(['title', 'slug']),
                 TextColumn::make('status')->label(__('admin.common.status'))->badge()
                     ->formatStateUsing(fn ($state) => __('admin.content.statuses.'.$state))->color(fn ($state) => ContentFields::statusColor($state)),

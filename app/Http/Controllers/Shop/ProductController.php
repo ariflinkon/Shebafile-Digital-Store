@@ -24,7 +24,7 @@ class ProductController extends Controller
     public function show(Request $request, Tracker $tracker, string $slug): Response|View
     {
         $product = Product::query()->where('slug', $slug)
-            ->with(['categories', 'tags', 'activeFiles', 'sections.lessons', 'lessons', 'bundleProducts', 'variants'])
+            ->with(['categories', 'tags', 'activeFiles', 'bundleProducts', 'variants'])
             ->first();
 
         // Hidden products stay reachable by direct link (landing pages, ads); drafts and private ones do not,
@@ -53,7 +53,6 @@ class ProductController extends Controller
         $together = $product->relatedProducts('frequently_bought')->live()->limit(3)->get();
 
         $primary = $product->categories->firstWhere('pivot.is_primary', true) ?? $product->categories->first();
-        $lessons = $product->isCourse() ? $product->lessons : collect();
         $gallery = collect($product->gallery ?? [])->filter()->map(fn ($path) => [
             'full' => Thumbnails::url($path, 1200), 'thumb' => Thumbnails::url($path, 240),
         ])->filter(fn ($img) => $img['full'])->values();
@@ -82,8 +81,6 @@ class ProductController extends Controller
             'bumps' => $bumps,
             'related' => $related,
             'together' => $together,
-            'lessons' => $lessons,
-            'minutes' => (int) $lessons->sum('duration_minutes'),
             'description' => $this->description($product),
             'blocks' => filled($product->blocks) ? app(BlockResolver::class)->resolve($product->blocks, $product) : [],
             'showReviews' => $showReviews,

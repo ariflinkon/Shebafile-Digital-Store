@@ -90,7 +90,7 @@ class CategoryResource extends Resource
             ->defaultSort('sort')
             ->columns([
                 TextColumn::make('name')->label(__('admin.common.name'))
-                    ->formatStateUsing(fn (Category $record) => t($record->name))
+                    ->getStateUsing(fn (Category $record) => t($record->name))
                     ->description(fn (Category $record) => $record->parent ? '↳ '.t($record->parent->name) : null)
                     ->searchable(query: fn (Builder $query, string $search) => $query->where('name', 'like', "%{$search}%")),
                 TextColumn::make('slug')->label(__('admin.common.slug'))->color('gray')->toggleable(),

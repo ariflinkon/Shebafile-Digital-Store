@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\LicenseController;
 use App\Http\Controllers\Api\SmsDeviceController;
 use App\Http\Controllers\Api\V1\StoreApiController as Api;
 use App\Http\Middleware\AuthenticateSmsDevice;
@@ -10,15 +9,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | Public API
 |--------------------------------------------------------------------------
-| License checks for software sold in the store, and the store REST API
-| (API keys from Admin → Integrations; docs in README "REST API").
+| The store REST API (API keys from Admin → Integrations; docs in README "REST API").
 */
-
-Route::prefix('v1/licenses')->middleware('throttle:30,1')->group(function () {
-    Route::post('/activate', [LicenseController::class, 'activate'])->name('api.licenses.activate');
-    Route::post('/deactivate', [LicenseController::class, 'deactivate'])->name('api.licenses.deactivate');
-    Route::post('/check', [LicenseController::class, 'check'])->name('api.licenses.check');
-});
 
 Route::prefix('v1')->middleware('throttle:api-key')->group(function () {
     Route::get('/me', [Api::class, 'me'])->middleware('api.token')->name('api.v1.me');

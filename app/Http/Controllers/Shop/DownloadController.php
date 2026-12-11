@@ -38,7 +38,6 @@ class DownloadController extends Controller
         return view('shop.downloads', [
             'order' => $order,
             'entitlements' => $this->delivery->entitlementsFor($order),
-            'licenses' => $order->licenses()->with('product')->get(),
         ]);
     }
 

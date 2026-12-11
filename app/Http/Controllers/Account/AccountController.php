@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Models\Entitlement;
-use App\Models\License;
 use App\Models\Order;
 use App\Services\Delivery\DeliveryService;
 use App\Support\CurrencyManager;
@@ -15,8 +14,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Customer dashboard: orders, downloads, licenses and profile.
- * Courses, invoices and wishlist are filled in by later phases.
+ * Customer dashboard: orders, downloads and profile.
  */
 class AccountController extends Controller
 {
@@ -29,7 +27,6 @@ class AccountController extends Controller
             'stats' => [
                 'orders' => Order::query()->ownedBy($user)->paid()->count(),
                 'downloads' => Entitlement::query()->ownedBy($user)->count(),
-                'licenses' => License::query()->ownedBy($user)->count(),
                 'wishlist' => feature('wishlist') ? $user->wishlist()->count() : null,
             ],
             'recentOrders' => Order::query()->ownedBy($user)->with('items:id,order_id,name,quantity')->latest()->limit(5)->get(),
@@ -51,7 +48,6 @@ class AccountController extends Controller
         return view('account.order', [
             'order' => $order->load(['items', 'notes' => fn ($q) => $q->where('is_customer_visible', true)]),
             'entitlements' => $order->isPaid() ? $delivery->entitlementsFor($order) : collect(),
-            'licenses' => $order->licenses()->with('product')->get(),
         ]);
     }
 
@@ -60,14 +56,6 @@ class AccountController extends Controller
         return view('account.downloads', [
             'entitlements' => Entitlement::query()->ownedBy($request->user())
                 ->with(['product.activeFiles', 'order:id,number,created_at'])->latest('id')->get(),
-        ]);
-    }
-
-    public function licenses(Request $request): View
-    {
-        return view('account.licenses', [
-            'licenses' => License::query()->ownedBy($request->user())
-                ->with(['product', 'order:id,number'])->withCount('activations')->latest('id')->get(),
         ]);
     }
 

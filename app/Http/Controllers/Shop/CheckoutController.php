@@ -156,7 +156,6 @@ class CheckoutController extends Controller
             'order' => $order->load(['items', 'user']),
             'key' => $order->order_key,
             'entitlements' => $order->isPaid() ? app(DeliveryService::class)->entitlementsFor($order) : collect(),
-            'licenses' => $order->licenses()->with('product')->get(),
         ]);
     }
 

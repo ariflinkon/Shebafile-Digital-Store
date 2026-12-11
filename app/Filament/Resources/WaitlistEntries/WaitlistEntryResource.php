@@ -65,7 +65,7 @@ class WaitlistEntryResource extends Resource
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('product:id,name,slug'))
             ->columns([
-                TextColumn::make('product.name')->label(__('Product'))->formatStateUsing(fn ($state) => t($state))->searchable(query: fn ($query, string $search) => $query
+                TextColumn::make('product.name')->label(__('Product'))->getStateUsing(fn ($record, $column) => t(data_get($record, $column->getName())))->searchable(query: fn ($query, string $search) => $query
                     ->whereHas('product', fn ($query) => $query->where('name', 'like', "%$search%"))),
                 TextColumn::make('email')->label(__('E-mail'))->searchable()->copyable(),
                 TextColumn::make('name')->label(__('Name'))->placeholder('—'),

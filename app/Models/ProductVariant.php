@@ -5,10 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A license tier / version of a product, e.g. "Single site", "5 sites". */
+/** A price tier / version of a product, e.g. "Basic", "Pro". */
 class ProductVariant extends Model
 {
-    protected $fillable = ['product_id', 'name', 'sku', 'regular_price', 'sale_price', 'activation_limit', 'is_default', 'is_active', 'sort'];
+    protected $fillable = ['product_id', 'name', 'sku', 'regular_price', 'sale_price', 'is_default', 'is_active', 'sort'];
 
     protected function casts(): array
     {

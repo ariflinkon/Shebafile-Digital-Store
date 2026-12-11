@@ -100,7 +100,7 @@ class ProductQuestionResource extends Resource
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('product:id,name,slug'))
             ->columns([
-                TextColumn::make('product.name')->label(__('Product'))->formatStateUsing(fn ($state) => t($state))->limit(40)->wrap(),
+                TextColumn::make('product.name')->label(__('Product'))->getStateUsing(fn ($record, $column) => t(data_get($record, $column->getName())))->limit(40)->wrap(),
                 TextColumn::make('question')->label(__('admin.reviews.question'))->wrap()->limit(200)->searchable(['question', 'answer'])
                     ->description(fn (ProductQuestion $record) => $record->answer ? '↳ '.str($record->answer)->limit(160) : null),
                 TextColumn::make('email')->label(__('Customer'))->searchable(['email', 'name'])

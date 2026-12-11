@@ -9,8 +9,7 @@
     $includes = array_filter([
         __('store.product.includes.email'),
         $p->access_type === 'limited' && $p->access_days ? __('store.product.includes.limited', ['days' => bn_digits($p->access_days)]) : __('store.product.includes.access'),
-        $p->certificate_enabled ? __('store.product.includes.certificate') : null,
-        $p->has_license ? __('store.product.includes.license') : __('store.product.includes.dashboard'),
+        __('store.product.includes.dashboard'),
     ]);
 @endphp
 <div class="scard" data-spotpanel="{{ $i }}" @if ($i) hidden @endif>

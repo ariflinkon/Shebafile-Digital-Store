@@ -95,7 +95,6 @@ class OrderAdminService
 
             if (! $full && $itemIds) {
                 $order->entitlements()->whereIn('order_item_id', $itemIds)->whereNull('revoked_at')->update(['revoked_at' => now(), 'revoke_reason' => 'refunded']);
-                $order->licenses()->whereIn('order_item_id', $itemIds)->where('status', 'active')->update(['status' => 'revoked', 'revoke_reason' => 'refunded']);
             }
             $order->addNote(__('Refunded :amount (:kind). Reason: :reason', [
                 'amount' => money($amount, 'BDT', false), 'kind' => $full ? __('full') : __('partial'), 'reason' => $reason,

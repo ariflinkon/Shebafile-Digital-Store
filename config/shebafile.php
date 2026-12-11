@@ -57,7 +57,6 @@ return [
         'payments.eps_password',
         'delivery.drive_service_account',
         'payments.eps_hash_key',
-        'courses.bunny_token_key',
         'tracking.fb_access_token',
         'tracking.ga4_api_secret',
         'tracking.tiktok_access_token',
@@ -183,16 +182,6 @@ return [
             'send_email' => true,       // e-mail the download page link after payment
             'order_link_days' => 30,    // how long the link in the e-mail works (customers can ask for a fresh one)
             'file_link_minutes' => 60,  // each file link on the download page
-            'license_prefix' => 'SF',   // license keys look like SF-ABCDE-FGHJK-MNPQR-STUVW
-        ],
-
-        // Course videos: YouTube (unlisted), Vimeo (private + domain lock), Bunny Stream (token links) or private upload.
-        'courses' => [
-            'bunny_library_id' => null,
-            'bunny_token_key' => null,    // Bunny Stream → Security → Embed view token authentication key
-            'video_link_hours' => 4,      // how long a signed video link works
-            'watermark' => true,          // show the student's e-mail over the video
-            'certificates' => true,       // issue a certificate when every lesson is done (also per course)
         ],
 
         // Pixels: the browser pixel and the server-side API send the same event_id, so each platform counts once.
@@ -348,7 +337,6 @@ return [
         'content' => ['view', 'manage'],          // pages, blog, menus, banners, media, knowledge base
         'marketing' => ['view', 'manage', 'send'], // campaigns, automations, SMS / WhatsApp / e-mail
         'reports' => ['view', 'export'],
-        'licenses' => ['view', 'manage'],
         'seo' => ['manage'],
         'tracking' => ['manage'],
         'settings' => ['view', 'manage'],
@@ -372,7 +360,7 @@ return [
             'permissions' => [
                 'dashboard.*', 'products.*', 'orders.*', 'customers.*', 'coupons.*', 'gift_cards.*',
                 'affiliates.view', 'affiliates.manage', 'reviews.*', 'support.*', 'content.*',
-                'marketing.*', 'reports.*', 'licenses.*', 'seo.manage', 'tracking.manage', 'activity.view',
+                'marketing.*', 'reports.*', 'seo.manage', 'tracking.manage', 'activity.view',
             ],
         ],
         'support' => [
@@ -380,7 +368,7 @@ return [
             'staff' => true,
             'permissions' => [
                 'dashboard.view', 'orders.view', 'orders.resend_delivery', 'customers.view',
-                'reviews.*', 'support.*', 'licenses.view', 'licenses.manage', 'products.view',
+                'reviews.*', 'support.*', 'products.view',
             ],
         ],
         'content-editor' => [

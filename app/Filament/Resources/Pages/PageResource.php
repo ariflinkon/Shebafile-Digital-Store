@@ -104,7 +104,7 @@ class PageResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')->label(__('Title'))->formatStateUsing(fn ($state) => t($state))->weight('bold')
+                TextColumn::make('title')->label(__('Title'))->getStateUsing(fn ($record, $column) => t(data_get($record, $column->getName())))->weight('bold')
                     ->description(fn (Page $record) => '/'.$record->slug)->searchable(['title', 'slug']),
                 TextColumn::make('status')->label(__('admin.common.status'))->badge()
                     ->formatStateUsing(fn ($state) => __('admin.content.statuses.'.$state))->color(fn ($state) => ContentFields::statusColor($state)),

@@ -18,6 +18,8 @@ class EditProduct extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('view')->label(__('View'))->icon('heroicon-o-arrow-top-right-on-square')->color('gray')
+                ->url(fn (Product $record) => $record->url(), shouldOpenInNewTab: true),
             // After uploading a new version: tell the buyers who still have access.
             Action::make('notifyBuyers')->label(__('admin.delivery.notify_buyers'))->icon('heroicon-o-megaphone')->color('gray')
                 ->authorize(fn () => auth('admin')->user()?->can('products.update'))
@@ -33,5 +35,13 @@ class EditProduct extends EditRecord
                 }),
             DeleteAction::make(),
         ];
+    }
+
+    /** The "Saved" message carries a View button straight to the product page. */
+    protected function getSavedNotification(): ?Notification
+    {
+        return parent::getSavedNotification()?->actions([
+            Action::make('view')->label(__('View'))->button()->url($this->getRecord()->url(), shouldOpenInNewTab: true),
+        ]);
     }
 }

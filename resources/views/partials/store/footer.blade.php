@@ -37,8 +37,6 @@
                     @else
                         <li><a href="{{ route('account.downloads') }}"><x-ico n="right"/>{{ __('store.footer.downloads') }}</a></li>
                         <li><a href="{{ route('account.orders') }}"><x-ico n="right"/>{{ __('store.footer.orders') }}</a></li>
-                        <li><a href="{{ route('account.courses') }}"><x-ico n="right"/>{{ __('store.footer.courses') }}</a></li>
-                        <li><a href="{{ route('account.licenses') }}"><x-ico n="right"/>{{ __('store.footer.licenses') }}</a></li>
                         @if ($hasHelp)<li><a href="{{ route('help.index') }}"><x-ico n="right"/>{{ __('content.help.title') }}</a></li>@endif
                         @if (Route::has('support.create'))<li><a href="{{ route('support.create') }}"><x-ico n="right"/>{{ __('content.help.contact') }}</a></li>
                         @elseif ($support)<li><a href="mailto:{{ $support }}"><x-ico n="right"/>{{ __('store.footer.contact') }}</a></li>@endif

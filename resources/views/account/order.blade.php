@@ -1,4 +1,4 @@
-{{-- One order (AccountController::order): $order (items, notes), $entitlements, $licenses. --}}
+{{-- One order (AccountController::order): $order (items, notes), $entitlements. --}}
 @extends('layouts.account')
 @section('title', __('checkout.received.order', ['number' => $order->number]))
 @section('acc_title', __('checkout.received.order', ['number' => $order->number]))
@@ -33,7 +33,7 @@
     @if ($order->isPaid())
         <div class="ap">
             <h2><x-ico n="dl" class="two"/>{{ __('account.dashboard.downloads') }}</h2>
-            @include('shop.partials.entitlements', ['entitlements' => $entitlements, 'licenses' => $licenses])
+            @include('shop.partials.entitlements', ['entitlements' => $entitlements])
         </div>
     @endif
 

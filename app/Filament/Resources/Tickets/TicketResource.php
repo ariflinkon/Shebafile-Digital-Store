@@ -126,7 +126,7 @@ class TicketResource extends Resource
                     TextEntry::make('order.number')->label(__('Order'))->placeholder('—')
                         ->url(fn (Ticket $record) => $record->order_id && auth('admin')->user()?->can('orders.view')
                             ? OrderResource::getUrl('view', ['record' => $record->order_id]) : null),
-                    TextEntry::make('product.name')->label(__('Product'))->formatStateUsing(fn ($state) => t($state))->placeholder('—'),
+                    TextEntry::make('product.name')->label(__('Product'))->getStateUsing(fn ($record, $component) => t(data_get($record, $component->getName())))->placeholder('—'),
                     TextEntry::make('assignee.name')->label(__('Assigned to'))->placeholder(__('Nobody yet')),
                     TextEntry::make('created_at')->label(__('admin.common.created'))->dateTime('d M Y, h:i A'),
                     TextEntry::make('locale')->label(__('Language'))->formatStateUsing(fn ($state) => config("shebafile.locales.$state.name") ?? $state),

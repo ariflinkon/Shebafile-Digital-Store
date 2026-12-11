@@ -1,4 +1,4 @@
-{{-- Signed download page for an order (DownloadController): $order, $entitlements, $licenses. --}}
+{{-- Signed download page for an order (DownloadController): $order, $entitlements. --}}
 @extends('layouts.app')
 @section('title', __('delivery.page_title', ['number' => $order->number]))
 @section('noindex', '1')
@@ -13,7 +13,7 @@
 <section class="band coband">
     <div class="wrap">
         @include('partials.errors')
-        @include('shop.partials.entitlements', ['entitlements' => $entitlements, 'licenses' => $licenses])
+        @include('shop.partials.entitlements', ['entitlements' => $entitlements])
         @guest('web')
             <p class="c muted mt-s"><a class="lk" href="{{ route('login') }}">{{ __('delivery.or_sign_in') }}</a></p>
         @endguest

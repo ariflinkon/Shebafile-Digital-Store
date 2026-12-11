@@ -62,7 +62,7 @@ class PostCategoryResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->withCount('posts'))
             ->reorderable('sort')
             ->columns([
-                TextColumn::make('name')->label(__('admin.common.name'))->formatStateUsing(fn ($state) => t($state))->weight('bold')
+                TextColumn::make('name')->label(__('admin.common.name'))->getStateUsing(fn ($record, $column) => t(data_get($record, $column->getName())))->weight('bold')
                     ->description(fn (PostCategory $record) => $record->slug)->searchable(['name', 'slug']),
                 TextColumn::make('posts_count')->label(__('Articles'))->numeric(),
             ])

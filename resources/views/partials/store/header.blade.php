@@ -198,8 +198,6 @@
                 <div class="mh">{{ __('store.help') }}</div>
                 @foreach ([
                     ['dl', 'account.downloads', 'footer.downloads', 'account.dashboard.downloads'],
-                    ['cap', 'account.courses', 'footer.courses', 'account.dashboard.courses'],
-                    ['key', 'account.licenses', 'footer.licenses', 'account.dashboard.licenses'],
                     ['receipt', 'account.orders', 'footer.orders', 'account.dashboard.orders'],
                 ] as [$icon, $route, $label])
                     <a class="glink" href="{{ route($route) }}"><x-ico n="{{ $icon }}" class="two"/><span><b>{{ __('store.'.$label) }}</b></span></a>

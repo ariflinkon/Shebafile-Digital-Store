@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Products\RelationManagers;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Entitlement;
 use App\Models\Product;
-use App\Services\Courses\CourseService;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
@@ -13,7 +12,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/** Everyone who bought the product: access state, downloads and (for courses) progress. */
+/** Everyone who bought the product: access state and downloads. */
 class StudentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'entitlements';
@@ -35,10 +34,6 @@ class StudentsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        $product = $this->getOwnerRecord();
-        $courses = app(CourseService::class);
-        $lessons = $product->isCourse() ? $courses->lessons($product) : collect();
-
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['user:id,name,email', 'order:id,number']))
             ->columns([
@@ -46,9 +41,6 @@ class StudentsRelationManager extends RelationManager
                     ->description(fn (Entitlement $record) => $record->user?->name),
                 TextColumn::make('order.number')->label(__('admin.orders.label'))
                     ->url(fn (Entitlement $record) => OrderResource::getUrl('view', ['record' => $record->order_id])),
-                TextColumn::make('progress')->label(__('admin.courses.progress'))->visible($product->isCourse())
-                    ->getStateUsing(fn (Entitlement $record) => $record->user
-                        ? $courses->progress($record->user, $product, $lessons)['percent'].'%' : '—'),
                 TextColumn::make('downloads_used')->label(__('admin.delivery.downloads'))
                     ->formatStateUsing(fn ($state, Entitlement $record) => $state.' / '.($record->download_limit ?? '∞')),
                 TextColumn::make('state')->label(__('admin.common.status'))->badge()

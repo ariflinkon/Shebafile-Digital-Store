@@ -15,7 +15,7 @@ class Ticket extends Model
 
     public const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 
-    public const CATEGORIES = ['order', 'download', 'license', 'payment', 'course', 'presale', 'other'];
+    public const CATEGORIES = ['order', 'download', 'payment', 'course', 'presale', 'other'];
 
     protected $fillable = ['user_id', 'name', 'email', 'subject', 'category', 'order_id', 'product_id', 'status', 'priority',
         'assigned_to', 'locale', 'last_reply_at', 'last_reply_by', 'closed_at'];
