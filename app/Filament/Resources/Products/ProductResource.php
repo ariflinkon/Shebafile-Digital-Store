@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Services\Delivery\GoogleDrive;
+use App\Support\CheckoutLayout;
 use App\Support\Slug;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -116,7 +117,9 @@ class ProductResource extends Resource
                 continue;
             }
             $rows[$type.':'.$id] = ['product_id' => $record->id, 'related_product_id' => $id, 'type' => $type,
-                'special_price' => filled($row['special_price'] ?? null) ? round((float) $row['special_price'], 2) : null, 'sort' => $i];
+                'special_price' => filled($row['special_price'] ?? null) ? round((float) $row['special_price'], 2) : null,
+                'offer_text' => array_filter((array) ($row['offer_text'] ?? []), 'filled') ? json_encode(array_filter($row['offer_text'], 'filled'), JSON_UNESCAPED_UNICODE) : null,
+                'sort' => $i];
         }
         DB::transaction(function () use ($record, $rows) {
             DB::table('product_relations')->where('product_id', $record->id)->delete();
@@ -193,7 +196,7 @@ class ProductResource extends Resource
                                     ->visible(fn (Get $get) => str_contains((string) $get('external_url'), 'drive.google.com') || str_contains((string) $get('external_url'), 'docs.google.com'))
                                     ->helperText(fn () => app(GoogleDrive::class)->configured()
                                         ? __('Keep the Drive link "Restricted" and share it with :email as Editor. Each buyer\'s e-mail gets view access after payment; refunds remove it.', ['email' => app(GoogleDrive::class)->accountEmail()])
-                                        : __('First add the Google service account in Settings → Delivery.')),
+                                        : __('First add the Google service account in Products → Delivery settings.')),
                                 Toggle::make('is_active')->label(__('admin.common.active'))->default(true),
                                 Select::make('variant_id')->label(__('Only for tier'))->native(false)->placeholder(__('All tiers'))
                                     ->options(fn ($livewire) => ($p = static::formProduct($livewire)) ? $p->variants()->get()->mapWithKeys(fn ($v) => [$v->id => t($v->name)])->all() : [])
@@ -253,6 +256,12 @@ class ProductResource extends Resource
                     ]),
 
                     Tab::make(__('Linked products'))->icon('heroicon-o-link')->schema([
+                        Grid::make(2)->schema([
+                            Select::make('meta.checkout_layout')->label(__('Order form layout (computers)'))->native(false)
+                                ->options(CheckoutLayout::options(false))->placeholder(__('Store default')),
+                            Select::make('meta.checkout_layout_mobile')->label(__('Order form layout (phones)'))->native(false)
+                                ->options(CheckoutLayout::options(false))->placeholder(__('Store default')),
+                        ]),
                         Grid::make(2)->visible(fn (Get $get) => $get('type') === 'membership')->schema([
                             Text::make(fn () => feature('membership') ? __('A membership is a one-time-priced pass: buyers get every included product until the access period ends (Delivery tab). Products added later to the included categories are given to active members every night.')
                                 : __('Membership is switched off in Settings → Features, so this pass cannot be bought.'))->columnSpanFull(),
@@ -277,11 +286,16 @@ class ProductResource extends Resource
                                     ->getOptionLabelUsing(fn ($value) => t(Product::query()->find($value)?->name)),
                                 TextInput::make('special_price')->label(__('Special price'))->numeric()->minValue(0)->prefix('৳')
                                     ->placeholder(__('Normal price')),
+                                TextInput::make('offer_text.bn')->label(__('Offer line (বাংলা)'))->maxLength(160)->columnSpan(['md' => 1])
+                                    ->placeholder('একসাথে কিনলে ১০০ টাকা ছাড়'),
+                                TextInput::make('offer_text.en')->label(__('Offer line (English)'))->maxLength(160)
+                                    ->placeholder('Save ৳100 when you buy together'),
                             ])
                             ->itemLabel(fn (array $state) => filled($state['type'] ?? null) ? (static::relationTypeOptions()[$state['type']] ?? null) : null)
                             ->loadStateFromRelationshipsUsing(function (Repeater $component, ?Product $record) {
                                 $component->state($record ? $record->relatedProducts()->get()->map(fn (Product $p) => [
                                     'type' => $p->pivot->type, 'related_product_id' => $p->id, 'special_price' => $p->pivot->special_price,
+                                    'offer_text' => json_decode((string) $p->pivot->offer_text, true) ?: [],
                                 ])->values()->all() : []);
                             })
                             ->saveRelationshipsUsing(fn (Product $record, ?array $state) => static::syncLinks($record, $state ?? []))

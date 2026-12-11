@@ -227,6 +227,22 @@ class CheckoutTest extends TestCase
         $this->assertSame(1, $coupon->fresh()->used_count);
     }
 
+    public function test_bought_together_products_ticked_in_the_product_page_form_are_charged(): void
+    {
+        $this->fakeEps();
+        $fbt = Product::create(['name' => ['en' => 'Template pack'], 'status' => 'published', 'regular_price' => 300]);
+        $this->product->relatedProducts()->attach($fbt->id, ['type' => 'frequently_bought', 'special_price' => 250]);
+
+        $this->post(route('checkout.express', $this->product->id), [
+            'name' => 'Karim', 'email' => 'karim@example.com', 'phone' => '01712345678',
+            'bumps' => [$fbt->id], 'checkout_token' => str_repeat('f', 40),
+        ]);
+
+        $order = Order::firstOrFail();
+        $this->assertSame('750.00', $order->subtotal); // 500 + 250 together price
+        $this->assertTrue($order->items()->where('product_id', $fbt->id)->exists());
+    }
+
     public function test_expired_coupon_is_refused(): void
     {
         Coupon::create(['code' => 'old', 'type' => 'fixed', 'amount' => 50, 'ends_at' => now()->subDay()]);

@@ -55,23 +55,35 @@ class AppearanceTest extends TestCase
             ->assertDontSee('<div class="mdd">', false);
     }
 
-    public function test_linked_products_and_comment_box_follow_the_chosen_positions(): void
+    public function test_order_form_layouts_and_linked_offers(): void
     {
         $product = Product::create(['name' => ['en' => 'Main course'], 'status' => 'published', 'regular_price' => 500]);
         $bump = Product::create(['name' => ['en' => 'Extra workbook'], 'status' => 'published', 'regular_price' => 200]);
+        $fbt = Product::create(['name' => ['en' => 'Template pack'], 'status' => 'published', 'regular_price' => 300]);
         $product->relatedProducts()->attach($bump->id, ['type' => 'order_bump', 'special_price' => 99]);
+        $product->relatedProducts()->attach($fbt->id, ['type' => 'frequently_bought', 'offer_text' => json_encode(['en' => 'Save 50 together'])]);
         app(Settings::class)->setGroup('checkout', ['field_note' => 'optional']);
 
         $html = $this->get('/'.$product->slug.'?lang=en')->assertOk()->getContent();
         $order = substr($html, strpos($html, 'id="order"'));
-        // Default: linked product under the customer fields, comment box just above the button.
-        $this->assertTrue(strpos($order, 'class="bump"') < strpos($order, 'name="note"'));
-        $this->assertTrue(strpos($order, 'name="note"') < strpos($order, 'type="submit"'));
+        // Classic: two columns, offers inside the form, both posted as bumps[].
+        $this->assertStringContainsString('class="ic-co two"', $order);
         $this->assertStringContainsString('Extra workbook', $order);
+        $this->assertStringContainsString('Save 50 together', $order);
+        $this->assertSame(2, substr_count($order, 'name="bumps[]"'));
+        $this->assertStringNotContainsString('id="together"', $html);
 
-        app(Settings::class)->setGroup('checkout', ['bump_position' => 'below_button']);
+        app(Settings::class)->setGroup('checkout', ['layout_desktop' => 'button_last', 'layout_mobile' => 'summary_first', 'bump_style' => 'compact', 'bump_heading' => ['en' => 'Grab this deal']]);
         $order = substr($html = $this->get('/'.$product->slug.'?lang=en')->getContent(), strpos($html, 'id="order"'));
-        $this->assertTrue(strpos($order, 'type="submit"') < strpos($order, 'class="bump"'));
+        $this->assertStringContainsString('class="ic-co"', $order);
+        $this->assertStringContainsString('Grab this deal', $order);
+        $this->assertStringContainsString('of-compact', $order);
+        // Button: last on computers (7), after summary and fields on phones (6).
+        $this->assertMatchesRegularExpression('/style="--od:7;--om:6">\s*<button/', $order);
+
+        // A product can pick its own layout.
+        $product->update(['meta' => ['checkout_layout' => 'classic']]);
+        $this->assertStringContainsString('class="ic-co two"', $this->get('/'.$product->slug.'?lang=en')->getContent());
         $this->assertTrue(Menu::query()->where('location', 'main')->exists());
     }
 }

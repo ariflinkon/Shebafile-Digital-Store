@@ -251,6 +251,7 @@ return [
             'dashboard' => 'Re-download from your account',
         ],
         'secure' => 'Secure payment by EPS',
+        'bump_heading' => 'Special offer: add to this order',
         'bump_title' => 'Add this too, only :price',
         'bump_note' => ':price if bought separately. This order only.',
         'your_name' => 'Your name',

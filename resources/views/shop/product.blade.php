@@ -353,85 +353,80 @@
             </section>
             @else
             <section id="order">
-                @php($bumpPos = setting('checkout.bump_position') ?: 'after_fields')
-                @php($notePos = setting('checkout.note_position') ?: 'above_button')
+                @php($lay = \App\Support\CheckoutLayout::for($p))
+                @php($blk = fn (string $b) => '--od:'.$lay['od'][$b].';--om:'.$lay['om'][$b])
                 <h2>{{ __('store.product.order') }}</h2>
-                <form class="ic-co" method="post" action="{{ route('checkout.express', $p->id) }}" data-once data-capture="{{ route('checkout.capture') }}">
+                <form @class(['ic-co', 'two' => $lay['two']]) method="post" action="{{ route('checkout.express', $p->id) }}" data-once data-capture="{{ route('checkout.capture') }}">
                     @csrf
                     <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
                     @if ($tier)<input type="hidden" name="variant" value="{{ $tier->id }}" data-variant-input>@endif
-                    <div class="stack">
-                        @if ($errors->any() && ! $errors->has('rating'))
-                            <div class="alert err-box">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
-                        @endif
-                        @if ($bumpPos === 'top')@include('shop.partials.bumps')@endif
-                        <div class="fld"><label class="l" for="co-name">{{ __('store.product.your_name') }} <i>*</i></label><input class="f" id="co-name" name="name" required maxlength="120" autocomplete="name" value="{{ old('name', $user?->name) }}"></div>
-                        <div class="fld"><label class="l" for="co-email">{{ __('checkout.email') }} <i>*</i></label><input class="f" id="co-email" type="email" name="email" required maxlength="191" autocomplete="email" placeholder="{{ __('store.product.email_note') }}" value="{{ old('email', $userEmail) }}" @if ($user) readonly @endif></div>
-                        @include('partials.store.checkout-fields', ['prefix' => 'ic', 'compact' => true, 'except' => $notePos === 'after_fields' ? [] : ['note']])
-                        @if ($bumpPos === 'after_fields')@include('shop.partials.bumps')@endif
-                        <label class="ck sm"><input type="checkbox" name="marketing_consent" value="1" @checked(old('marketing_consent'))>{{ __('checkout.marketing_consent') }}</label>
-                        @if ($terms = setting('checkout.terms_page_url'))
-                            <label class="ck sm"><input type="checkbox" name="terms" value="1" required><a href="{{ $terms }}" target="_blank" rel="noopener">{{ __('checkout.terms') }}</a></label>
-                        @endif
-                        <div class="capt">{{ captcha('checkout') }}</div>
-                        @error('captcha')<p class="err small">{{ $message }}</p>@enderror
-                        @if ($notePos === 'above_button')@include('partials.store.checkout-fields', ['prefix' => 'ic', 'only' => ['note']])@endif
-                        @if ($bumpPos === 'above_button')@include('shop.partials.bumps')@endif
-                        <button class="btn wide xl" type="submit"><x-ico n="lock"/>
-                            @if ($isFree && $bumps->isEmpty())
-                                {{ __('store.product.get_free') }}
-                            @else
-                                <span>{{ __('store.product.pay', ['amount' => '']) }}</span><span data-total-text>{{ money($price) }}</span>
-                            @endif
-                        </button>
-                        <div class="secure"><x-ico n="shield"/>{{ __('store.product.secure') }}</div>
-                        @if ($bumpPos === 'below_button')@include('shop.partials.bumps')@endif
-                    </div>
-                    <div class="ic-sum">
-                        <img class="paywith" src="/store/img/pay/checkout-pay-with.webp" width="1600" height="276" alt="EPS: bKash, Nagad, Rocket, Visa, Mastercard" loading="lazy">
-                        <div class="li">
-                            @include('partials.store.thumb', ['src' => Storefront::image($p, 96), 'type' => $p->type, 'w' => 56])
-                            <span><b>{{ $name }}</b><small>@if ($tier)<span data-tier-name>{{ t($tier->name) }}</span> · @endif{{ $access }}</small></span>
-                            <b class="num" data-tier-price>{{ $isFree ? __('store.free') : money($price) }}</b>
+                    @if ($errors->any() && ! $errors->has('rating'))
+                        <div class="alert err-box">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
+                    @endif
+                    @foreach (['ic-main' => array_diff($lay['desktop'], $lay['side']), 'ic-side' => $lay['side']] as $wrap => $blocks)
+                        @continue(! $blocks)
+                        <div class="{{ $wrap }}">
+                            @foreach ($blocks as $b)
+                                @switch($b)
+                                    @case('fields')
+                                        <div class="ofb" style="{{ $blk($b) }}">
+                                            <div class="fld"><label class="l" for="co-name">{{ __('store.product.your_name') }} <i>*</i></label><input class="f" id="co-name" name="name" required maxlength="120" autocomplete="name" value="{{ old('name', $user?->name) }}"></div>
+                                            <div class="fld"><label class="l" for="co-email">{{ __('checkout.email') }} <i>*</i></label><input class="f" id="co-email" type="email" name="email" required maxlength="191" autocomplete="email" placeholder="{{ __('store.product.email_note') }}" value="{{ old('email', $userEmail) }}" @if ($user) readonly @endif></div>
+                                            @include('partials.store.checkout-fields', ['prefix' => 'ic', 'compact' => true, 'except' => ['note']])
+                                        </div>
+                                        @break
+                                    @case('note')
+                                        <div class="ofb" style="{{ $blk($b) }}">@include('partials.store.checkout-fields', ['prefix' => 'ic', 'only' => ['note']])</div>
+                                        @break
+                                    @case('offers')
+                                        @if ($bumps->isNotEmpty() || $together->isNotEmpty())
+                                            <div class="ofb" style="{{ $blk($b) }}">@include('shop.partials.offers')</div>
+                                        @endif
+                                        @break
+                                    @case('consent')
+                                        <div class="ofb" style="{{ $blk($b) }}">
+                                            <label class="ck sm"><input type="checkbox" name="marketing_consent" value="1" @checked(old('marketing_consent'))>{{ __('checkout.marketing_consent') }}</label>
+                                            @if ($terms = setting('checkout.terms_page_url'))
+                                                <label class="ck sm"><input type="checkbox" name="terms" value="1" required><a href="{{ $terms }}" target="_blank" rel="noopener">{{ __('checkout.terms') }}</a></label>
+                                            @endif
+                                            <div class="capt">{{ captcha('checkout') }}</div>
+                                            @error('captcha')<p class="err small">{{ $message }}</p>@enderror
+                                        </div>
+                                        @break
+                                    @case('product')
+                                        <div class="ofb li" style="{{ $blk($b) }}">
+                                            @include('partials.store.thumb', ['src' => Storefront::image($p, 96), 'type' => $p->type, 'w' => 56])
+                                            <span><b>{{ $name }}</b><small>@if ($tier)<span data-tier-name>{{ t($tier->name) }}</span> · @endif{{ $access }}</small></span>
+                                            <b class="num" data-tier-price>{{ $isFree ? __('store.free') : money($price) }}</b>
+                                        </div>
+                                        @break
+                                    @case('pay')
+                                        <div class="ofb" style="{{ $blk($b) }}"><img class="paywith" src="/store/img/pay/checkout-pay-with.webp" width="1600" height="276" alt="EPS: bKash, Nagad, Rocket, Visa, Mastercard" loading="lazy"></div>
+                                        @break
+                                    @case('total')
+                                        <div class="ofb tot" style="{{ $blk($b) }}"><div class="gt"><span>{{ __('store.product.total') }}</span><span class="num" data-total-text data-total="{{ $price }}" data-format='@json($fmt)'>{{ $isFree ? __('store.free') : money($price) }}</span></div></div>
+                                        @break
+                                    @case('button')
+                                        <div class="ofb" style="{{ $blk($b) }}">
+                                            <button class="btn wide xl" type="submit"><x-ico n="lock"/>
+                                                @if ($isFree && $bumps->isEmpty() && $together->isEmpty())
+                                                    {{ __('store.product.get_free') }}
+                                                @else
+                                                    <span>{{ __('store.product.pay', ['amount' => '']) }}</span><span data-total-text>{{ money($price) }}</span>
+                                                @endif
+                                            </button>
+                                            <div class="secure"><x-ico n="shield"/>{{ __('store.product.secure') }}</div>
+                                            @guest('web')<p class="muted small">{{ __('checkout.have_account') }} <a class="lk" href="{{ route('login') }}">{{ __('store.login') }}</a></p>@endguest
+                                        </div>
+                                        @break
+                                @endswitch
+                            @endforeach
                         </div>
-                        <div class="tot"><div class="gt"><span>{{ __('store.product.total') }}</span><span class="num" data-total-text data-total="{{ $price }}" data-format='@json($fmt)'>{{ $isFree ? __('store.free') : money($price) }}</span></div></div>
-                        @guest('web')<p class="muted small">{{ __('checkout.have_account') }} <a class="lk" href="{{ route('login') }}">{{ __('store.login') }}</a></p>@endguest
-                    </div>
+                    @endforeach
                 </form>
             </section>
             @endif
 
-            @if ($together->isNotEmpty())
-                @php($fbtTotal = $p->price() + $together->sum(fn ($x) => $x->price()))
-                <section id="together" class="fbt">
-                    <h2>{{ __('store.product.together') }}</h2>
-                    <form method="post" action="{{ route('cart.add', $p->id) }}" data-fbt>
-                        @csrf
-                        @if ($tier)<input type="hidden" name="variant" value="{{ $tier->id }}" data-variant-input>@endif
-                        <div class="fbtrow">
-                            @foreach ($together->prepend($p) as $item)
-                                @php($thumb = Storefront::image($item, 240))
-                                @if (! $loop->first)<span class="fbtplus" aria-hidden="true"><x-ico n="plus"/></span>@endif
-                                <label @class(['fbti', 'self' => $loop->first])>
-                                    @if ($loop->first)
-                                        <input type="checkbox" checked disabled data-fbt-price="{{ $price }}" data-fbt-self>
-                                    @else
-                                        <input type="checkbox" name="with[]" value="{{ $item->id }}" checked data-fbt-price="{{ $item->price() }}">
-                                    @endif
-                                    <span class="fbtimg">@if ($thumb)<img src="{{ $thumb }}" alt="" width="240" height="180" loading="lazy">@else<x-ico n="{{ Storefront::typeIcon($item) }}"/>@endif</span>
-                                    <span class="fbtn">@if ($loop->first)<small>{{ __('store.product.this_item') }}</small>@else<a href="{{ $item->url() }}">{{ t($item->name) }}</a>@endif
-                                        @if ($loop->first){{ t($item->name) }}@endif</span>
-                                    <b>{{ $item->price() > 0 ? money($item->price()) : __('store.free') }}</b>
-                                </label>
-                            @endforeach
-                        </div>
-                        <div class="fbtbar">
-                            <span>{{ __('store.product.together_total') }} <b data-fbt-total data-format='@json(Storefront::moneyFormat())'>{{ money($fbtTotal) }}</b></span>
-                            <button class="btn" type="submit"><x-ico n="cart"/>{{ __('store.product.together_add') }}</button>
-                        </div>
-                    </form>
-                </section>
-            @endif
 
             @if ($changes->isNotEmpty())
                 <section id="changelog">

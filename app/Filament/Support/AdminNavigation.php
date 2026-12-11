@@ -23,20 +23,29 @@ class AdminNavigation
             // Sales: everything about orders and what was sold.
             R\Orders\OrderResource::class => ['sales', 1],
             R\AbandonedCarts\AbandonedCartResource::class => ['sales', 2],
-            R\Licenses\LicenseResource::class => ['sales', 3],
             R\GiftCards\GiftCardResource::class => ['sales', 4],
+            Settings\GiftCardSettings::class => ['sales', 4, R\GiftCards\GiftCardResource::class],
+            // Each feature keeps its own settings next to it (like a plugin), not under Settings.
+            Settings\CheckoutSettings::class => ['sales', 6],
+            Settings\PaymentSettings::class => ['sales', 7, Settings\CheckoutSettings::class],
+            Settings\InvoiceSettings::class => ['sales', 8, Settings\CheckoutSettings::class],
+            Settings\SecuritySettings::class => ['sales', 9, Settings\CheckoutSettings::class],
 
             // Catalog: products and what hangs off them.
             R\Products\ProductResource::class => ['catalog', 1],
             R\Categories\CategoryResource::class => ['catalog', 2, R\Products\ProductResource::class],
             R\Tags\TagResource::class => ['catalog', 3, R\Products\ProductResource::class],
             R\WaitlistEntries\WaitlistEntryResource::class => ['catalog', 4, R\Products\ProductResource::class],
+            Settings\DeliverySettings::class => ['catalog', 5, R\Products\ProductResource::class],
             R\Reviews\ReviewResource::class => ['catalog', 10],
             R\ProductQuestions\ProductQuestionResource::class => ['catalog', 11, R\Reviews\ReviewResource::class],
+            Settings\ReviewSettings::class => ['catalog', 12, R\Reviews\ReviewResource::class],
 
             // Customers: accounts and support.
             R\Users\UserResource::class => ['customers', 1],
+            Settings\AuthSettings::class => ['customers', 1, R\Users\UserResource::class],
             R\Tickets\TicketResource::class => ['customers', 2],
+            Settings\SupportSettings::class => ['customers', 2, R\Tickets\TicketResource::class],
             R\BlocklistEntries\BlocklistEntryResource::class => ['customers', 3],
 
             // Marketing: what to send, to whom, and offers.
@@ -46,6 +55,7 @@ class AdminNavigation
             R\MessageTemplates\MessageTemplateResource::class => ['marketing', 4],
             R\Coupons\CouponResource::class => ['marketing', 5],
             R\Popups\PopupResource::class => ['marketing', 6],
+            Settings\SocialProofSettings::class => ['marketing', 7],
             Settings\MarketingSettings::class => ['marketing', 9],
 
             // Channels: e-mail, SMS and WhatsApp together.
@@ -84,23 +94,12 @@ class AdminNavigation
             Settings\TrackingSettings::class => ['seo', 4],
             R\TrackingEvents\TrackingEventResource::class => ['seo', 5],
 
-            // Settings: store-wide options.
+            // Settings: only store-wide options (name, language, look, features on/off).
             Settings\GeneralSettings::class => ['settings', 1],
             Settings\LocaleSettings::class => ['settings', 2],
             Settings\AppearanceSettings::class => ['settings', 2],
             R\Currencies\CurrencyResource::class => ['settings', 3, Settings\LocaleSettings::class],
             Settings\FeatureSettings::class => ['settings', 4],
-            Settings\PaymentSettings::class => ['settings', 5],
-            Settings\CheckoutSettings::class => ['settings', 6],
-            Settings\InvoiceSettings::class => ['settings', 7, Settings\CheckoutSettings::class],
-            Settings\DeliverySettings::class => ['settings', 8],
-            Settings\CourseSettings::class => ['settings', 9],
-            Settings\AuthSettings::class => ['settings', 10],
-            Settings\ReviewSettings::class => ['settings', 11],
-            Settings\SupportSettings::class => ['settings', 12],
-            Settings\GiftCardSettings::class => ['settings', 13],
-            Settings\SocialProofSettings::class => ['settings', 14],
-            Settings\SecuritySettings::class => ['settings', 15],
 
             // System: staff, security, integrations, maintenance.
             R\Roles\RoleResource::class => ['system', 1],

@@ -165,7 +165,7 @@ class Product extends Model
     public function relatedProducts(?string $type = null): BelongsToMany
     {
         $relation = $this->belongsToMany(self::class, 'product_relations', 'product_id', 'related_product_id')
-            ->withPivot(['type', 'special_price', 'sort'])->orderByPivot('sort');
+            ->withPivot(['type', 'special_price', 'offer_text', 'sort'])->orderByPivot('sort');
 
         return $type ? $relation->wherePivot('type', $type) : $relation;
     }
