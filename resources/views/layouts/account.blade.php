@@ -7,9 +7,7 @@
     $accKey = trim($__env->yieldContent('acc_key')) ?: 'home';
     $menu = array_filter([
         'home' => ['account.dashboard', 'home'],
-        'courses' => ['account.courses', 'course'],
         'downloads' => ['account.downloads', 'dl'],
-        'licenses' => ['account.licenses', 'key'],
         'orders' => ['account.orders', 'receipt'],
         'wishlist' => feature('wishlist') ? ['account.wishlist', 'heart'] : null,
         'gift_cards' => feature('gift_cards') && Route::has('account.gift-cards') ? ['account.gift-cards', 'gift'] : null,

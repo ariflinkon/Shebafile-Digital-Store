@@ -2,12 +2,15 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Support\CheckoutLayout;
 use BackedEnum;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 
 class CheckoutSettings extends SettingsPage
 {
@@ -40,17 +43,35 @@ class CheckoutSettings extends SettingsPage
                 Toggle::make('require_phone')->label(__('Mobile number required at checkout'))->columnSpanFull(),
                 TextInput::make('pending_expiry_hours')->label(__('Cancel unpaid orders after (hours)'))->numeric()->minValue(1)->maxValue(720),
                 TextInput::make('terms_page_url')->label(__('Terms page URL (adds an "I agree" checkbox)'))->url(),
-                Select::make('bump_position')->label(__('Product page order form: where linked (order bump) products show'))->native(false)
-                    ->options([
-                        'after_fields' => __('Under the customer fields'),
-                        'top' => __('At the top of the form'),
-                        'above_button' => __('Just above the order button'),
-                        'below_button' => __('Under the order button'),
-                    ])->default('after_fields')->placeholder(__('Under the customer fields')),
-                Select::make('note_position')->label(__('Product page order form: where the comment box shows'))->native(false)
-                    ->options(['above_button' => __('Just above the order button'), 'after_fields' => __('With the customer fields'), 'hidden' => __('Do not show on the product page')])
-                    ->default('above_button')->placeholder(__('Just above the order button')),
             ]),
+            Section::make(__('Product page order form'))
+                ->description(__('Arrange the order form. Phones can use a different arrangement than computers. A product can choose its own in its Linked products tab.'))
+                ->columns(2)->schema([
+                    Select::make('layout_desktop')->label(__('Computers and tablets'))->native(false)->live()
+                        ->options(CheckoutLayout::options())->default('classic')->placeholder(CheckoutLayout::options()['classic']),
+                    Select::make('layout_mobile')->label(__('Phones'))->native(false)->live()
+                        ->options(['same' => __('Same as computers')] + CheckoutLayout::options())->default('same')->placeholder(__('Same as computers')),
+                    Repeater::make('layout_custom')->label(__('My own order (top to bottom)'))->columnSpanFull()
+                        ->visible(fn (Get $get) => in_array('custom', [$get('layout_desktop'), $get('layout_mobile')], true))
+                        ->simple(Select::make('block')->options(CheckoutLayout::blockOptions())->required()->native(false))
+                        ->reorderable()->reorderableWithButtons()->defaultItems(0)->addActionLabel(__('Add a part'))
+                        ->helperText(__('Parts you leave out are added at the end.')),
+                ]),
+            Section::make(__('Linked products in the order form'))
+                ->description(__('Order bumps and "bought together" products show inside the order form, so buyers tick them before paying.'))
+                ->columns(2)->schema([
+                    Select::make('bump_style')->label(__('Order bump look'))->native(false)->options($styles = [
+                        'highlight' => __('Highlighted box (dashed border)'), 'list' => __('Plain list with picture'),
+                        'cards' => __('Cards with big pictures'), 'compact' => __('One line, no picture'),
+                    ])->default('highlight')->placeholder($styles['highlight']),
+                    Select::make('fbt_style')->label(__('"Bought together" look'))->native(false)->options($styles)
+                        ->default('cards')->placeholder($styles['cards']),
+                    TextInput::make('bump_heading.bn')->label(__('Order bump title (বাংলা)'))->maxLength(120)->placeholder('বিশেষ অফার: সাথে নিন'),
+                    TextInput::make('bump_heading.en')->label(__('Order bump title (English)'))->maxLength(120)->placeholder('Special offer: add this'),
+                    TextInput::make('fbt_heading.bn')->label(__('"Bought together" title (বাংলা)'))->maxLength(120)->placeholder('একসাথে কিনলে ছাড়'),
+                    TextInput::make('fbt_heading.en')->label(__('"Bought together" title (English)'))->maxLength(120)->placeholder('Save when you buy together'),
+                    Text::make(__('Each linked product can also have its own offer line, set on the product (Linked products tab).'))->columnSpanFull(),
+                ]),
             Section::make(__('Checkout form fields'))
                 ->description(__('Name and e-mail are always asked: files are sent to the e-mail. Fewer fields usually means more sales.'))
                 ->columns(3)->schema([

@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Services\Delivery\GoogleDrive;
+use App\Support\CheckoutLayout;
 use App\Support\Slug;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -116,7 +117,9 @@ class ProductResource extends Resource
                 continue;
             }
             $rows[$type.':'.$id] = ['product_id' => $record->id, 'related_product_id' => $id, 'type' => $type,
-                'special_price' => filled($row['special_price'] ?? null) ? round((float) $row['special_price'], 2) : null, 'sort' => $i];
+                'special_price' => filled($row['special_price'] ?? null) ? round((float) $row['special_price'], 2) : null,
+                'offer_text' => array_filter((array) ($row['offer_text'] ?? []), 'filled') ? json_encode(array_filter($row['offer_text'], 'filled'), JSON_UNESCAPED_UNICODE) : null,
+                'sort' => $i];
         }
         DB::transaction(function () use ($record, $rows) {
             DB::table('product_relations')->where('product_id', $record->id)->delete();
@@ -130,7 +133,7 @@ class ProductResource extends Resource
     {
         $changelog = array_filter(array_map(fn ($v) => filled($v) ? trim((string) $v) : null, (array) ($data['changelog'] ?? [])));
 
-        return [...$data, 'disk' => filled($data['path'] ?? null) ? 'local' : null, 'changelog' => $changelog ?: null];
+        return [...$data, 'changelog' => $changelog ?: null];
     }
 
     public static function form(Schema $schema): Schema
@@ -186,17 +189,14 @@ class ProductResource extends Resource
                             ->schema([
                                 TextInput::make('name')->label(__('admin.common.name'))->required()->maxLength(190),
                                 TextInput::make('version')->label(__('admin.products.version'))->maxLength(30),
-                                FileUpload::make('path')->label(__('admin.products.file'))
-                                    ->disk('local')->directory('products')->visibility('private')
-                                    ->preserveFilenames()->maxSize(2 * 1024 * 1024) // 2 GB (server limits apply)
-                                    ->helperText(__('admin.products.file_hint')),
-                                TextInput::make('external_url')->label(__('admin.products.external_url'))->url()->maxLength(2048)
-                                    ->requiredWithout('path')->helperText(__('admin.products.external_url_hint'))->live(onBlur: true),
+                                // Everything is delivered from Google Drive (files, folders, course videos): no uploads here.
+                                TextInput::make('external_url')->label(__('Google Drive link'))->url()->maxLength(2048)->required()
+                                    ->helperText(__('A Drive file or folder link. Buyers open or download it from there.'))->live(onBlur: true),
                                 Toggle::make('drive_private')->label(__('Private Google Drive link: only buyers\' e-mails can open it'))->columnSpanFull()
                                     ->visible(fn (Get $get) => str_contains((string) $get('external_url'), 'drive.google.com') || str_contains((string) $get('external_url'), 'docs.google.com'))
                                     ->helperText(fn () => app(GoogleDrive::class)->configured()
                                         ? __('Keep the Drive link "Restricted" and share it with :email as Editor. Each buyer\'s e-mail gets view access after payment; refunds remove it.', ['email' => app(GoogleDrive::class)->accountEmail()])
-                                        : __('First add the Google service account in Settings → Delivery.')),
+                                        : __('First add the Google service account in Products → Delivery settings.')),
                                 Toggle::make('is_active')->label(__('admin.common.active'))->default(true),
                                 Select::make('variant_id')->label(__('Only for tier'))->native(false)->placeholder(__('All tiers'))
                                     ->options(fn ($livewire) => ($p = static::formProduct($livewire)) ? $p->variants()->get()->mapWithKeys(fn ($v) => [$v->id => t($v->name)])->all() : [])
@@ -218,16 +218,6 @@ class ProductResource extends Resource
                                 ->placeholder(__('admin.products.unlimited')),
                             TextInput::make('download_expiry_days')->label(__('admin.products.download_expiry_days'))->numeric()->minValue(1)
                                 ->placeholder(__('admin.products.never')),
-                        ]),
-                        Grid::make(3)->schema([
-                            Toggle::make('has_license')->label(__('admin.products.has_license'))->live()->inline(false)
-                                ->helperText(__('admin.products.has_license_hint')),
-                            TextInput::make('license_activation_limit')->label(__('admin.licenses.activation_limit'))->numeric()->minValue(1)
-                                ->placeholder(__('admin.products.unlimited'))->visible(fn (Get $get) => (bool) $get('has_license')),
-                            Toggle::make('certificate_enabled')->label(__('admin.courses.certificate_enabled'))->inline(false)
-                                ->visible(fn (Get $get) => $get('type') === 'course')->default(true),
-                            TextInput::make('license_validity_days')->label(__('admin.products.license_validity_days'))->numeric()->minValue(1)
-                                ->placeholder(__('admin.delivery.lifetime'))->visible(fn (Get $get) => (bool) $get('has_license')),
                         ]),
                         Grid::make(2)->schema([
                             Textarea::make('purchase_note.bn')->label(__('admin.products.purchase_note').' (বাংলা)')->rows(3),
@@ -260,14 +250,18 @@ class ProductResource extends Resource
                                 TextInput::make('sku')->label('SKU')->maxLength(64)->unique('product_variants', 'sku', ignoreRecord: true),
                                 TextInput::make('regular_price')->label(__('admin.products.regular_price'))->numeric()->minValue(0)->prefix('৳')->required(),
                                 TextInput::make('sale_price')->label(__('admin.products.sale_price'))->numeric()->minValue(0)->prefix('৳')->lt('regular_price'),
-                                TextInput::make('activation_limit')->label(__('License activations'))->numeric()->integer()->minValue(1)
-                                    ->placeholder(__('Product setting')),
                                 Toggle::make('is_default')->label(__('Selected by default'))->inline(false),
                                 Toggle::make('is_active')->label(__('admin.common.active'))->default(true)->inline(false),
                             ]),
                     ]),
 
                     Tab::make(__('Linked products'))->icon('heroicon-o-link')->schema([
+                        Grid::make(2)->schema([
+                            Select::make('meta.checkout_layout')->label(__('Order form layout (computers)'))->native(false)
+                                ->options(CheckoutLayout::options(false))->placeholder(__('Store default')),
+                            Select::make('meta.checkout_layout_mobile')->label(__('Order form layout (phones)'))->native(false)
+                                ->options(CheckoutLayout::options(false))->placeholder(__('Store default')),
+                        ]),
                         Grid::make(2)->visible(fn (Get $get) => $get('type') === 'membership')->schema([
                             Text::make(fn () => feature('membership') ? __('A membership is a one-time-priced pass: buyers get every included product until the access period ends (Delivery tab). Products added later to the included categories are given to active members every night.')
                                 : __('Membership is switched off in Settings → Features, so this pass cannot be bought.'))->columnSpanFull(),
@@ -292,11 +286,16 @@ class ProductResource extends Resource
                                     ->getOptionLabelUsing(fn ($value) => t(Product::query()->find($value)?->name)),
                                 TextInput::make('special_price')->label(__('Special price'))->numeric()->minValue(0)->prefix('৳')
                                     ->placeholder(__('Normal price')),
+                                TextInput::make('offer_text.bn')->label(__('Offer line (বাংলা)'))->maxLength(160)->columnSpan(['md' => 1])
+                                    ->placeholder('একসাথে কিনলে ১০০ টাকা ছাড়'),
+                                TextInput::make('offer_text.en')->label(__('Offer line (English)'))->maxLength(160)
+                                    ->placeholder('Save ৳100 when you buy together'),
                             ])
                             ->itemLabel(fn (array $state) => filled($state['type'] ?? null) ? (static::relationTypeOptions()[$state['type']] ?? null) : null)
                             ->loadStateFromRelationshipsUsing(function (Repeater $component, ?Product $record) {
                                 $component->state($record ? $record->relatedProducts()->get()->map(fn (Product $p) => [
                                     'type' => $p->pivot->type, 'related_product_id' => $p->id, 'special_price' => $p->pivot->special_price,
+                                    'offer_text' => json_decode((string) $p->pivot->offer_text, true) ?: [],
                                 ])->values()->all() : []);
                             })
                             ->saveRelationshipsUsing(fn (Product $record, ?array $state) => static::syncLinks($record, $state ?? []))
@@ -375,7 +374,7 @@ class ProductResource extends Resource
                 ImageColumn::make('thumbnail')->label('')->disk('uploads')->square()->imageSize(44)
                     ->defaultImageUrl(asset('brand/shebafile-icon.webp')),
                 TextColumn::make('name')->label(__('admin.common.name'))
-                    ->formatStateUsing(fn (Product $record) => t($record->name))
+                    ->getStateUsing(fn (Product $record) => t($record->name))
                     ->description(fn (Product $record) => $record->categories->map(fn ($c) => t($c->name))->join(', '))
                     ->wrap()
                     ->searchable(query: fn (Builder $query, string $search) => $query
@@ -407,6 +406,8 @@ class ProductResource extends Resource
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                Action::make('view')->label(__('View'))->icon('heroicon-o-arrow-top-right-on-square')->color('gray')
+                    ->url(fn (Product $record) => $record->url(), shouldOpenInNewTab: true)->hidden(fn (Product $record) => $record->trashed()),
                 EditAction::make(),
                 ActionGroup::make([
                     Action::make('duplicate')->label(__('admin.products.duplicate'))->icon('heroicon-o-document-duplicate')
@@ -450,8 +451,6 @@ class ProductResource extends Resource
     public static function getRelations(): array
     {
         return [
-            RelationManagers\SectionsRelationManager::class,
-            RelationManagers\LessonsRelationManager::class,
             RelationManagers\StudentsRelationManager::class,
         ];
     }

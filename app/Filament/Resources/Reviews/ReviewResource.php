@@ -92,7 +92,7 @@ class ReviewResource extends Resource
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['product:id,name,slug', 'user:id,name,email']))
             ->columns([
-                TextColumn::make('product.name')->label(__('Product'))->formatStateUsing(fn ($state) => t($state))->limit(40)->wrap(),
+                TextColumn::make('product.name')->label(__('Product'))->getStateUsing(fn ($record, $column) => t(data_get($record, $column->getName())))->limit(40)->wrap(),
                 TextColumn::make('rating')->label(__('Rating'))->sortable()
                     ->formatStateUsing(fn (int $state) => str_repeat('★', $state).str_repeat('☆', 5 - $state))->color('warning'),
                 TextColumn::make('body')->label(__('Review'))->wrap()->limit(160)

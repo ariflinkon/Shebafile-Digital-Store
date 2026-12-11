@@ -8,7 +8,6 @@
     <div class="astat">
         <a href="{{ route('account.orders') }}"><x-ico n="receipt"/><span><b>{{ bn_digits($stats['orders']) }}</b>{{ __('store.acc.stat_orders') }}</span></a>
         <a href="{{ route('account.downloads') }}"><x-ico n="dl"/><span><b>{{ bn_digits($stats['downloads']) }}</b>{{ __('store.acc.stat_downloads') }}</span></a>
-        <a href="{{ route('account.licenses') }}"><x-ico n="key"/><span><b>{{ bn_digits($stats['licenses']) }}</b>{{ __('store.acc.stat_licenses') }}</span></a>
         @if ($stats['wishlist'] !== null)
             <a href="{{ route('account.wishlist') }}"><x-ico n="heart"/><span><b>{{ bn_digits($stats['wishlist']) }}</b>{{ __('store.acc.stat_wishlist') }}</span></a>
         @endif

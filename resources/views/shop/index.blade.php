@@ -105,7 +105,6 @@
                             <ul>
                                 <li><x-ico n="check"/>{{ __('store.product.includes.email') }}</li>
                                 <li><x-ico n="check"/>{{ $p->access_type === 'limited' && $p->access_days ? __('store.product.includes.limited', ['days' => bn_digits($p->access_days)]) : __('store.product.includes.access') }}</li>
-                                @if ($p->certificate_enabled)<li><x-ico n="check"/>{{ __('store.product.includes.certificate') }}</li>@endif
                             </ul>
                         </div>
                         <div class="pr">

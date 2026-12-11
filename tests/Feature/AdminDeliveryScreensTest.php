@@ -3,10 +3,8 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Settings\DeliverySettings;
-use App\Filament\Resources\Licenses\Pages\CreateLicense;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Products\Pages\EditProduct;
-use App\Models\License;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -38,7 +36,7 @@ class AdminDeliveryScreensTest extends TestCase
 
         $this->product = Product::create([
             'type' => 'software', 'name' => ['en' => 'Invoice app'], 'status' => 'published', 'regular_price' => 900,
-            'has_license' => true, 'license_activation_limit' => 2, 'download_limit' => 3,
+            'download_limit' => 3,
         ]);
         $this->order = Order::create(['status' => 'pending', 'total' => 900, 'customer_email' => 'karim@example.com', 'customer_name' => 'Karim']);
         $this->order->items()->create(['product_id' => $this->product->id, 'name' => 'Invoice app', 'quantity' => 1, 'unit_price' => 900, 'total' => 900]);
@@ -48,13 +46,11 @@ class AdminDeliveryScreensTest extends TestCase
 
     public function test_screens_render(): void
     {
-        $license = $this->order->licenses()->sole();
-
-        foreach (['/admin/licenses', '/admin/licenses/create', "/admin/licenses/{$license->id}/edit", '/admin/settings/delivery',
+        foreach (['/admin/settings/delivery',
             "/admin/products/{$this->product->id}/edit"] as $url) {
             $this->get($url)->assertOk();
         }
-        $this->get("/admin/orders/{$this->order->id}")->assertOk()->assertSee($license->key)->assertSee('0 / 3');
+        $this->get("/admin/orders/{$this->order->id}")->assertOk()->assertSee('0 / 3');
     }
 
     public function test_staff_can_resend_delivery_and_reset_downloads(): void
@@ -79,38 +75,21 @@ class AdminDeliveryScreensTest extends TestCase
         $support->toggleEmailAuthentication(true);
         $this->actingAs($support, 'admin');
         Livewire::test(ViewOrder::class, ['record' => $this->order->getRouteKey()])->assertActionVisible('resendDelivery');
-        $this->get('/admin/licenses')->assertOk();
 
         $editor = $this->makeUser('content-editor');
         $editor->toggleEmailAuthentication(true);
         $this->actingAs($editor, 'admin');
-        $this->get('/admin/licenses')->assertForbidden();
-    }
-
-    public function test_staff_can_issue_a_license_by_hand(): void
-    {
-        $customer = $this->makeUser('customer', ['email' => 'rahim@example.com']);
-
-        Livewire::test(CreateLicense::class)
-            ->fillForm(['product_id' => $this->product->id, 'email' => 'Rahim@Example.com', 'activation_limit' => 5])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $license = License::query()->where('email', 'rahim@example.com')->sole();
-        $this->assertSame($customer->id, $license->user_id);
-        $this->assertStringStartsWith('SF-', $license->key);
+        $this->get('/admin/settings/delivery')->assertForbidden();
     }
 
     public function test_delivery_settings_save(): void
     {
         Livewire::test(DeliverySettings::class)
             ->set('data.order_link_days', '14')
-            ->set('data.license_prefix', 'shf')
             ->call('save')
             ->assertHasNoErrors();
 
         $this->assertSame(14, setting('delivery.order_link_days'));
-        $this->assertStringStartsWith('SHF-', License::generateKey());
     }
 
     public function test_notify_buyers_action(): void

@@ -4,7 +4,6 @@ namespace App\Services\Delivery;
 
 use App\Events\OrderPaid;
 use App\Models\Entitlement;
-use App\Models\License;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -19,12 +18,12 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * Everything that happens to a customer's access after payment:
- * download rights, license keys, the delivery e-mail, and taking access
+ * download rights, the delivery e-mail, and taking access
  * away again when an order is refunded or cancelled.
  */
 class DeliveryService
 {
-    /** Create (or restore) download rights and licenses for a paid order. Safe to run any number of times. */
+    /** Create (or restore) download rights for a paid order. Safe to run any number of times. */
     public function grant(Order $order, ?CarbonInterface $from = null): int
     {
         if (! $order->isPaid()) {
@@ -57,10 +56,6 @@ class DeliveryService
                         // Order was refunded/cancelled earlier and is paid again: give access back.
                         $entitlement->update(['revoked_at' => null, 'revoke_reason' => null]);
                     }
-
-                    if ($product->has_license) {
-                        $this->issueLicenses($order, $item, $product, $entitlement, $from);
-                    }
                 }
             }
             // Private Google Drive files: share them with the buyer's e-mail (queued, after commit).
@@ -77,7 +72,6 @@ class DeliveryService
         $ids = $order->entitlements()->whereNull('revoked_at')->pluck('id');
         $order->entitlements()->whereNull('revoked_at')->update(['revoked_at' => now(), 'revoke_reason' => $reason]);
         app(DriveAccess::class)->revokeFor($ids);
-        $order->licenses()->where('status', 'active')->update(['status' => 'revoked', 'revoke_reason' => $reason]);
     }
 
     /** Called whenever an order is saved. Keeps access in step with the order status. */
@@ -182,32 +176,6 @@ class DeliveryService
         ])->filter()->min();
 
         return $days ? $from->addDays((int) $days) : null;
-    }
-
-    protected function issueLicenses(Order $order, OrderItem $item, Product $product, Entitlement $entitlement, CarbonImmutable $from): void
-    {
-        $existing = License::query()->where('order_item_id', $item->id)->where('product_id', $product->id)->get();
-
-        foreach ($existing as $license) {
-            if ($license->status === 'revoked' && $this->isStatusReason($license->revoke_reason)) {
-                $license->update(['status' => 'active', 'revoke_reason' => null]);
-            }
-        }
-
-        $needed = max(1, (int) $item->quantity) - $existing->count();
-        for ($i = 0; $i < $needed; $i++) {
-            License::create([
-                'key' => License::generateKey(),
-                'product_id' => $product->id,
-                'order_id' => $order->id,
-                'order_item_id' => $item->id,
-                'entitlement_id' => $entitlement->id,
-                'user_id' => $order->user_id,
-                'email' => $order->customer_email ? mb_strtolower($order->customer_email) : null,
-                'activation_limit' => $item->variant?->activation_limit ?? $product->license_activation_limit,
-                'expires_at' => $product->license_validity_days ? $from->addDays($product->license_validity_days) : null,
-            ]);
-        }
     }
 
     /** Revokes caused by an order status (as opposed to an admin decision). */

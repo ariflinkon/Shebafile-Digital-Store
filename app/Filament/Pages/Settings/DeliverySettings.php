@@ -54,7 +54,6 @@ class DeliverySettings extends SettingsPage
                     ->numeric()->minValue(1)->maxValue(365)->required(),
                 TextInput::make('file_link_minutes')->label(__('Each file link works for (minutes)'))
                     ->numeric()->minValue(5)->maxValue(1440)->required(),
-                TextInput::make('license_prefix')->label(__('License key prefix'))->maxLength(8)->alphaNum()->required(),
             ]),
         ];
     }
@@ -64,7 +63,6 @@ class DeliverySettings extends SettingsPage
         foreach (['order_link_days', 'file_link_minutes'] as $key) {
             $data[$key] = (int) $data[$key];
         }
-        $data['license_prefix'] = strtoupper($data['license_prefix']);
 
         return $data;
     }

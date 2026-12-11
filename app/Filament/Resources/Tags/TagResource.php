@@ -66,7 +66,7 @@ class TagResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->withCount('products'))
             ->columns([
                 TextColumn::make('name')->label(__('admin.common.name'))
-                    ->formatStateUsing(fn (Tag $record) => t($record->name))
+                    ->getStateUsing(fn (Tag $record) => t($record->name))
                     ->searchable(query: fn (Builder $query, string $search) => $query->where('name', 'like', "%{$search}%")),
                 TextColumn::make('slug')->label(__('admin.common.slug'))->color('gray'),
                 TextColumn::make('products_count')->label(__('admin.products.plural'))->sortable(),

@@ -175,7 +175,7 @@ class Cart
 
     /**
      * Order bumps offered for what is in the cart: product_relations of type
-     * "order_bump", at their special price.
+     * "order_bump" or "frequently_bought", at their special price.
      *
      * @return Collection<int, CartLine>
      */
@@ -192,7 +192,7 @@ class Cart
         return Product::query()
             ->join('product_relations', 'product_relations.related_product_id', '=', 'products.id')
             ->whereIn('product_relations.product_id', $inCart)
-            ->where('product_relations.type', 'order_bump')
+            ->whereIn('product_relations.type', ['order_bump', 'frequently_bought'])
             ->whereNotIn('products.id', $inCart)
             ->whereDoesntHave('variants', fn ($query) => $query->where('is_active', true))
             ->live()

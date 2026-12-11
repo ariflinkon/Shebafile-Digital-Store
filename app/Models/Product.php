@@ -35,7 +35,6 @@ class Product extends Model
         'regular_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'usd_price', 'is_featured',
         'is_preorder', 'available_at', 'waitlist_enabled', 'sold_individually',
         'access_type', 'access_days', 'download_limit', 'download_expiry_days', 'purchase_note', 'external_delivery',
-        'has_license', 'license_activation_limit', 'license_validity_days', 'certificate_enabled',
         'thumbnail', 'gallery', 'demo_video_url', 'live_preview_url', 'sample_file',
         'allow_reviews', 'attributes', 'seo', 'tracking', 'meta', 'sort', 'published_at', 'source', 'legacy_id', 'created_by',
     ];
@@ -81,10 +80,6 @@ class Product extends Model
             'access_days' => 'integer',
             'download_limit' => 'integer',
             'download_expiry_days' => 'integer',
-            'has_license' => 'boolean',
-            'certificate_enabled' => 'boolean',
-            'license_activation_limit' => 'integer',
-            'license_validity_days' => 'integer',
         ];
     }
 
@@ -170,7 +165,7 @@ class Product extends Model
     public function relatedProducts(?string $type = null): BelongsToMany
     {
         $relation = $this->belongsToMany(self::class, 'product_relations', 'product_id', 'related_product_id')
-            ->withPivot(['type', 'special_price', 'sort'])->orderByPivot('sort');
+            ->withPivot(['type', 'special_price', 'offer_text', 'sort'])->orderByPivot('sort');
 
         return $type ? $relation->wherePivot('type', $type) : $relation;
     }
@@ -229,21 +224,6 @@ class Product extends Model
     public function entitlements(): HasMany
     {
         return $this->hasMany(Entitlement::class);
-    }
-
-    public function licenses(): HasMany
-    {
-        return $this->hasMany(License::class);
-    }
-
-    public function sections(): HasMany
-    {
-        return $this->hasMany(CourseSection::class)->orderBy('sort')->orderBy('id');
-    }
-
-    public function lessons(): HasMany
-    {
-        return $this->hasMany(CourseLesson::class)->orderBy('sort')->orderBy('id');
     }
 
     /** Public page of the product: shebafile.com/{slug}. */

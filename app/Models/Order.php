@@ -87,7 +87,7 @@ class Order extends Model
                 $order->saveQuietly();
             }
         });
-        // Download rights and licenses follow the status (refund/cancel takes them away).
+        // Download rights follow the status (refund/cancel takes them away).
         static::updated(function (Order $order) {
             app(DeliveryService::class)->statusChanged($order);
             if ($order->wasChanged('status') && in_array($order->status, ['cancelled', 'failed', 'refunded'], true)) {
@@ -128,11 +128,6 @@ class Order extends Model
     public function entitlements(): HasMany
     {
         return $this->hasMany(Entitlement::class);
-    }
-
-    public function licenses(): HasMany
-    {
-        return $this->hasMany(License::class);
     }
 
     /** Orders that can still be paid (pending, or failed and retried). */

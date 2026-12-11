@@ -30,7 +30,6 @@ class OrderDelivery extends Notification implements ShouldQueue
         $order = $this->order->loadMissing('user');
         $site = t(setting('general.site_name'));
         $entitlements = $delivery->entitlementsFor($order);
-        $licenses = $order->licenses()->with('product')->where('status', 'active')->get();
 
         $mail = (new MailMessage)
             ->subject(__('delivery.mail.subject', ['number' => $order->number, 'site' => $site]))
@@ -47,16 +46,9 @@ class OrderDelivery extends Notification implements ShouldQueue
                 $line .= ' · '.__('delivery.available_until', ['date' => $entitlement->expires_at->translatedFormat('j F Y')]);
             }
             $mail->line($line);
-            if ($product->isCourse()) {
-                $mail->line(__('delivery.mail.course', ['url' => route('learn.start', $product->slug)]));
-            }
             if ($note = t($product->purchase_note)) {
                 $mail->line($note);
             }
-        }
-
-        foreach ($licenses as $license) {
-            $mail->line(__('delivery.mail.license', ['product' => t($license->product?->name), 'key' => $license->key]));
         }
 
         $mail->action(__('delivery.mail.action'), $delivery->downloadsUrl($order))

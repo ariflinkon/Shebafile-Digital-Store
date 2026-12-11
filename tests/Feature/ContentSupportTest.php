@@ -206,7 +206,7 @@ class ContentSupportTest extends TestCase
     public function test_customer_tickets_in_account(): void
     {
         $user = $this->makeUser('customer', ['name' => 'Karim Ahmed']);
-        $this->actingAs($user)->post('/support', ['subject' => 'License not working', 'category' => 'license', 'message' => 'It says the key is invalid.'])
+        $this->actingAs($user)->post('/support', ['subject' => 'License not working', 'category' => 'download', 'message' => 'It says the key is invalid.'])
             ->assertRedirect();
         $ticket = Ticket::sole();
         $this->assertSame($user->id, $ticket->user_id);

@@ -24,7 +24,7 @@ class ProductController extends Controller
     public function show(Request $request, Tracker $tracker, string $slug): Response|View
     {
         $product = Product::query()->where('slug', $slug)
-            ->with(['categories', 'tags', 'activeFiles', 'sections.lessons', 'lessons', 'bundleProducts', 'variants'])
+            ->with(['categories', 'tags', 'activeFiles', 'bundleProducts', 'variants'])
             ->first();
 
         // Hidden products stay reachable by direct link (landing pages, ads); drafts and private ones do not,
@@ -40,7 +40,9 @@ class ProductController extends Controller
         $tracker->track('ViewContent', Tracker::productData($product), identity: Identity::fromRequest($request));
         ProductDailyStat::view($product); // admin analytics; written after the response, bots and staff skipped
 
-        $bumps = $product->relatedProducts('order_bump')->live()->get();
+        // Order bumps and "bought together" are ticked inside the order form (simple products only).
+        $simple = fn ($query) => $query->live()->whereDoesntHave('variants', fn ($v) => $v->where('is_active', true));
+        $bumps = $product->relatedProducts('order_bump')->tap($simple)->get();
         $related = $product->relatedProducts('related')->inCatalog()->limit(4)->get();
         if ($related->count() < 4) {
             $categoryIds = $product->categories->pluck('id');
@@ -50,10 +52,9 @@ class ProductController extends Controller
                 ->orderByDesc('sales_count')->limit(4 - $related->count())->get());
         }
         $related->loadMissing('categories');
-        $together = $product->relatedProducts('frequently_bought')->live()->limit(3)->get();
+        $together = $product->relatedProducts('frequently_bought')->tap($simple)->whereNotIn('products.id', $bumps->pluck('id'))->limit(4)->get();
 
         $primary = $product->categories->firstWhere('pivot.is_primary', true) ?? $product->categories->first();
-        $lessons = $product->isCourse() ? $product->lessons : collect();
         $gallery = collect($product->gallery ?? [])->filter()->map(fn ($path) => [
             'full' => Thumbnails::url($path, 1200), 'thumb' => Thumbnails::url($path, 240),
         ])->filter(fn ($img) => $img['full'])->values();
@@ -82,8 +83,6 @@ class ProductController extends Controller
             'bumps' => $bumps,
             'related' => $related,
             'together' => $together,
-            'lessons' => $lessons,
-            'minutes' => (int) $lessons->sum('duration_minutes'),
             'description' => $this->description($product),
             'blocks' => filled($product->blocks) ? app(BlockResolver::class)->resolve($product->blocks, $product) : [],
             'showReviews' => $showReviews,

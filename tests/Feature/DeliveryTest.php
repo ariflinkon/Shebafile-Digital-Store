@@ -166,50 +166,6 @@ class DeliveryTest extends TestCase
         Notification::assertSentOnDemandTimes(OrderDelivery::class, 1);
     }
 
-    public function test_software_gets_one_license_per_unit_and_the_license_api_enforces_the_limit(): void
-    {
-        $software = Product::create([
-            'type' => 'software', 'name' => ['en' => 'Invoice app'], 'status' => 'published', 'regular_price' => 900,
-            'has_license' => true, 'license_activation_limit' => 1, 'sku' => 'INV-APP',
-        ]);
-        $order = $this->pay($this->order([], $software, quantity: 2));
-
-        $licenses = $order->licenses()->get();
-        $this->assertCount(2, $licenses);
-        $this->assertMatchesRegularExpression('/^SF-([A-HJ-NP-Z2-9]{5}-){3}[A-HJ-NP-Z2-9]{5}$/', $licenses[0]->key);
-        $key = $licenses[0]->key;
-
-        $this->postJson('/api/v1/licenses/activate', ['key' => strtolower($key), 'instance' => 'Shop.example.com', 'product' => 'INV-APP'])
-            ->assertOk()->assertJson(['success' => true, 'code' => 'activated', 'license' => ['activations_left' => 0]]);
-        // Same site again is fine; a second site is over the limit.
-        $this->postJson('/api/v1/licenses/activate', ['key' => $key, 'instance' => 'shop.example.com'])->assertOk();
-        $this->postJson('/api/v1/licenses/activate', ['key' => $key, 'instance' => 'other.example.com'])
-            ->assertStatus(409)->assertJson(['code' => 'activation_limit_reached']);
-        $this->postJson('/api/v1/licenses/check', ['key' => $key, 'instance' => 'shop.example.com'])->assertOk()->assertJson(['code' => 'valid']);
-        $this->postJson('/api/v1/licenses/check', ['key' => $key, 'product' => 'OTHER'])->assertNotFound();
-
-        $this->postJson('/api/v1/licenses/deactivate', ['key' => $key, 'instance' => 'shop.example.com'])->assertOk();
-        $this->postJson('/api/v1/licenses/activate', ['key' => $key, 'instance' => 'other.example.com'])->assertOk();
-
-        // Refund revokes the keys.
-        $order->update(['status' => 'refunded']);
-        $this->postJson('/api/v1/licenses/check', ['key' => $key])->assertForbidden()->assertJson(['code' => 'revoked']);
-        $this->postJson('/api/v1/licenses/check', ['key' => 'SF-NOPE'])->assertNotFound()->assertJson(['code' => 'invalid_key']);
-    }
-
-    public function test_a_license_revoked_by_staff_stays_revoked_when_the_order_is_completed_again(): void
-    {
-        $software = Product::create(['type' => 'software', 'name' => ['en' => 'App'], 'status' => 'published', 'regular_price' => 900, 'has_license' => true]);
-        $order = $this->pay($this->order([], $software));
-        $license = $order->licenses()->sole();
-        $license->update(['status' => 'revoked', 'revoke_reason' => 'admin']);
-
-        $order->update(['status' => 'cancelled']);
-        $order->update(['status' => 'completed']);
-
-        $this->assertSame('revoked', $license->fresh()->status);
-    }
-
     public function test_bundle_gives_access_to_every_product_inside(): void
     {
         $other = Product::create(['name' => ['en' => 'Revit guide'], 'status' => 'published', 'regular_price' => 300]);
@@ -221,7 +177,7 @@ class DeliveryTest extends TestCase
         $this->assertEqualsCanonicalizing([$bundle->id, $this->product->id, $other->id], $order->entitlements()->pluck('product_id')->all());
     }
 
-    public function test_customer_account_shows_only_their_own_orders_downloads_and_licenses(): void
+    public function test_customer_account_shows_only_their_own_orders_and_downloads(): void
     {
         $customer = $this->makeUser('customer', ['email' => 'karim@example.com']);
         $order = $this->pay($this->order(['user_id' => $customer->id]));
@@ -232,7 +188,6 @@ class DeliveryTest extends TestCase
         $this->get(route('account.orders'))->assertOk()->assertSee($order->number)->assertSee($guestOrder->number);
         $this->get(route('account.orders.show', $order->number))->assertOk()->assertSee('AutoCAD guide PDF');
         $this->get(route('account.downloads'))->assertOk()->assertSee('AutoCAD guide PDF');
-        $this->get(route('account.licenses'))->assertOk();
 
         $stranger = $this->makeUser('customer', ['email' => 'stranger@example.com']);
         $this->actingAs($stranger, 'web');

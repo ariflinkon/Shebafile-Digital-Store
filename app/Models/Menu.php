@@ -45,7 +45,7 @@ class Menu extends Model
     public const ROUTES = [
         'home' => 'Home', 'shop' => 'Shop', 'blog.index' => 'Blog', 'help.index' => 'Help center', 'support.create' => 'Contact support',
         'cart' => 'Cart', 'login' => 'Log in', 'register' => 'Register', 'account.dashboard' => 'My account', 'account.downloads' => 'My downloads',
-        'account.orders' => 'My orders', 'account.courses' => 'My courses', 'affiliate.dashboard' => 'Affiliate program',
+        'account.orders' => 'My orders', 'affiliate.dashboard' => 'Affiliate program',
         'tools.index' => 'Free tools',
     ];
 

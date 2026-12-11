@@ -116,7 +116,7 @@ class PostResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with('category'))
             ->columns([
                 ImageColumn::make('cover_image')->label('')->disk('uploads')->imageHeight(40),
-                TextColumn::make('title')->label(__('Title'))->formatStateUsing(fn ($state) => t($state))->weight('bold')->wrap()
+                TextColumn::make('title')->label(__('Title'))->getStateUsing(fn ($record, $column) => t(data_get($record, $column->getName())))->weight('bold')->wrap()
                     ->description(fn (Post $record) => t($record->category?->name))->searchable(['title', 'slug']),
                 TextColumn::make('status')->label(__('admin.common.status'))->badge()
                     ->formatStateUsing(fn ($state) => __('admin.content.statuses.'.$state))->color(fn ($state) => ContentFields::statusColor($state)),

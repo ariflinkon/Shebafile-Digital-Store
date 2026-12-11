@@ -1,4 +1,4 @@
-{{-- Thank-you / order status page (CheckoutController::received): $order, $key, $entitlements, $licenses. --}}
+{{-- Thank-you / order status page (CheckoutController::received): $order, $key, $entitlements. --}}
 @extends('layouts.app')
 @use('App\Support\Storefront')
 @section('title', __('checkout.received.order', ['number' => $order->number]))
@@ -45,7 +45,7 @@
         @include('partials.errors')
 
         @if ($paid)
-            @include('shop.partials.entitlements', ['entitlements' => $entitlements, 'licenses' => $licenses])
+            @include('shop.partials.entitlements', ['entitlements' => $entitlements])
             @if ($order->user && ! $order->user->hasPassword() && ! auth('web')->check())
                 <div class="claim">
                     <x-ico n="user" class="two"/>

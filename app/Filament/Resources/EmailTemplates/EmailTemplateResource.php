@@ -105,7 +105,7 @@ class EmailTemplateResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('key')->label(__('E-mail'))->formatStateUsing(fn ($state) => static::options()[$state] ?? $state),
-                TextColumn::make('subject')->label(__('Subject'))->formatStateUsing(fn ($record) => t($record->subject))->limit(60),
+                TextColumn::make('subject')->label(__('Subject'))->getStateUsing(fn ($record) => t($record->subject))->limit(60),
                 ToggleColumn::make('is_active')->label(__('In use')),
                 TextColumn::make('updated_at')->label(__('Changed'))->since(),
             ])
