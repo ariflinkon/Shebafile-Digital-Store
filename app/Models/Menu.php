@@ -46,7 +46,7 @@ class Menu extends Model
         'home' => 'Home', 'shop' => 'Shop', 'blog.index' => 'Blog', 'help.index' => 'Help center', 'support.create' => 'Contact support',
         'cart' => 'Cart', 'login' => 'Log in', 'register' => 'Register', 'account.dashboard' => 'My account', 'account.downloads' => 'My downloads',
         'account.orders' => 'My orders', 'affiliate.dashboard' => 'Affiliate program',
-        'tools.index' => 'Free tools',
+        'tools.index' => 'Tools',
     ];
 
     protected $fillable = ['location', 'title', 'items', 'is_active'];

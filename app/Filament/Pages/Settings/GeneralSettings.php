@@ -50,7 +50,10 @@ class GeneralSettings extends SettingsPage
                 TextInput::make('support_email')->label(__('Support e-mail'))->email(),
                 TextInput::make('support_phone')->label(__('Support phone'))->tel(),
                 TextInput::make('whatsapp')->label(__('WhatsApp number'))->tel()->helperText(__('Number with country code, e.g. 8801XXXXXXXXX')),
-                Textarea::make('address')->label(__('Address'))->rows(2),
+                Textarea::make('address')->label(__('Address'))->rows(2)->helperText(__('Used on invoices.')),
+                TextInput::make('footer_location.bn')->label(__('Footer location (বাংলা)'))->placeholder('ঢাকা, বাংলাদেশ')->maxLength(120)
+                    ->helperText(__('Shown at the bottom right of every page.')),
+                TextInput::make('footer_location.en')->label(__('Footer location (English)'))->placeholder('Dhaka, Bangladesh')->maxLength(120),
             ]),
             Section::make(__('Social profiles'))->columns(2)->description(__('Shown as icons in the footer. Leave empty to hide.'))->schema(
                 collect(['facebook' => 'Facebook', 'youtube' => 'YouTube', 'instagram' => 'Instagram', 'linkedin' => 'LinkedIn', 'tiktok' => 'TikTok', 'telegram' => 'Telegram', 'x' => 'X (Twitter)'])

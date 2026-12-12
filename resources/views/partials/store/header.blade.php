@@ -130,16 +130,16 @@
                             @endforeach
                         </div>
                         @if ($cat['children'])
+                            <div class="mh msub">{{ __('store.subcategories') }}</div>
                             <div class="mchips">
-                                @foreach (array_slice($cat['children'], 0, 8) as $child)
-                                    <a href="{{ route('category.show', $child['slug']) }}">{{ t($child['name']) }}</a>
+                                @foreach (array_slice($cat['children'], 0, 12) as $child)
+                                    <a href="{{ route('category.show', $child['slug']) }}" title="{{ t($child['name']) }}"><x-ico n="right"/><span>{{ t($child['name']) }}</span></a>
                                 @endforeach
                             </div>
                         @endif
                         <a class="lk" href="{{ route('category.show', $cat['slug']) }}">{{ __('store.view_category') }}<x-ico n="arrow"/></a>
                     </div>
                 @endforeach
-                @include('partials.store.promo', ['p' => $nav['deal'] ?? $cats[0]['products'][0] ?? null, 'label' => __('store.deal_label')])
             </div>
         </div>
     @endif
@@ -186,7 +186,7 @@
                         @include('partials.store.thumb', ['src' => \App\Support\Thumbnails::url($p['path'], 480), 'type' => $p['type'], 'w' => 240])
                         <div><b>{{ t($p['name']) }}</b><span>{{ $p['price'] > 0 ? money($p['price']) : __('store.free') }}</span></div></a>
                 @endforeach
-                <div class="mfoot"><span><x-ico n="key"/>{{ __('store.product.includes.license') }}</span><a class="lk" href="{{ route('shop', ['type' => 'software']) }}">{{ __('store.all_software') }}<x-ico n="arrow"/></a></div>
+                <div class="mfoot"><span><x-ico n="bolt"/>{{ __('store.software_note') }}</span><a class="lk" href="{{ route('shop', ['type' => 'software']) }}">{{ __('store.all_software') }}<x-ico n="arrow"/></a></div>
             </div>
         </div>
     @endif

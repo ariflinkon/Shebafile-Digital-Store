@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Settings;
 
 use App\Support\Fonts;
 use BackedEnum;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -11,7 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 
-/** Storefront fonts (Bangla + English) and text size / boldness. */
+/** Storefront fonts (Bangla + English), text size / boldness and text colours. */
 class AppearanceSettings extends SettingsPage
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-paint-brush';
@@ -27,12 +28,12 @@ class AppearanceSettings extends SettingsPage
 
     public static function getNavigationLabel(): string
     {
-        return __('Fonts & text size');
+        return __('Fonts & appearance');
     }
 
     public function getTitle(): string
     {
-        return __('Fonts & text size');
+        return __('Fonts & appearance');
     }
 
     protected function fields(): array
@@ -55,6 +56,16 @@ class AppearanceSettings extends SettingsPage
                 TextInput::make('heading_scale')->label(__('Heading size (%)'))->numeric()->minValue(80)->maxValue(130)->default(100)->suffix('%')->required(),
                 Select::make('body_weight')->label(__('Body text weight'))->options([300 => __('Light'), 400 => __('Normal'), 500 => __('Medium')])->default(400)->required()->native(false),
                 Select::make('heading_weight')->label(__('Heading weight'))->options([600 => __('Semi bold'), 700 => __('Bold'), 800 => __('Extra bold')])->default(700)->required()->native(false),
+            ]),
+            Section::make(__('Text colours'))->description(__('Leave a colour empty to use the built-in premium palette. Each colour has a light-mode and a dark-mode value.'))->columns(2)->schema([
+                ColorPicker::make('color_ink')->label(__('Heading colour'))->regex('/^#[0-9a-fA-F]{6}$/')->placeholder(Fonts::COLORS['ink'][0])->helperText(__('Light mode. Default :c', ['c' => Fonts::COLORS['ink'][0]])),
+                ColorPicker::make('color_ink_dark')->label(__('Heading colour (dark mode)'))->regex('/^#[0-9a-fA-F]{6}$/')->placeholder(Fonts::COLORS['ink'][1])->helperText(__('Dark mode. Default :c', ['c' => Fonts::COLORS['ink'][1]])),
+                ColorPicker::make('color_tx')->label(__('Body text colour'))->regex('/^#[0-9a-fA-F]{6}$/')->placeholder(Fonts::COLORS['tx'][0])->helperText(__('Light mode. Default :c', ['c' => Fonts::COLORS['tx'][0]])),
+                ColorPicker::make('color_tx_dark')->label(__('Body text colour (dark mode)'))->regex('/^#[0-9a-fA-F]{6}$/')->placeholder(Fonts::COLORS['tx'][1])->helperText(__('Dark mode. Default :c', ['c' => Fonts::COLORS['tx'][1]])),
+                ColorPicker::make('color_mute')->label(__('Muted text colour'))->regex('/^#[0-9a-fA-F]{6}$/')->placeholder(Fonts::COLORS['mute'][0])->helperText(__('Light mode. Default :c', ['c' => Fonts::COLORS['mute'][0]])),
+                ColorPicker::make('color_mute_dark')->label(__('Muted text colour (dark mode)'))->regex('/^#[0-9a-fA-F]{6}$/')->placeholder(Fonts::COLORS['mute'][1])->helperText(__('Dark mode. Default :c', ['c' => Fonts::COLORS['mute'][1]])),
+                ColorPicker::make('color_link')->label(__('Accent / link colour'))->regex('/^#[0-9a-fA-F]{6}$/')->placeholder(Fonts::COLORS['link'][0])->helperText(__('Light mode. Default :c', ['c' => Fonts::COLORS['link'][0]])),
+                ColorPicker::make('color_link_dark')->label(__('Accent / link colour (dark mode)'))->regex('/^#[0-9a-fA-F]{6}$/')->placeholder(Fonts::COLORS['link'][1])->helperText(__('Dark mode. Default :c', ['c' => Fonts::COLORS['link'][1]])),
             ]),
         ];
     }

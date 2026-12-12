@@ -103,6 +103,7 @@
                 </div>
             </aside>
         </div>
+        @include('partials.store.recent-orders', ['orders' => $recentOrders ?? []])
     </div>
 </section>
 @endsection

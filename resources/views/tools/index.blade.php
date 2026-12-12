@@ -1,4 +1,4 @@
-{{-- Free tools home (ToolController::index): $free = free products. --}}
+{{-- Tools home (ToolController::index): $tools = active tools (arrays), $free = free products. --}}
 @extends('layouts.app')
 @section('title', __('store.tools.title'))
 @section('description', __('store.tools.lead'))

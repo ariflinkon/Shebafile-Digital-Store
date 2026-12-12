@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Mail\Transports\ProviderChainTransport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
@@ -27,7 +28,9 @@ class EmailLog extends Model
                 'to' => mb_substr($to, 0, 191),
                 'subject' => $subject ? mb_substr($subject, 0, 255) : null,
                 'type' => $type ? mb_substr(class_basename($type), 0, 80) : null,
-                'mailer' => mb_substr((string) (setting('mail.driver') ?: config('mail.default')), 0, 40),
+                'mailer' => mb_substr((string) (ProviderChainTransport::$lastProvider
+                    ? 'api:'.ProviderChainTransport::$lastProvider
+                    : (setting('mail.driver') ?: config('mail.default'))), 0, 40),
                 'status' => $status,
                 'error' => $error ? mb_substr($error, 0, 2000) : null,
             ]);

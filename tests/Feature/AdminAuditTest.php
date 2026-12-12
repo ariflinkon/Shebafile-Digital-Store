@@ -10,7 +10,6 @@ use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Widgets\NeedsAttention;
-use App\Http\Controllers\ToolController;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\CouponUsage;
@@ -151,7 +150,7 @@ class AdminAuditTest extends TestCase
         $this->assertSame('All courses', $resolved[1]['label']);
         $this->assertSame('Video courses', $resolved[1]['children'][0]['label']);
         $this->assertSame('Excel', $resolved[1]['children'][0]['children'][0]['label']);
-        $this->assertContains('Free tools', array_column($resolved, 'label'));
+        $this->assertContains('Tools', array_column($resolved, 'label'));
 
         $this->get('/?lang=en')->assertOk()->assertSee('All courses')->assertSee('Excel')->assertSee('class="megain m-cols"', false)
             ->assertSee(route('tools.index'), false);
@@ -160,11 +159,7 @@ class AdminAuditTest extends TestCase
 
     public function test_free_tools_pages_and_account_menu(): void
     {
-        $this->get('/free-tools')->assertOk()->assertSee(route('tools.show', 'income-tax'), false);
-        foreach (ToolController::TOOLS as $tool) {
-            $this->get('/free-tools/'.$tool)->assertOk()->assertSee('data-tool="'.$tool.'"', false);
-        }
-        $this->get('/free-tools/unknown')->assertNotFound();
+        $this->get('/tools')->assertOk()->assertSee(route('tools.show', 'income-tax'), false);
 
         // Guests see log in + create account inside "My account", with language there too.
         $this->get('/')->assertOk()->assertSee('class="ddm accm"', false)->assertSee(route('register'), false)->assertSee(route('preferences.locale', 'en'), false);

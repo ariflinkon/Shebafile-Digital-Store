@@ -2,9 +2,8 @@
 
 namespace App\Services\Mail;
 
-use App\Mail\Transports\BrevoTransport;
 use App\Mail\Transports\PhpMailTransport;
-use App\Mail\Transports\SendLayerTransport;
+use App\Mail\Transports\ProviderChainTransport;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -13,42 +12,51 @@ use Throwable;
  * Where the store's e-mail goes out (Admin → Settings → E-mail):
  *  - smtp: your own mailbox on the website's server (Hostinger e-mail), like WordPress's WP Mail SMTP: best inbox rate;
  *  - php: PHP mail(), what WordPress does by default, sent by the website's server;
- *  - brevo / sendlayer: their HTTP APIs (no SMTP port needed);
+ *  - providers: e-mail APIs (Brevo, Sender.net, Mailjet, Mailtrap, Resend) in the admin's priority order, with
+ *    daily / monthly / contact limits and automatic failover to the next one (see EmailProviders);
  *  - env: whatever the .env file says.
  * Marketing e-mail can use another driver than order e-mail (e.g. campaigns through Brevo).
  * Also checks the DNS records (SPF, DKIM, DMARC) that keep e-mail out of spam.
  */
 class MailSetup
 {
-    public const DRIVERS = ['smtp', 'php', 'brevo', 'sendlayer', 'env'];
+    public const DRIVERS = ['smtp', 'php', 'providers', 'env'];
 
     /** SPF include and DKIM selectors per sending service. */
     public const PROVIDERS = [
         'hostinger' => ['spf' => '_spf.mail.hostinger.com', 'dkim' => ['hostingermail1', 'hostingermail2', 'hostingermail3']],
         'brevo' => ['spf' => 'spf.brevo.com', 'dkim' => ['brevo1', 'brevo2', 'mail']],
-        'sendlayer' => ['spf' => null, 'dkim' => ['sendlayer', 's1', 'sl']],
+        'mailjet' => ['spf' => 'spf.mailjet.com', 'dkim' => ['mailjet']],
+        'sender' => ['spf' => null, 'dkim' => ['sender', 'sndr']],
+        'mailtrap' => ['spf' => null, 'dkim' => ['rwmt1', 'rwmt2']],
+        'resend' => ['spf' => null, 'dkim' => ['resend']],
     ];
 
     /** Custom transports, registered once at boot (cheap: nothing is read until mail is sent). */
     public static function register(MailManager $mail): void
     {
-        $mail->extend('brevo', fn (array $config) => new BrevoTransport((string) ($config['key'] ?? '')));
-        $mail->extend('sendlayer', fn (array $config) => new SendLayerTransport((string) ($config['key'] ?? '')));
+        $mail->extend('providers', fn () => new ProviderChainTransport);
         $mail->extend('phpmail', fn () => new PhpMailTransport);
     }
 
     public static function driver(): string
     {
-        $driver = setting('mail.driver') ?: (setting('mail.override') ? 'smtp' : 'env');
+        $driver = self::normalize(setting('mail.driver') ?: (setting('mail.override') ? 'smtp' : 'env'));
 
         return in_array($driver, self::DRIVERS, true) ? $driver : 'env';
+    }
+
+    /** Old single-API choices (Brevo, SendLayer) now mean the provider chain. */
+    public static function normalize(mixed $driver): string
+    {
+        return in_array($driver, ['brevo', 'sendlayer'], true) ? 'providers' : (string) $driver;
     }
 
     /** Laravel mailer name for a driver. */
     public static function mailerFor(string $driver): string
     {
         return match ($driver) {
-            'smtp' => 'smtp', 'php' => 'phpmail', 'brevo' => 'brevo', 'sendlayer' => 'sendlayer',
+            'smtp' => 'smtp', 'php' => 'phpmail', 'providers' => 'providers',
             default => (string) config('mail.default'),
         };
     }
@@ -56,7 +64,7 @@ class MailSetup
     /** The mailer marketing e-mail uses. */
     public static function marketingMailer(): string
     {
-        $driver = setting('mail.marketing_driver', 'same');
+        $driver = self::normalize(setting('mail.marketing_driver', 'same'));
 
         return in_array($driver, self::DRIVERS, true) && $driver !== 'env' ? self::mailerFor($driver) : (string) config('mail.default');
     }
@@ -67,8 +75,7 @@ class MailSetup
         try {
             $driver = self::driver();
             config([
-                'mail.mailers.brevo' => ['transport' => 'brevo', 'key' => (string) setting('mail.brevo_key')],
-                'mail.mailers.sendlayer' => ['transport' => 'sendlayer', 'key' => (string) setting('mail.sendlayer_key')],
+                'mail.mailers.providers' => ['transport' => 'providers'],
                 'mail.mailers.phpmail' => ['transport' => 'phpmail'],
             ]);
             $usesSmtp = $driver === 'smtp' || setting('mail.marketing_driver') === 'smtp';
@@ -104,7 +111,7 @@ class MailSetup
     public static function refresh(): void
     {
         self::apply();
-        foreach (['smtp', 'phpmail', 'brevo', 'sendlayer'] as $name) {
+        foreach (['smtp', 'phpmail', 'providers'] as $name) {
             app('mail.manager')->purge($name);
         }
     }
@@ -138,7 +145,7 @@ class MailSetup
         if ($domain === '') {
             return [];
         }
-        $key = 'mail-dns:'.$domain.':'.self::driver().':'.setting('mail.marketing_driver');
+        $key = 'mail-dns:'.$domain.':'.self::driver().':'.setting('mail.marketing_driver').':'.implode(',', array_keys(EmailProviders::chain()));
         if ($fresh) {
             Cache::forget($key);
         }
@@ -150,10 +157,13 @@ class MailSetup
     protected function providers(string $domain): array
     {
         $out = [];
-        foreach ([self::driver(), (string) setting('mail.marketing_driver')] as $driver) {
+        foreach ([self::driver(), self::normalize(setting('mail.marketing_driver'))] as $driver) {
+            if ($driver === 'providers') {
+                array_push($out, ...array_keys(EmailProviders::chain()));
+
+                continue;
+            }
             $out[] = match ($driver) {
-                'brevo' => 'brevo',
-                'sendlayer' => 'sendlayer',
                 'smtp', 'php' => str_contains(strtolower((string) setting('mail.host')), 'hostinger') || $this->mxHas($domain, 'hostinger') ? 'hostinger' : 'own',
                 default => null,
             };
@@ -186,7 +196,7 @@ class MailSetup
         $rows[] = ['key' => 'spf', 'label' => 'SPF', 'ok' => $ok, 'warn' => count($spf) > 1, 'found' => implode(' | ', $spf) ?: null,
             'add' => $ok ? null : ['TXT', '@', $suggest],
             'note' => count($spf) > 1 ? 'There is more than one SPF record. Keep only one: merge them into the record shown.'
-                : 'Tells inboxes which servers may send for '.$domain.'.'.(in_array('sendlayer', $providers, true) ? ' SendLayer uses its own return-path domain: add the records SendLayer shows under Sender domains.' : '')];
+                : 'Tells inboxes which servers may send for '.$domain.'.'.(array_intersect(['sender', 'mailtrap', 'resend'], $providers) ? ' Sender.net, Mailtrap and Resend use their own return-path subdomain: add the records each one shows for your domain.' : '')];
 
         // DKIM: a signature on every e-mail.
         $selectors = array_values(array_unique(array_filter([trim((string) setting('mail.dkim_selector', '')),
@@ -203,7 +213,10 @@ class MailSetup
         }
         $where = match (true) {
             in_array('brevo', $providers, true) => 'Brevo → Senders, domains & dedicated IPs → Domains → Authenticate',
-            in_array('sendlayer', $providers, true) => 'SendLayer → Settings → Sender domains',
+            in_array('mailjet', $providers, true) => 'Mailjet → Account settings → Domains & senders',
+            in_array('resend', $providers, true) => 'Resend → Domains',
+            in_array('mailtrap', $providers, true) => 'Mailtrap → Sending Domains',
+            in_array('sender', $providers, true) => 'Sender.net → Settings → Domains',
             $hostinger => 'hPanel → Emails → '.$domain.' → DNS settings / Authenticate domain',
             default => 'your e-mail provider',
         };

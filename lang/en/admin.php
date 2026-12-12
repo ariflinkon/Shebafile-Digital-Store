@@ -142,6 +142,8 @@ return [
         'plural' => 'Tags',
     ],
     'products' => [
+        'slug_hint' => 'English only: lowercase letters, numbers and dashes. Leave empty to create it from the English name.',
+        'slug_english' => 'Product URLs must be English: lowercase a-z, 0-9 and dashes (e.g. autocad-course).',
         'label' => 'Product',
         'plural' => 'Products',
         'tab_content' => 'Content',

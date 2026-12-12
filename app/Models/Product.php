@@ -86,8 +86,11 @@ class Product extends Model
     protected static function booted(): void
     {
         static::saving(function (Product $product) {
-            if (blank($product->slug)) {
-                $product->slug = Slug::uniqueAtRoot(Slug::source($product->name), $product);
+            // Product URLs are English only: a blank or non-English slug is made from the English name (else transliterated).
+            if (blank($product->slug) || ! Slug::isAscii($product->slug)) {
+                $english = data_get($product->name, 'en');
+                $source = filled($english) ? $english : (filled($product->slug) ? $product->slug : Slug::source($product->name));
+                $product->slug = Slug::uniqueAtRoot((string) $source, $product, ascii: true);
             }
             if ($product->status === 'published' && ! $product->published_at) {
                 $product->published_at = now();

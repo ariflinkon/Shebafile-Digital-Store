@@ -6,6 +6,7 @@ use App\Services\Affiliates\AffiliateService;
 use App\Services\Delivery\DeliveryService;
 use App\Services\GiftCards\GiftCardService;
 use App\Services\Integrations\Payloads;
+use App\Services\Tools\ToolService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -93,6 +94,9 @@ class Order extends Model
             if ($order->wasChanged('status') && in_array($order->status, ['cancelled', 'failed', 'refunded'], true)) {
                 app(GiftCardService::class)->orderVoided($order);
                 app(AffiliateService::class)->orderVoided($order);
+                if ($order->status !== 'failed') {
+                    app(ToolService::class)->orderVoided($order);
+                }
                 if (in_array($order->status, ['refunded', 'cancelled'], true) && $order->created_via !== 'import') {
                     webhook('order.'.$order->status, fn () => Payloads::order($order));
                 }

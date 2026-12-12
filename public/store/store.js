@@ -369,6 +369,16 @@
   });
 
   /* ── Copy buttons (licence keys, referral links, gift card codes) ── */
+  // Checkout: recent orders, five shown, "Show more" opens the rest.
+  $$('[data-recent-more]').forEach(b => {
+    const label = $('span', b), more = label.textContent;
+    b.addEventListener('click', () => {
+      const open = b.getAttribute('aria-expanded') !== 'true';
+      $$('[data-more]', b.closest('.recent')).forEach(li => li.hidden = !open);
+      b.setAttribute('aria-expanded', open); label.textContent = open ? b.dataset.less : more;
+    });
+  });
+
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); } catch (_) { return; }
     const was = b.innerHTML; b.textContent = b.dataset.done || '✓'; setTimeout(() => b.innerHTML = was, 1600);

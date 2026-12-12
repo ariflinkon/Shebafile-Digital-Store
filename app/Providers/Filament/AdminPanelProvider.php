@@ -9,6 +9,7 @@ use App\Http\Middleware\Admin\SetAdminLocale;
 use App\Notifications\Auth\AdminSignInCode;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
+use Filament\Enums\DatabaseNotificationsPosition;
 use Filament\Enums\GlobalSearchPosition;
 use Filament\Enums\UserMenuPosition;
 use Filament\FontProviders\LocalFontProvider;
@@ -97,13 +98,13 @@ class AdminPanelProvider extends PanelProvider
             ->font('Plus Jakarta Sans', url: '/store/fonts/fonts.css', provider: LocalFontProvider::class,
                 preload: ['/store/fonts/plus-jakarta-sans-latin.woff2'])
             // Narrow, deep-coloured sidebar from the top of the page down, so the content area gets the width.
-            // No top bar: search and the user menu live in the sidebar.
-            ->topbar(false)
+            // Search stays in the sidebar; a slim top bar on the right holds the notifications bell and the profile menu.
+            ->topbar()
             ->globalSearch(position: GlobalSearchPosition::Sidebar)
-            ->userMenu(position: UserMenuPosition::Sidebar)
+            ->userMenu(position: UserMenuPosition::Topbar)
             ->sidebarWidth('15.5rem')
             ->sidebarCollapsibleOnDesktop()
-            ->databaseNotifications()
+            ->databaseNotifications(position: DatabaseNotificationsPosition::Topbar)
             ->databaseNotificationsPolling('60s')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.admin.theme'))
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.admin.sidebar-width'))

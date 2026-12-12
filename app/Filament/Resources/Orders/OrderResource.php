@@ -16,7 +16,12 @@ use App\Services\Invoices\InvoiceService;
 use BackedEnum;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -32,7 +37,6 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -240,9 +244,16 @@ class OrderResource extends Resource
                 ])->query(fn (Builder $query, array $data) => $query
                     ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->whereDate('created_at', '>=', $d))
                     ->when($data['until'] ?? null, fn (Builder $q, $d) => $q->whereDate('created_at', '<=', $d))),
-                TrashedFilter::make(),
             ])
-            ->recordActions([ViewAction::make()])
+            // Deleting moves an order to the Trash tab; from there it can be restored or deleted for good.
+            ->recordActions([
+                ViewAction::make(),
+                DeleteAction::make()->label(__('Move to trash'))->modalHeading(__('Move this order to the trash?'))
+                    ->modalDescription(__('You can restore it from the Trash tab.'))->successNotificationTitle(__('Moved to trash'))
+                    ->authorize(fn () => auth('admin')->user()?->can('orders.update')),
+                RestoreAction::make()->authorize(fn () => auth('admin')->user()?->can('orders.update')),
+                ForceDeleteAction::make()->label(__('Delete permanently'))->authorize(fn () => auth('admin')->user()?->can('orders.update')),
+            ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('setStatus')->label(__('admin.orders.change_status'))->icon('heroicon-o-arrow-path')
@@ -287,7 +298,13 @@ class OrderResource extends Resource
 
                             return response()->download($zip, 'invoices-'.now()->format('Ymd-His').'.zip')->deleteFileAfterSend();
                         }),
-                    DeleteBulkAction::make()->authorize(fn () => auth('admin')->user()?->can('orders.update')),
+                    DeleteBulkAction::make()->label(__('Move to trash'))->successNotificationTitle(__('Moved to trash'))
+                        ->authorize(fn () => auth('admin')->user()?->can('orders.update'))
+                        ->hidden(fn ($livewire) => ($livewire->activeTab ?? null) === 'trash'),
+                    RestoreBulkAction::make()->authorize(fn () => auth('admin')->user()?->can('orders.update'))
+                        ->visible(fn ($livewire) => ($livewire->activeTab ?? null) === 'trash'),
+                    ForceDeleteBulkAction::make()->label(__('Delete permanently'))->authorize(fn () => auth('admin')->user()?->can('orders.update'))
+                        ->visible(fn ($livewire) => ($livewire->activeTab ?? null) === 'trash'),
                 ]),
             ])
             ->recordUrl(fn (Model $record) => static::getUrl('view', ['record' => $record]))

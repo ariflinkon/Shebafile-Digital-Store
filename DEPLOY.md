@@ -92,7 +92,7 @@ cd ~/domains/shebafile.com/shebafile && php artisan schedule:run >> /dev/null 2>
 
 **SMS (নিজের সিম থেকে):** অ্যান্ড্রয়েড ফোনে GeckoX অ্যাপটা (একই অ্যাপ একাধিক ওয়েবসাইট চালায়) খুলে **Marketing → SMS & WhatsApp senders → Add SMS phone → Pair**-এর QR স্ক্যান করুন। কোনো SMS প্রোভাইডার লাগে না।
 
-**ইমেইল:** **Settings → E-mail**-এ পাঠানোর সার্ভিস বাছুন (নিজের মেইলবক্স SMTP, PHP mail, Brevo বা SendLayer) আর **Spam check**-এ যে DNS রেকর্ড Missing দেখায় সেগুলো hPanel → DNS-এ যোগ করুন।
+**ইমেইল:** **Settings → E-mail**-এ পাঠানোর সার্ভিস বাছুন (নিজের মেইলবক্স SMTP, PHP mail, অথবা Brevo/Sender.net/Mailjet/Mailtrap/Resend API — ক্রম ও লিমিট অনুযায়ী অটো ফেইলওভার) আর **Spam check**-এ যে DNS রেকর্ড Missing দেখায় সেগুলো hPanel → DNS-এ যোগ করুন।
 
 ## ৫ক. পুরোনো WooCommerce ডেটা আনা (শুধু একবার)
 

@@ -19,6 +19,7 @@ use App\Services\Security\Captcha;
 use App\Services\Security\FraudGuard;
 use App\Services\Tracking\Identity;
 use App\Services\Tracking\Tracker;
+use App\Support\RecentOrders;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -66,6 +67,7 @@ class CheckoutController extends Controller
             'gateway' => $gateways->default(),
             'user' => $user,
             'checkoutToken' => Str::random(40),
+            'recentOrders' => setting('checkout.recent_orders', true) ? RecentOrders::latest() : [],
         ]);
     }
 

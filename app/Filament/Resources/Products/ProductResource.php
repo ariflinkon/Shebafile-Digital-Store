@@ -39,6 +39,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -148,11 +149,13 @@ class ProductResource extends Resource
                             TextInput::make('name.en')->label(__('admin.common.name').' (English)')->maxLength(200),
                         ]),
                         TextInput::make('slug')->label(__('admin.common.slug'))->maxLength(150)
-                            ->helperText(__('admin.common.slug_hint'))
-                            ->dehydrateStateUsing(fn ($state) => filled($state) ? Slug::make($state) : null)
+                            ->helperText(__('admin.products.slug_hint'))
+                            ->live(onBlur: true)->afterStateUpdated(fn ($state, Set $set) => filled($state) && ! Slug::isAscii($state) ? $set('slug', Slug::ascii($state)) : null)
+                            ->regex(Slug::ASCII_PATTERN)->validationMessages(['regex' => __('admin.products.slug_english')])
+                            ->dehydrateStateUsing(fn ($state) => filled($state) ? Slug::ascii($state) : null)
                             ->unique(ignoreRecord: true)
                             ->rule(fn (?Product $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
-                                if (filled($value) && Slug::takenAtRoot(Slug::make($value), $record)) {
+                                if (filled($value) && Slug::takenAtRoot(Slug::ascii($value), $record)) {
                                     $fail(__('This address is already used by a page, another product or the store. Choose another one.'));
                                 }
                             }),

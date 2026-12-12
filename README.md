@@ -152,7 +152,7 @@ The storefront views are placeholders until the design references arrive.
   - A reply of **STOP / বন্ধ** opts the number out of all marketing on both channels and switches off the customer's phone consent. **START / চালু** opts it back in. Paid orders credit the messages the buyer got in the last 7 days ("Bought").
   - Admin pages: *Senders*, *Outbox* (with stats and *Send a message*), *Replies*, *Opt-outs*, *Settings → SMS & WhatsApp*. Housekeeping runs every minute through `shebafile:sms-maintain` and `shebafile:whatsapp`.
 - **E-mail drivers** (*Settings → E-mail*):
-  - Options are the website server through your own mailbox (SMTP, recommended), the website server through PHP `mail()` (WordPress default, with the envelope sender set for SPF), **Brevo** (API v3), **SendLayer** (API v1) or `.env`.
+  - Options are the website server through your own mailbox (SMTP, recommended), the website server through PHP `mail()` (WordPress default, with the envelope sender set for SPF), **e-mail API providers** (Brevo, Sender.net, Mailjet, Mailtrap, Resend) in a priority order with daily, monthly and unique-contact limits and automatic failover, or `.env`.
   - Marketing e-mail can use a different driver from order e-mail.
   - A **spam check** reads MX, SPF (merged includes for Hostinger, Brevo and others), DKIM, DMARC and the From alignment, and shows the exact record to add.
   - Marketing mail carries one-click `List-Unsubscribe`.

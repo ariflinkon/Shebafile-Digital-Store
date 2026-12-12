@@ -28,15 +28,18 @@ class CatalogAdminTest extends TestCase
         Filament::setCurrentPanel('admin');
     }
 
-    public function test_slugs_keep_bangla_and_stay_unique(): void
+    public function test_page_slugs_keep_bangla_but_product_slugs_are_english_and_unique(): void
     {
         $this->assertSame('৩৩০০-কম্পিউটার-ফাইল', Slug::make('৩৩০০+ কম্পিউটার & ফাইল!'));
         $this->assertSame('revit-bim-course', Slug::make('Revit BIM  Course'));
 
         $a = Product::create(['name' => ['bn' => 'অটোক্যাড কোর্স']]);
         $b = Product::create(['name' => ['bn' => 'অটোক্যাড কোর্স']]);
-        $this->assertSame('অটোক্যাড-কোর্স', $a->slug);
-        $this->assertSame('অটোক্যাড-কোর্স-2', $b->slug);
+        $this->assertMatchesRegularExpression(Slug::ASCII_PATTERN, $a->slug);
+        $this->assertSame($a->slug.'-2', $b->slug);
+
+        $c = Product::create(['name' => ['bn' => 'অটোক্যাড', 'en' => 'AutoCAD Pro Course'], 'slug' => 'অটোক্যাড']);
+        $this->assertSame('autocad-pro-course', $c->slug);
     }
 
     public function test_sale_price_applies_only_inside_its_dates(): void

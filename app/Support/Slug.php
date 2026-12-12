@@ -10,11 +10,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * URL slugs that keep Bangla (and any other script) readable, the same way
- * WordPress/WooCommerce did: "৩৩০০-কম্পিউটার-ফাইল", "revit-bim-course".
+ * URL slugs. Pages, categories and posts may keep Bangla ("৩৩০০-কম্পিউটার-ফাইল");
+ * product URLs are English only (a-z, 0-9 and dashes): "revit-bim-course".
  */
 class Slug
 {
+    /** What an English-only (product) slug must look like. */
+    public const ASCII_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+
     public static function make(string $text, int $max = 120): string
     {
         $text = mb_strtolower(trim(\Normalizer::normalize($text, \Normalizer::FORM_C) ?: $text));
@@ -24,6 +27,19 @@ class Slug
         $slug = rtrim(mb_substr($slug, 0, $max), '-');
 
         return $slug !== '' ? $slug : Str::lower(Str::random(8));
+    }
+
+    /** English-only slug: Bangla and other scripts are transliterated to Latin letters. */
+    public static function ascii(string $text, int $max = 120): string
+    {
+        $slug = trim(rtrim(substr(Str::slug($text), 0, $max), '-'), '-');
+
+        return $slug !== '' ? $slug : 'item-'.Str::lower(Str::random(6));
+    }
+
+    public static function isAscii(?string $slug): bool
+    {
+        return is_string($slug) && preg_match(self::ASCII_PATTERN, $slug) === 1;
     }
 
     /** Slug source for a translatable name: English when given (cleaner URLs), else the Bangla name. */
@@ -64,10 +80,10 @@ class Slug
         return $product || $page;
     }
 
-    /** A free root slug for a product or page. */
-    public static function uniqueAtRoot(string $text, ?Model $except = null): string
+    /** A free root slug for a product (English only) or page. */
+    public static function uniqueAtRoot(string $text, ?Model $except = null, bool $ascii = false): string
     {
-        $base = static::make($text);
+        $base = $ascii ? static::ascii($text) : static::make($text);
         $slug = $base;
         $i = 2;
         while (static::takenAtRoot($slug, $except)) {
