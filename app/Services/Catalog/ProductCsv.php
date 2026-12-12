@@ -169,7 +169,7 @@ class ProductCsv
             $product->sku = Str::limit($row['sku'], 64, '');
         }
         if ($set('slug') && $row['slug'] !== $product->slug) {
-            $slug = Slug::make($row['slug']);
+            $slug = Slug::ascii($row['slug']);
             if (Product::query()->withTrashed()->where('slug', $slug)->when($product->exists, fn ($query) => $query->whereKeyNot($product->id))->exists()) {
                 return __('slug :slug belongs to another product', ['slug' => $slug]);
             }

@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Payments\Gateways\EpsGateway;
 use App\Payments\Gateways\TestGateway;
+use App\Support\RecentOrders;
 use App\Support\Settings;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -80,6 +81,21 @@ class CheckoutTest extends TestCase
             'phone' => '01712345678',
             'checkout_token' => str_repeat('a', 40),
         ]);
+    }
+
+    public function test_checkout_lists_recent_orders_with_phone_and_email_masked(): void
+    {
+        foreach (range(1, 7) as $i) {
+            Order::create(['status' => $i === 7 ? 'failed' : ($i % 2 ? 'completed' : 'pending'), 'currency' => 'BDT', 'subtotal' => 500, 'total' => 500,
+                'customer_name' => 'Rahim Uddin '.$i, 'customer_email' => 'rahim'.$i.'@gmail.com', 'customer_phone' => '0171234890'.$i]);
+        }
+        $this->post(route('cart.add', $this->product->id));
+
+        $page = $this->get(route('checkout'))->assertOk()
+            ->assertSee('Rahim Uddin 1')->assertSee('ra***@gmail.com')->assertSee(bn_digits('017****8901'))
+            ->assertDontSee('rahim1@gmail.com')->assertDontSee(bn_digits('01712348901'))->assertDontSee('Rahim Uddin 7');
+        $this->assertSame(1, substr_count($page->getContent(), 'data-recent-more'));
+        $this->assertSame('017****8901', RecentOrders::maskPhone('+8801712348901'));
     }
 
     public function test_x_hash_is_base64_hmac_sha512_of_the_value_with_the_raw_key(): void

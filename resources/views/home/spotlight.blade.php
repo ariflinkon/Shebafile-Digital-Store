@@ -8,8 +8,9 @@
             <div class="stabs" role="tablist">
                 @foreach ($spotlight as $i => $p)
                     <button type="button" role="tab" data-spot="{{ $i }}" aria-selected="{{ $i ? 'false' : 'true' }}" @class(['on' => ! $i])>
-                        @include('partials.store.thumb', ['src' => Storefront::image($p, 96), 'type' => $p->type, 'w' => 44])
-                        <span>{{ Str::limit(t($p->categories->first()?->name) ?: t($p->name), 26) }}</span>
+                        @php($ico = $p->categories->first() ? Storefront::categoryIcon($p->categories->first()) : 'grid')
+                        <span class="sti"><x-ico n="{{ $ico !== 'grid' ? $ico : Storefront::typeIcon($p) }}"/></span>
+                        <span class="stl">{{ Str::limit(t($p->categories->first()?->name) ?: t($p->name), 26) }}</span>
                     </button>
                 @endforeach
             </div>

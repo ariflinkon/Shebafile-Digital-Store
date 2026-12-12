@@ -66,6 +66,39 @@ class Fonts
         }
     }
 
+    /**
+     * Default text colours (light, dark), the same as the tokens at the top of public/store/store.css.
+     * Admin → Fonts & appearance can override each side; an empty picker keeps the default.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    public const COLORS = [
+        'ink' => ['#16113D', '#F5F2FD'],   // headings, titles
+        'tx' => ['#3A3654', '#D4CEE8'],    // body text
+        'mute' => ['#68637F', '#A49EC2'],  // secondary text
+        'link' => ['#7A1AA0', '#DBA8F6'],  // links and accents
+    ];
+
+    /** CSS variables for the colours the admin changed (nothing when untouched). */
+    public static function colorVars(array $settings): string
+    {
+        $css = '';
+        foreach (self::COLORS as $token => [$light, $dark]) {
+            $l = self::hex($settings['color_'.$token] ?? null);
+            $d = self::hex($settings['color_'.$token.'_dark'] ?? null);
+            if ($l || $d) {
+                $css .= ';--'.$token.':light-dark('.($l ?: $light).','.($d ?: $dark).')';
+            }
+        }
+
+        return $css;
+    }
+
+    protected static function hex(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? strtoupper($value) : null;
+    }
+
     /** What the page head needs: font stylesheets, custom @font-face rules and the CSS variables. */
     public static function head(): array
     {
@@ -90,6 +123,7 @@ class Fonts
         $size = min(20, max(14, (float) ($s['body_size'] ?? 16)));
         $scale = min(1.3, max(0.8, ((int) ($s['heading_scale'] ?? 100)) / 100));
         $vars = '--f:"'.$en.'","'.$bn.'",system-ui,sans-serif;--fs:'.$size.'px;--hs:'.$scale.';--hw:'.((int) ($s['heading_weight'] ?? 700)).';--bw:'.((int) ($s['body_weight'] ?? 400));
+        $vars .= self::colorVars($s);
 
         return [
             'links' => array_unique($links),

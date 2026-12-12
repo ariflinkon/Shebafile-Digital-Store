@@ -20,7 +20,7 @@ class Storefront
 {
     public const CACHE_KEYS = ['storefront.nav', 'storefront.home', 'storefront.stats'];
 
-    /** Icons in public/store/icons.svg (Phosphor duotone). */
+    /** Icons in public/store/icons.svg (Lucide line icons; brand marks are solid). */
     public const ICONS = [
         'search', 'cart', 'heart', 'user', 'down', 'right', 'left', 'arrow', 'globe', 'course', 'soft', 'book', 'pdf', 'tpl',
         'xls', 'ai', 'lang', 'cap', 'build', 'mail', 'lock', 'shield', 'seal', 'dl', 'key', 'clock', 'inf', 'cert', 'head',
@@ -28,13 +28,15 @@ class Storefront
         'users', 'card', 'rocket', 'ruler', 'map', 'gift', 'fb', 'yt', 'ig', 'wa', 'tg', 'tt', 'fire', 'bolt', 'news', 'calc',
         'brief', 'plane', 'steth', 'store', 'play', 'copy', 'gear', 'bell', 'out', 'cursor', 'eye', 'thumb', 'chart', 'medal',
         'paint', 'video', 'list', 'sparkle', 'cube', 'scales', 'pen', 'clip', 'percent', 'info', 'warn', 'minus', 'plus', 'starf', 'sun', 'moon', 'li', 'xx',
+        'unlock', 'file', 'image', 'zip', 'trash', 'link', 'history', 'sliders', 'wand', 'phone', 'layers', 'folder', 'wrench', 'hammer',
+        'calendar', 'crown', 'scroll', 'printer', 'refresh', 'wallet',
     ];
 
     /** Keyword in a category slug/name → icon. First match wins. */
     protected const CATEGORY_ICON_RULES = [
+        'ebook|e-book|ই-বুক|বই|book|pdf' => 'book',
         'course|কোর্স|education|শিক্ষা|career' => 'course',
         'software|সফটওয়্যার|app|tool|developer|tech' => 'soft',
-        'ebook|e-book|ই-বুক|বই|book|pdf' => 'book',
         'office|অফিস|business|ব্যবসা|document|ডকুমেন্ট|দলিল' => 'brief',
         'excel|sheet|template|টেমপ্লেট' => 'xls',
         'design|ডিজাইন|creative|3d|graphics' => 'cube',

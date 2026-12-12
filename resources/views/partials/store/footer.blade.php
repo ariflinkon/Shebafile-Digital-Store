@@ -95,7 +95,7 @@
                     @endforeach
                 </nav>
             @endif
-            <span>{{ setting('general.address') ? t(setting('general.address')) : __('store.footer.location') }}</span>
+            <span>{{ t(setting('general.footer_location')) ?: (t(setting('general.address')) ?: __('store.footer.location')) }}</span>
         </div>
     </div>
 </footer>

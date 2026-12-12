@@ -24,7 +24,8 @@
                 <ul>
                     <li><x-ico n="dl"/>{{ __('store.auth.aside_1') }}</li>
                     <li><x-ico n="course"/>{{ __('store.auth.aside_2') }}</li>
-                    <li><x-ico n="key"/>{{ __('store.auth.aside_3') }}</li>
+                    <li><x-ico n="receipt"/>{{ __('store.auth.aside_3') }}</li>
+                    <li><x-ico n="calc"/>{{ __('store.auth.aside_4') }}</li>
                 </ul>
             </div>
         </div>
