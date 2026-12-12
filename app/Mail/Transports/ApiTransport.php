@@ -10,7 +10,7 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\MessageConverter;
 
-/** Shared parts of the HTTP e-mail APIs (Brevo, SendLayer): addresses, custom headers, attachments. */
+/** Shared parts of the HTTP e-mail APIs (Brevo, Sender.net, Mailjet, Mailtrap, Resend): addresses, custom headers, attachments. */
 abstract class ApiTransport extends AbstractTransport
 {
     /** Headers the APIs build themselves; anything else (List-Unsubscribe, X-…) is passed on. */

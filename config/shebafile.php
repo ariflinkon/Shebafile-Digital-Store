@@ -52,7 +52,11 @@ return [
         'mail.password',
         'security.turnstile_secret',
         'mail.brevo_key',
-        'mail.sendlayer_key',
+        'mail.sender_key',
+        'mail.mailjet_key',
+        'mail.mailjet_secret',
+        'mail.mailtrap_key',
+        'mail.resend_key',
         'locale.geo_api_key',
         'payments.eps_password',
         'delivery.drive_service_account',
@@ -122,10 +126,10 @@ return [
         ],
 
         // E-mail (Admin → Settings → E-mail). Drivers: env (.env file) | smtp (your mailbox on the website's
-        // server, like WP Mail SMTP) | php (PHP mail(), WordPress's default) | brevo | sendlayer.
+        // server, like WP Mail SMTP) | php (PHP mail(), WordPress's default) | providers (e-mail APIs with failover).
         'mail' => [
             'driver' => null,              // null = "smtp" when the old override switch is on, else "env"
-            'marketing_driver' => 'same',  // campaigns / automations can use another driver (e.g. Brevo)
+            'marketing_driver' => 'same',  // campaigns / automations can use another driver (e.g. the API providers)
             'override' => false,           // old switch, kept for saved settings
             'host' => 'smtp.hostinger.com',
             'port' => 465,
@@ -135,8 +139,15 @@ return [
             'from_address' => 'hello@shebafile.com',
             'from_name' => 'ShebaFile',
             'reply_to' => null,
+            // API providers: keys (encrypted) and, per provider, on/off, priority slot (1 = primary) and limits
+            // (daily, monthly, unique contacts; 0 = no limit). Defaults come from EmailProviders::PROVIDERS.
             'brevo_key' => null,
-            'sendlayer_key' => null,
+            'sender_key' => null,
+            'mailjet_key' => null,
+            'mailjet_secret' => null,
+            'mailtrap_key' => null,
+            'resend_key' => null,
+            'providers' => [],
             'dkim_selector' => null,
         ],
 

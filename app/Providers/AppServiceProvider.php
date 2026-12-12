@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mail\Transports\ProviderChainTransport;
 use App\Models\Category;
 use App\Models\EmailLog;
 use App\Models\Menu;
@@ -84,7 +85,7 @@ class AppServiceProvider extends ServiceProvider
             $model::deleted(fn () => Storefront::flush());
         }
 
-        // E-mail driver from Admin → Settings → E-mail (own server SMTP, PHP mail, Brevo, SendLayer), read only when mail is used.
+        // E-mail driver from Admin → Settings → E-mail (own server SMTP, PHP mail, API providers with failover), read only when mail is used.
         $this->app->afterResolving('mail.manager', function (MailManager $mail) {
             MailSetup::register($mail);
             MailSetup::apply();
@@ -114,6 +115,7 @@ class AppServiceProvider extends ServiceProvider
                 EmailLog::record($address->getAddress(), $message->getSubject(),
                     $event->data['__laravel_notification'] ?? ($event->data['__laravel_mailable'] ?? 'mail'));
             }
+            ProviderChainTransport::$lastProvider = null;
         });
 
         Event::listen(Login::class, function (Login $event) {
