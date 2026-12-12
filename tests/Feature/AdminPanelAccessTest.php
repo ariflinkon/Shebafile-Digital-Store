@@ -108,8 +108,10 @@ class AdminPanelAccessTest extends TestCase
         $this->assertMatchesRegularExpression('/<html\s+lang="en"/', $html);
         $this->assertStringContainsString('--sidebar-width: 15.5rem', $html);
         $this->assertStringContainsString('--sf-indigo: #1B1356', $html);
-        // Sidebar from the top (no top bar) with the white logo and "ShebaFile Admin" under it.
-        $this->assertStringNotContainsString('fi-body-has-topbar', $html);
+        // Full-height sidebar with the white logo and "ShebaFile Admin" under it; bell + profile menu in a top bar on the right.
+        $this->assertStringContainsString('fi-body-has-topbar', $html);
+        $this->assertStringContainsString('fi-topbar-end', $html);
+        $this->assertStringContainsString('fi-user-menu', $html);
         $this->assertStringContainsString('brand/shebafile-logo-white.webp', $html);
         $this->assertStringContainsString('ShebaFile Admin', $html);
     }

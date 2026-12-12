@@ -88,18 +88,24 @@ class ListOrders extends ListRecords
         ];
     }
 
+    /** Status tabs show live orders only; deleted orders wait in the Trash tab. */
     public function getTabs(): array
     {
         $counts = Order::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        $live = fn (Builder $query) => $query->whereNull($query->getModel()->getQualifiedDeletedAtColumn());
 
-        $tabs = ['all' => Tab::make(__('admin.common.all'))->badge($counts->sum())];
+        $tabs = ['all' => Tab::make(__('admin.common.all'))->badge($counts->sum())->modifyQueryUsing($live)];
         foreach (Order::STATUSES as $status) {
             if ($counts->get($status)) {
                 $tabs[$status] = Tab::make(__("admin.orders.status.{$status}"))
                     ->badge($counts->get($status))
-                    ->modifyQueryUsing(fn (Builder $query) => $query->where('status', $status));
+                    ->modifyQueryUsing(fn (Builder $query) => $live($query)->where('status', $status));
             }
         }
+        $trashed = Order::onlyTrashed()->count();
+        $tabs['trash'] = Tab::make(__('Trash'))->icon('heroicon-o-trash')
+            ->badge($trashed ?: null)->badgeColor('danger')
+            ->modifyQueryUsing(fn (Builder $query) => $query->onlyTrashed());
 
         return $tabs;
     }

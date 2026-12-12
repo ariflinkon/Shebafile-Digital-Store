@@ -84,6 +84,7 @@ class AdminNavigation
             R\PostCategories\PostCategoryResource::class => ['content', 4, R\Posts\PostResource::class],
             R\HelpArticles\HelpArticleResource::class => ['content', 5],
             R\HelpCategories\HelpCategoryResource::class => ['content', 6, R\HelpArticles\HelpArticleResource::class],
+            R\Media\MediaResource::class => ['content', 7],
 
             // Reports.
             Reports\SalesReportPage::class => ['reports', 1],

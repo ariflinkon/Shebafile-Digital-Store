@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Settings\MarketingSettings;
+use App\Filament\Resources\Automations\Pages\ManageAutomations;
 use App\Filament\Resources\Campaigns\Pages\ManageCampaigns;
 use App\Filament\Resources\MessageTemplates\Pages\ManageMessageTemplates;
 use App\Filament\Resources\Segments\Pages\ManageSegments;
@@ -39,6 +40,18 @@ class AdminMarketingScreensTest extends TestCase
 
         $this->template = MessageTemplate::create(['name' => 'Newsletter', 'channel' => 'email',
             'subject' => ['bn' => 'নতুন প্রোডাক্ট', 'en' => 'New products'], 'body' => ['bn' => 'হ্যালো {name}', 'en' => 'Hi {name}']]);
+    }
+
+    public function test_automations_have_channel_tabs(): void
+    {
+        $sms = MessageTemplate::create(['name' => 'SMS', 'channel' => 'sms', 'body' => ['bn' => 'হ্যালো', 'en' => 'Hi']]);
+        $email = Automation::create(['name' => 'Mail one', 'trigger' => 'cart_abandoned', 'channel' => 'email', 'template_id' => $this->template->id]);
+        $text = Automation::create(['name' => 'Text one', 'trigger' => 'cart_abandoned', 'channel' => 'sms', 'template_id' => $sms->id]);
+
+        Livewire::test(ManageAutomations::class)
+            ->assertCanSeeTableRecords([$email, $text])
+            ->set('activeTab', 'sms')->assertCanSeeTableRecords([$text])->assertCanNotSeeTableRecords([$email])
+            ->set('activeTab', 'whatsapp')->assertCanNotSeeTableRecords([$email, $text]);
     }
 
     public function test_screens_render(): void

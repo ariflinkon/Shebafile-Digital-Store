@@ -47,6 +47,35 @@
     .fi-sidebar-header .fi-icon-btn, .fi-sidebar-header .fi-icon-btn .fi-icon { color: var(--sf-side-text) !important; }
     .fi-sidebar-header .fi-icon-btn:hover { background: var(--sf-side-hover) !important; }
 
+    /* ── Top bar: only the notifications bell and the profile menu, at the top right ──
+       The dark sidebar keeps the full height (with the logo); the bar sits to its right. */
+    .fi-topbar { background: #fff; box-shadow: none !important; border-bottom: 1px solid var(--sf-line); --tw-ring-shadow: 0 0 #0000 !important; }
+    .dark .fi-topbar { background: #120E38; border-color: #29235A; }
+    .fi-topbar-end { gap: .35rem; }
+    .fi-topbar .sf-brand-white, .fi-topbar .sf-brand-sub, .dark .fi-topbar .sf-brand-color { display: none; }
+    .dark .fi-topbar .sf-brand-white { display: block; }
+    .fi-topbar .fi-user-menu-trigger .fi-avatar { box-shadow: 0 0 0 2px var(--sf-lavender); }
+    @media (min-width: 64rem) {
+        .fi-body-has-topbar .fi-main-sidebar { top: 0 !important; height: 100dvh !important; margin-top: calc(-1 * var(--topbar-height, 4rem)); z-index: 31; }
+        .fi-body-has-topbar .fi-sidebar-header { display: flex !important; }
+        .fi-topbar { padding-inline-start: calc(var(--sidebar-width, 15.5rem) + 1rem); }
+        body:has(.fi-main-sidebar:not(.fi-sidebar-open)) .fi-topbar { padding-inline-start: calc(var(--collapsed-sidebar-width, 4.5rem) + 1rem); }
+        .fi-topbar .fi-logo, .fi-topbar-start > a { display: none !important; }
+    }
+
+    /* Media library */
+    .fi-ta-record-content-ctn, .fi-ta-record-content { min-width: 0; }
+    .sf-trunc, .sf-trunc * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .sf-media-prev { aspect-ratio: 4 / 3; width: 100%; border-radius: 4px; overflow: hidden; background: var(--sf-soft); border: 1px solid var(--sf-line); display: grid; place-items: center; }
+    .sf-media-prev.sm { width: 3.25rem; height: 3.25rem; aspect-ratio: auto; }
+    .sf-media-prev img { width: 100%; height: 100%; object-fit: cover; }
+    .sf-media-ext { display: grid; justify-items: center; gap: .35rem; color: var(--sf-violet); }
+    .sf-media-ext .fi-icon { width: 2rem; height: 2rem; }
+    .sf-media-prev.sm .fi-icon { width: 1.25rem; height: 1.25rem; }
+    .sf-media-prev.sm b { font-size: .6rem; }
+    .sf-media-ext b { font-size: .72rem; letter-spacing: .04em; }
+    .dark .sf-media-prev { background: #16113F; border-color: #29235A; }
+
     /* Search in the sidebar */
     .fi-sidebar-header-controls { padding: .75rem .75rem 0; border: 0 !important; }
     .fi-sidebar-header-controls::after { display: none; }
