@@ -58,6 +58,18 @@
                     @include('partials.store.footer-links', ['items' => $m3['items']])
                     @if ($terms && ! $mb['items'])<li><a href="{{ $terms }}"><x-ico n="right"/>{{ __('store.footer.terms') }}</a></li>@endif
                 </ul>
+                @php($footerTools = \App\Services\Tools\ToolService::featured())
+                @if ($footerTools)
+                    <div class="ftools">
+                        <h5>{{ __('tools.footer') }}</h5>
+                        <ul>
+                            @foreach ($footerTools as $ft)
+                                <li><a href="{{ route('tools.show', $ft['slug']) }}"><x-ico n="right"/>{{ t($ft['name']) }}</a></li>
+                            @endforeach
+                            <li><a href="{{ route('tools.index') }}"><x-ico n="right"/>{{ __('tools.footer_all') }}</a></li>
+                        </ul>
+                    </div>
+                @endif
             </div>
             <div>
                 <a class="flogo" href="{{ route('home') }}"><img src="/brand/shebafile-logo-white.webp" width="653" height="177" alt="ShebaFile" loading="lazy"></a>

@@ -402,11 +402,23 @@ return [
         ],
     ],
 
-    // Free tools (/free-tools). Personal income tax: Finance Act 2026, income years 2025-26 and 2026-27.
+    // Tools (/tools). Personal income tax: Finance Act 2026, income years 2025-26 and 2026-27.
     'tax' => [
         'free' => ['general' => 400000, 'women' => 450000, 'disabled' => 525000, 'fighter' => 550000],
         // [band size in BDT (null = the rest), rate %] after the tax-free limit
         'slabs' => [[300000, 10], [400000, 15], [500000, 20], [2000000, 25], [null, 30]],
         'minimum' => 5000,
+    ],
+
+    // Built-in paid tools: defaults (each tool's "Settings" in Admin → Tools can override a value).
+    'tool_defaults' => [
+        // House construction cost: ৳ per sq ft by quality (Dhaka area, 2026), share of each work, materials per sq ft.
+        'construction-cost' => [
+            'rate_standard' => 2600, 'rate_good' => 3200, 'rate_premium' => 4200,
+            'share_foundation' => 12, 'share_structure' => 30, 'share_masonry' => 14, 'share_finishing' => 18,
+            'share_electric' => 10, 'share_doors' => 8, 'share_labour' => 8,
+            'cement' => 0.4, 'rod' => 0.0038, 'brick' => 9, 'sand' => 1.8, 'stone' => 1.35,
+        ],
+        'loan-emi' => ['rate' => 12, 'years' => 5, 'amount' => 500000],
     ],
 ];

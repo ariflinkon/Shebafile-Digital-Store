@@ -46,8 +46,9 @@ Route::get('/shop', [CatalogController::class, 'index'])->name('shop');
 Route::get('/category/{slug}', [CatalogController::class, 'category'])->name('category.show');
 Route::get('/tag/{slug}', [CatalogController::class, 'tag'])->name('tag.show');
 Route::get('/search', [CatalogController::class, 'search'])->middleware('throttle:60,1')->name('search');
-Route::get('/free-tools', [ToolController::class, 'index'])->name('tools.index');
-Route::get('/free-tools/{tool}', [ToolController::class, 'show'])->whereIn('tool', ToolController::TOOLS)->name('tools.show');
+Route::get('/tools', [ToolController::class, 'index'])->name('tools.index');
+Route::get('/tools/{tool:slug}', [ToolController::class, 'show'])->name('tools.show');
+Route::post('/tools/{tool:slug}/buy', [ToolController::class, 'buy'])->middleware(['auth:web', 'throttle:10,1'])->name('tools.buy');
 Route::get('/search/suggest', [CatalogController::class, 'suggest'])->middleware('throttle:120,1')->name('search.suggest');
 // WebP thumbnails of uploaded images, made on first request (then served as static files).
 Route::get('/thumb/{width}/{path}', ThumbnailController::class)->whereNumber('width')->where('path', '.*')

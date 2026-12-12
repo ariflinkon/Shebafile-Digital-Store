@@ -46,6 +46,9 @@
 
         @if ($paid)
             @include('shop.partials.entitlements', ['entitlements' => $entitlements])
+            @if (filled($order->meta['tool'] ?? null) && Route::has('tools.show'))
+                <a class="btn mt-s" href="{{ route('tools.show', $order->meta['tool']) }}"><x-ico n="unlock"/>{{ __('tools.opened') }}: {{ __('tools.open') }}</a>
+            @endif
             @if ($order->user && ! $order->user->hasPassword() && ! auth('web')->check())
                 <div class="claim">
                     <x-ico n="user" class="two"/>

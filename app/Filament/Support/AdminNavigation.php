@@ -37,6 +37,7 @@ class AdminNavigation
             R\Tags\TagResource::class => ['catalog', 3, R\Products\ProductResource::class],
             R\WaitlistEntries\WaitlistEntryResource::class => ['catalog', 4, R\Products\ProductResource::class],
             Settings\DeliverySettings::class => ['catalog', 5, R\Products\ProductResource::class],
+            R\Tools\ToolResource::class => ['catalog', 6],
             R\Reviews\ReviewResource::class => ['catalog', 10],
             R\ProductQuestions\ProductQuestionResource::class => ['catalog', 11, R\Reviews\ReviewResource::class],
             Settings\ReviewSettings::class => ['catalog', 12, R\Reviews\ReviewResource::class],

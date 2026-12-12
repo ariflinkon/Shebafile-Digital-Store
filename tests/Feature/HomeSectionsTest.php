@@ -13,7 +13,7 @@ class HomeSectionsTest extends TestCase
 {
     public function test_home_page_sections_can_be_reordered_hidden_edited_and_added(): void
     {
-        $this->get('/?lang=en')->assertOk()->assertSeeInOrder(['Why thousands', 'Free tools and resources', 'Who buys from ShebaFile']);
+        $this->get('/?lang=en')->assertOk()->assertSeeInOrder(['Why thousands', 'Handy tools and resources', 'Who buys from ShebaFile']);
 
         app(Settings::class)->setGroup('home', ['sections' => [
             ['type' => 'home_tools', 'data' => ['heading' => ['bn' => 'টুলস', 'en' => 'Handy tools'], 'text' => ['bn' => '', 'en' => '']]],

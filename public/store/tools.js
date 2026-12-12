@@ -1,4 +1,4 @@
-/* ShebaFile free tools: land converter, income tax, age, taka in words. Runs only on /free-tools/* pages. */
+/* ShebaFile built-in tools: land, income tax, age, taka in words, construction cost, loan EMI. Runs only on /tools/* pages. */
 (() => {
   const root = document.querySelector('[data-tool]');
   if (!root) return;
@@ -10,6 +10,8 @@
   const group = (n, frac = 0) => digits(Number(n).toLocaleString('en-IN', { maximumFractionDigits: frac }));
   const taka = n => '৳' + group(Math.round(n));
   const on = (els, fn) => { els.forEach(el => el && el.addEventListener('input', fn)); fn(); };
+  const num = el => Math.max(0, parseFloat(el.value) || 0);
+  root.querySelector('[data-print]')?.addEventListener('click', () => window.print());
 
   /* ── Land measurement ─────────────────────────────────────────── */
   if (root.dataset.tool === 'land-converter') {
@@ -107,5 +109,51 @@
         setTimeout(() => { btn.lastChild.textContent = old; }, 1500);
       });
     }));
+  }
+  /* ── House construction cost (breakdown only when unlocked) ─── */
+  if (root.dataset.tool === 'construction-cost') {
+    const area = $('#t-area'), floors = $('#t-floors'), quality = $('#t-quality'), pro = $('#t-c-pro');
+    const calc = () => {
+      const total_area = num(area) * Math.max(1, Math.round(num(floors)));
+      const rate = +quality.selectedOptions[0].dataset.rate;
+      const total = total_area * rate;
+      $('#t-c-total').textContent = taka(total);
+      $('#t-c-area').textContent = group(total_area) + (bn ? ' বর্গফুট' : ' sq ft');
+      $('#t-c-rate').textContent = taka(rate);
+      if (!pro) return;
+      const shares = JSON.parse(pro.dataset.shares), mats = JSON.parse(pro.dataset.materials);
+      pro.querySelectorAll('#t-c-parts tr[data-k]').forEach(tr => { tr.cells[2].textContent = taka(total * (shares[tr.dataset.k] || 0) / 100); });
+      pro.querySelectorAll('#t-c-mat tr[data-k]').forEach(tr => {
+        const q = total_area * (mats[tr.dataset.k] || 0);
+        tr.cells[1].textContent = group(q, tr.dataset.k === 'rod' ? 2 : 0);
+      });
+    };
+    on([area, floors, quality], calc);
+    quality.addEventListener('change', calc);
+  }
+
+  /* ── Loan EMI (schedule only when unlocked) ───────────────────── */
+  if (root.dataset.tool === 'loan-emi') {
+    const loan = $('#t-loan'), rate = $('#t-rate'), years = $('#t-years'), pro = $('#t-e-pro');
+    const calc = () => {
+      const p = num(loan), r = num(rate) / 1200, n = Math.max(1, Math.round(num(years) * 12));
+      const emi = r ? p * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1) : p / n;
+      $('#t-e-emi').textContent = taka(emi);
+      $('#t-e-int').textContent = taka(emi * n - p);
+      $('#t-e-total').textContent = taka(emi * n);
+      if (!pro) return;
+      let bal = p; const months = [], yearsOut = [];
+      for (let m = 1; m <= n; m++) {
+        const int = bal * r, prin = Math.min(bal, emi - int);
+        bal = Math.max(0, bal - prin);
+        months.push(`<tr><td>${digits(m)}</td><td>${taka(prin)}</td><td>${taka(int)}</td><td>${taka(bal)}</td></tr>`);
+        const y = Math.ceil(m / 12) - 1;
+        yearsOut[y] = yearsOut[y] || [0, 0, 0];
+        yearsOut[y][0] += prin; yearsOut[y][1] += int; yearsOut[y][2] = bal;
+      }
+      $('#t-e-sched').tBodies[0].innerHTML = months.join('');
+      $('#t-e-years').tBodies[0].innerHTML = yearsOut.map(([a, b, c], i) => `<tr><td>${digits(i + 1)}</td><td>${taka(a)}</td><td>${taka(b)}</td><td>${taka(c)}</td></tr>`).join('');
+    };
+    on([loan, rate, years], calc);
   }
 })();
