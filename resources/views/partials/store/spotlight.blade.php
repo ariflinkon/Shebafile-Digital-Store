@@ -39,12 +39,13 @@
             </form>
         </div>
     </div>
-    <div class="gal">
+    @php([$gw, $gh] = $p->imageSize(720))
+    <div class="gal {{ $p->ratioClass() }}">
         @foreach ($images as $k => $path)
-            <img class="big" src="{{ $path['big'] }}" alt="{{ t($p->name) }}" width="720" height="720" loading="lazy" decoding="async" data-big="{{ $k }}" @if ($k) hidden @endif>
+            <img class="big {{ $p->ratioClass() }}" src="{{ $path['big'] }}" alt="{{ t($p->name) }}" width="{{ $gw }}" height="{{ $gh }}" loading="lazy" decoding="async" data-big="{{ $k }}" @if ($k) hidden @endif>
         @endforeach
         @if ($images->isEmpty())
-            @include('partials.store.thumb', ['src' => null, 'type' => $p->type, 'class' => 'big'])
+            @include('partials.store.thumb', ['src' => null, 'type' => $p->type, 'class' => 'big', 'ratio' => $p->imageRatio()])
         @endif
         @if ($images->count() > 1)
             <div class="thumbs">

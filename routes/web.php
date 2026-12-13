@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\SetPasswordController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\Content\BlogController;
 use App\Http\Controllers\Content\HelpController;
@@ -90,6 +91,9 @@ Route::post('/checkout/express/{product}', ExpressCheckoutController::class)->mi
 Route::get('/order/{order:number}/received', [CheckoutController::class, 'received'])->name('order.received');
 Route::get('/order/{order:number}/invoice', [InvoiceController::class, 'show'])->middleware('throttle:20,1')->name('order.invoice');
 Route::post('/order/{order:number}/pay', [CheckoutController::class, 'pay'])->middleware('throttle:10,1')->name('order.pay');
+// Account made at checkout: choose a password straight from the thank-you page / order e-mail (signed link).
+Route::get('/order/{order:number}/set-password', [SetPasswordController::class, 'show'])->middleware(['signed', 'throttle:20,1'])->name('order.set-password');
+Route::post('/order/{order:number}/set-password', [SetPasswordController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('order.set-password.store');
 
 // Delivery: the e-mail links to the order's download page; each file is a short-lived signed link.
 Route::get('/order/{order:number}/downloads', [DownloadController::class, 'order'])->middleware('throttle:30,1')->name('order.downloads');

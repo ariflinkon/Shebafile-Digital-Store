@@ -4,8 +4,8 @@
     @foreach ($toolCards as $card)
         @continue(($except ?? null) === $card['slug'])
         <div>
-            <x-ico n="{{ $card['icon'] }}" class="two"/>
-            <h3>{{ t($card['name']) }}@if ($card['type'] === 'paid') <span class="tbadge">{{ __('tools.pro') }}</span>@endif</h3>
+            @include('partials.store.tool-icon', ['card' => $card])
+            <h3>{{ t($card['name']) }}@if ($card['type'] === 'paid') <span class="tbadge">{{ __('tools.pro') }}</span>@elseif ($card['export_fee_enabled'] ?? false) <span class="tbadge">{{ __('tools.badge.export') }}</span>@endif</h3>
             <p>{{ t($card['summary']) }}</p>
             <a class="lk" href="{{ route('tools.show', $card['slug']) }}">{{ __('tools.open') }}<x-ico n="arrow"/></a>
         </div>

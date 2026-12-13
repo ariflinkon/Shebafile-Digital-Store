@@ -11,7 +11,8 @@ class MessageTemplate extends Model
 
     /** Variables that can be used in any template. */
     public const VARIABLES = ['name', 'first_name', 'email', 'phone', 'site', 'site_url', 'coupon', 'product', 'product_url',
-        'order_number', 'order_total', 'pay_url', 'cart_url', 'downloads_url', 'review_url', 'expires_on', 'unsubscribe_url'];
+        'order_number', 'order_total', 'pay_url', 'cart_url', 'downloads_url', 'review_url', 'expires_on', 'unsubscribe_url',
+        'order_url', 'login_email', 'default_password'];
 
     protected $fillable = ['name', 'channel', 'subject', 'body', 'wa_template', 'wa_language', 'wa_variables'];
 

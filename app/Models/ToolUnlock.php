@@ -9,7 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** One-time unlock of a paid tool's details, valid for the tool's unlock hours (or for good when 0). */
 class ToolUnlock extends Model
 {
-    protected $fillable = ['user_id', 'tool_id', 'order_id', 'amount', 'expires_at', 'revoked_at'];
+    /** full = the paid details; export = only PDF / Excel / Word exports (pay-per-export). */
+    public const SCOPES = ['full', 'export'];
+
+    protected $fillable = ['user_id', 'tool_id', 'order_id', 'scope', 'amount', 'expires_at', 'revoked_at'];
+
+    protected $attributes = ['scope' => 'full'];
 
     protected function casts(): array
     {
@@ -34,6 +39,11 @@ class ToolUnlock extends Model
     public function scopeCurrent(Builder $query): Builder
     {
         return $query->whereNull('revoked_at')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    public function scopeFull(Builder $query): Builder
+    {
+        return $query->where('scope', 'full');
     }
 
     public function isCurrent(): bool

@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Finds who is due for each active automation and queues their message. Runs every
- * five minutes; every automation sends at most once per order / cart / customer.
+ * minute (0-minute "order paid" automations also run straight from the payment, see RunInstantOrderAutomations); every automation sends at most once per order / cart / customer.
  * Only events from the last two days past the delay are looked at, so turning an
  * automation on never mails the whole history.
  */
@@ -101,6 +101,21 @@ class AutomationRunner
         }
 
         return $subjects->values();
+    }
+
+    /** A just-paid order fits an order_paid automation's conditions (for instant, 0-minute automations). */
+    public function matchesOrder(Automation $automation, Order $order): bool
+    {
+        if ($automation->trigger !== 'order_paid' || ! $automation->template || $automation->template->channel !== $automation->channel
+            || ! $order->isPaid() || $order->created_via === 'import') {
+            return false;
+        }
+        $conditions = (array) $automation->conditions;
+        $minTotal = (float) ($conditions['min_total'] ?? 0);
+        $productIds = array_map('intval', (array) ($conditions['product_ids'] ?? []));
+
+        return (float) $order->total >= $minTotal
+            && (! $productIds || $order->items()->whereIn('product_id', $productIds)->exists());
     }
 
     protected function excludeAlreadySent(Builder $query, Automation $automation): void

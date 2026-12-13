@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Product;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Arrangement of the order form on the product page. The form is made of blocks; a layout is the
@@ -23,6 +24,49 @@ class CheckoutLayout
         'offers_first' => ['offers', 'product', 'fields', 'note', 'consent', 'total', 'button', 'pay'],
         'compact' => ['product', 'fields', 'offers', 'button', 'pay', 'note', 'consent', 'total'],
     ];
+
+    /** Designs of the checkout page (Admin → Settings → Checkout → Checkout design). */
+    public const TEMPLATES = ['modern_split', 'minimal_single', 'stepped_card', 'compact_express'];
+
+    public const DEFAULT_PAY_IMAGE = '/store/img/pay/checkout-pay-with.webp';
+
+    /** @return array<string, string> */
+    public static function templateOptions(): array
+    {
+        return [
+            'modern_split' => __('Modern 2-column split: elevated cards, sticky order summary'),
+            'minimal_single' => __('Minimal single column: centred card, order summary folds open at the top'),
+            'stepped_card' => __('Stepped: numbered sections, pill payment card, trust bar'),
+            'compact_express' => __('Compact express: tight grid, payment badge next to the button'),
+        ];
+    }
+
+    /** The checkout design chosen in the admin. */
+    public static function template(): string
+    {
+        $template = (string) setting('checkout.template', 'modern_split');
+
+        return in_array($template, self::TEMPLATES, true) ? $template : 'modern_split';
+    }
+
+    /**
+     * Payment picture and its caption (e.g. "bKash, Rocket, Nagad by EPS") shown at checkout and in the product
+     * page order form. Both are set in Admin → Settings → Checkout.
+     *
+     * @return array{image: string, text: ?string}
+     */
+    public static function paymentBanner(?string $locale = null): array
+    {
+        $image = setting('checkout.payment_banner_image');
+        $text = setting('checkout.show_payment_banner_text', true)
+            ? (t(setting('checkout.payment_banner_text'), $locale) ?: __('checkout.payment_banner_default', [], $locale))
+            : null;
+
+        return [
+            'image' => filled($image) ? (str_starts_with((string) $image, 'http') || str_starts_with((string) $image, '/') ? (string) $image : Storage::disk('uploads')->url($image)) : self::DEFAULT_PAY_IMAGE,
+            'text' => filled($text) ? $text : null,
+        ];
+    }
 
     /** Blocks in the right-hand column of the classic layout on wide screens. */
     public const SIDE = ['pay', 'product', 'total'];

@@ -9,12 +9,14 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Notifications\OrderDelivery;
 use App\Notifications\ProductUpdated;
+use App\Services\Checkout\SaleCounters;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Throwable;
 
 /**
  * Everything that happens to a customer's access after payment:
@@ -91,6 +93,7 @@ class DeliveryService
                 // Marked paid by hand (e.g. confirmed a payment with the customer): treat as a new payment.
                 $order->forceFill(['paid_at' => now()])->saveQuietly();
                 if ($order->created_via !== 'import') {
+                    SaleCounters::record($order); // coupon uses and sold counts, as for gateway payments
                     DB::afterCommit(fn () => OrderPaid::dispatch($order->fresh()));
 
                     return;
@@ -102,15 +105,31 @@ class DeliveryService
         }
     }
 
-    /** Queue the "your files are ready" e-mail. Returns false when there is nobody to send to. */
-    public function sendDeliveryEmail(Order $order): bool
+    /**
+     * Send the "your files are ready" e-mail now, so the customer gets it in seconds even when the queue (cron) is
+     * slow on shared hosting. If sending fails it is logged (E-mail log) and queued for a retry; checkout never breaks.
+     * Returns false when there is nobody to send to. Bulk resends pass $now = false and are queued.
+     */
+    public function sendDeliveryEmail(Order $order, bool $now = true): bool
     {
         if (blank($order->customer_email)) {
             return false;
         }
 
-        Notification::route('mail', [$order->customer_email => $order->customer_name ?: $order->customer_email])
-            ->notify((new OrderDelivery($order))->locale($order->locale ?: config('app.locale')));
+        $route = Notification::route('mail', [$order->customer_email => $order->customer_name ?: $order->customer_email]);
+        $notification = fn () => (new OrderDelivery($order))->locale($order->locale ?: config('app.locale'));
+        if (! $now) {
+            $route->notify($notification()); // bulk resends: the queue spreads them out
+
+            return true;
+        }
+        try {
+            $route->notifyNow($notification());
+        } catch (Throwable $e) {
+            // The mail channel already wrote the error to the e-mail log; try again from the queue.
+            report($e);
+            $route->notify($notification());
+        }
 
         return true;
     }

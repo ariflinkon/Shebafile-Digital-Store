@@ -66,4 +66,33 @@ return [
         'year' => 'Year',
         'note' => 'Reducing balance method. Bank fees and charges are not included.',
     ],
+    'export' => [
+        'item' => 'Export (:formats)',
+        'open' => 'Downloads unlocked: PDF / Excel / Word',
+        'locked' => 'Results are free. Downloading them costs :price.',
+        'as' => ':format',
+        'title' => 'Download your results',
+        'text' => 'Save these results as :formats. One payment unlocks downloads for :time.',
+        'once' => 'one-time payment',
+        'pay' => 'Pay :price and download',
+    ],
+    'badge' => [
+        'pro' => 'Pro',
+        'export' => 'Paid export',
+        'free' => 'Free',
+    ],
+    'mega' => [
+        'title' => 'Handy tools',
+        'text' => ':count calculators and tools',
+        'note' => 'Use them right in your browser, nothing to install',
+        'all' => 'All tools',
+    ],
+    'promo' => [
+        'kicker' => 'Recommended for you',
+        'title' => 'Tools that make your work faster',
+        'text' => 'Calculators and helpers picked for the products you use. Open one, it takes seconds.',
+        'related' => 'Fits what you bought',
+        'popular' => 'Popular tool',
+        'cta' => 'See all tools',
+    ],
 ];

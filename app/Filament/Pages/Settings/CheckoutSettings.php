@@ -4,6 +4,8 @@ namespace App\Filament\Pages\Settings;
 
 use App\Support\CheckoutLayout;
 use BackedEnum;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -35,6 +37,11 @@ class CheckoutSettings extends SettingsPage
         return __('admin.settings.checkout');
     }
 
+    protected function mutateBeforeFill(array $values): array
+    {
+        return $values + ['template' => 'modern_split', 'show_payment_banner_text' => true];
+    }
+
     protected function fields(): array
     {
         return [
@@ -44,6 +51,20 @@ class CheckoutSettings extends SettingsPage
                 TextInput::make('pending_expiry_hours')->label(__('Cancel unpaid orders after (hours)'))->numeric()->minValue(1)->maxValue(720),
                 TextInput::make('terms_page_url')->label(__('Terms page URL (adds an "I agree" checkbox)'))->url(),
             ]),
+            Section::make(__('Checkout design'))
+                ->description(__('How the checkout page looks. Every design keeps coupons, gift cards, order bumps, your questions, CAPTCHA and recent orders.'))
+                ->columns(2)->schema([
+                    Radio::make('template')->label(__('Checkout design template'))->columnSpanFull()
+                        ->options(CheckoutLayout::templateOptions())->default('modern_split'),
+                    Toggle::make('show_payment_banner_text')->label(__('Show a caption with the payment picture'))->default(true)->live()->columnSpanFull(),
+                    TextInput::make('payment_banner_text.bn')->label(__('Payment caption (বাংলা)'))->maxLength(120)
+                        ->placeholder(__('checkout.payment_banner_default', [], 'bn'))->visible(fn (Get $get) => (bool) $get('show_payment_banner_text')),
+                    TextInput::make('payment_banner_text.en')->label(__('Payment caption (English)'))->maxLength(120)
+                        ->placeholder(__('checkout.payment_banner_default', [], 'en'))->visible(fn (Get $get) => (bool) $get('show_payment_banner_text')),
+                    FileUpload::make('payment_banner_image')->label(__('Payment picture'))->columnSpanFull()->image()
+                        ->disk('uploads')->directory('checkout')->maxSize(1024)->acceptedFileTypes(['image/webp', 'image/png', 'image/jpeg'])
+                        ->helperText(__('Optional. Empty uses the EPS picture (bKash, Nagad, Rocket, cards). Wide image, about 1600 × 276.')),
+                ]),
             Section::make(__('Product page order form'))
                 ->description(__('Arrange the order form. Phones can use a different arrangement than computers. A product can choose its own in its Linked products tab.'))
                 ->columns(2)->schema([

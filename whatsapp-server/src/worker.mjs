@@ -17,7 +17,7 @@ import path from 'node:path';
 import makeWASocket, { Browsers, DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, useMultiFileAuthState } from 'baileys';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 
 // Check from the command line that this server can get a QR from WhatsApp (nothing is linked or sent):
 //   node shebafile-wa.mjs --probe
@@ -84,7 +84,13 @@ async function call(endpoint, body = {}) {
 const reportsFile = file('reports.json');
 let reports = [];
 try { reports = JSON.parse(fs.readFileSync(reportsFile, 'utf8')); } catch {}
-const saveReports = () => fs.writeFileSync(reportsFile, JSON.stringify(reports));
+// Written to a temporary file and renamed, so a crash mid-write never leaves half a file (and lost reports).
+function writeJsonAtomic(target, data) {
+    const tmp = target + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(data));
+    fs.renameSync(tmp, target);
+}
+const saveReports = () => writeJsonAtomic(reportsFile, reports);
 function report(id, status, error) {
     reports.push({ id, status, at: now(), ...(error ? { error: String(error).slice(0, 240) } : {}) });
     saveReports();
@@ -106,14 +112,14 @@ function remember(waId, uuid) {
     const cutoff = now() - 7 * 86400;
     for (const [k, v] of Object.entries(sent)) if (v.t < cutoff) delete sent[k];
     sent[waId] = { id: uuid, t: now(), s: 'sent' };
-    fs.writeFileSync(sentFile, JSON.stringify(sent));
+    writeJsonAtomic(sentFile, sent);
 }
 function tick(waId, status) {
     const m = sent[waId];
     const rank = { sent: 1, delivered: 2, read: 3 };
     if (!m || rank[status] <= rank[m.s]) return;
     m.s = status;
-    fs.writeFileSync(sentFile, JSON.stringify(sent));
+    writeJsonAtomic(sentFile, sent);
     report(m.id, status);
 }
 
@@ -293,19 +299,31 @@ async function connect() {
 async function sendOne(m) {
     if (m.expires_at && now() > m.expires_at) return report(m.id, 'failed', 'expired');
     const digits = String(m.to).replace(/\D/g, '');
+    // The socket this send uses: the connection can drop (sock becomes null) while we wait below.
+    const s = sock;
+    if (!s || !linked) return; // not reported: the website releases the claim and it is sent later
     try {
-        const [found] = await sock.onWhatsApp(digits + '@s.whatsapp.net');
+        const [found] = await s.onWhatsApp(digits + '@s.whatsapp.net');
         if (!found?.exists) return report(m.id, 'failed', 'NOT_ON_WHATSAPP');
         const jid = found.jid;
         // Look like a person: show "typing…" for a moment that fits the length of the text.
-        await sock.presenceSubscribe(jid).catch(() => {});
-        await sock.sendPresenceUpdate('composing', jid).catch(() => {});
+        await s.presenceSubscribe(jid).catch(() => {});
+        await s.sendPresenceUpdate('composing', jid).catch(() => {});
         await sleep(Math.min(6000, 1200 + m.body.length * 25));
-        await sock.sendPresenceUpdate('paused', jid).catch(() => {});
-        const res = await sock.sendMessage(jid, { text: m.body });
+        await s.sendPresenceUpdate('paused', jid).catch(() => {});
+        if (sock !== s) {
+            log('connection dropped before sending', m.id, '; it will be retried');
+            return;
+        }
+        const res = await s.sendMessage(jid, { text: m.body });
         remember(res.key.id, m.id);
         report(m.id, 'sent');
     } catch (e) {
+        if (sock !== s) {
+            // Disconnected mid-send: leave it for a retry instead of marking it failed for good.
+            log('send interrupted by a disconnect', m.id, e.message || '');
+            return;
+        }
         report(m.id, 'failed', e.message || 'send failed');
     }
 }

@@ -1,4 +1,5 @@
-{{-- Checkout (CheckoutController::show): $lines, $bumps (CartLine), $coupon, $subtotal, $discount, $total, $gateway, $user, $checkoutToken. --}}
+{{-- Checkout (CheckoutController::show): $lines, $bumps (CartLine), $coupon, $subtotal, $discount, $total, $gateway, $user, $checkoutToken.
+     Design: Admin → Settings → Checkout → Checkout design (modern_split | minimal_single | stepped_card | compact_express). --}}
 @extends('layouts.app')
 @use('App\Support\Storefront')
 @section('title', __('checkout.checkout'))
@@ -8,11 +9,27 @@
 <section class="band coband">
     <div class="wrap">
         @include('partials.store.steps', ['step' => 2])
-        <div class="co">
+        @php($tpl = \App\Support\CheckoutLayout::template())
+        @php($pay = \App\Support\CheckoutLayout::paymentBanner())
+        <div class="co tpl-{{ str_replace('_', '-', $tpl) }}">
+            @if ($tpl === 'minimal_single')
+                {{-- Minimal: the order summary folds open above the form --}}
+                <details class="sum sumfold" @if ($errors->has('gift_card')) open @endif>
+                    <summary><span><x-ico n="cart"/>{{ __('store.flow.summary') }}</span><b class="num" data-sum-total>{{ $total > 0 ? money($total) : __('store.free') }}</b><x-ico n="down"/></summary>
+                    @include('shop.partials.checkout-summary')
+                </details>
+            @endif
             <form method="post" action="{{ route('checkout.store') }}" id="checkout-form" data-once data-capture="{{ route('checkout.capture') }}">
                 @csrf
                 <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
                 @include('partials.errors')
+                @if ($tpl === 'stepped_card')
+                    <ol class="costeps" aria-hidden="true">
+                        <li class="on"><i>{{ bn_digits(1) }}</i>{{ __('store.flow.contact') }}</li>
+                        <li><i>{{ bn_digits(2) }}</i>{{ __('store.flow.payment') }}</li>
+                        <li><i>{{ bn_digits(3) }}</i>{{ __('checkout.template.confirm') }}</li>
+                    </ol>
+                @endif
 
                 <div class="pnl">
                     <h3><i>{{ bn_digits(1) }}</i>{{ __('store.flow.contact') }}</h3>
@@ -29,19 +46,24 @@
                     </div>
                 </div>
 
+                @unless ($tpl === 'compact_express' && $gateway && $total > 0)
                 <div class="pnl">
                     <h3><i>{{ bn_digits(2) }}</i>{{ __('store.flow.payment') }}</h3>
                     <div>
                         @if ($total <= 0)
                             <p class="muted">{{ __('checkout.free') }}</p>
                         @elseif ($gateway)
-                            <label class="epsopt"><input type="radio" checked readonly><img src="/store/img/pay/checkout-pay-with.webp" alt="{{ $gateway->title() }}: bKash, Nagad, Rocket, Visa, Mastercard" width="1600" height="276"></label>
+                            <label class="epsopt paycard"><input type="radio" checked readonly>
+                                <span class="payimg"><img src="{{ $pay['image'] }}" alt="{{ $pay['text'] ?: $gateway->title().': bKash, Nagad, Rocket, Visa, Mastercard' }}" width="1600" height="276"></span>
+                                @if ($pay['text'])<span class="paytxt"><x-ico n="shield"/>{{ $pay['text'] }}</span>@endif
+                            </label>
                             <p class="muted small mt-s">{{ __('store.flow.payment_note') }}</p>
                         @else
                             <div class="alert">{{ __('checkout.no_gateway') }}</div>
                         @endif
                     </div>
                 </div>
+                @endunless
 
                 @foreach ($bumps as $bump)
                     <div class="bump">
@@ -56,52 +78,36 @@
 
                 <div class="capt">{{ captcha('checkout') }}</div>
                 @error('captcha')<p class="err small">{{ $message }}</p>@enderror
-                @if ($total <= 0 && $bumps->isEmpty())
-                    <button class="btn wide xl" type="submit"><x-ico n="check"/>{{ __('checkout.place_free') }}</button>
-                @elseif ($gateway || $total <= 0)
-                    <button class="btn wide xl" type="submit"><x-ico n="lock"/><span>{{ __('store.product.pay', ['amount' => '']) }}</span><span data-total-text>{{ money($total) }}</span></button>
+                <div class="cocta">
+                    @if ($tpl === 'compact_express' && $gateway && $total > 0)
+                        <span class="paybadge" title="{{ $pay['text'] ?: $gateway->title() }}"><img src="{{ $pay['image'] }}" alt="{{ $pay['text'] ?: $gateway->title() }}" width="1600" height="276">@if ($pay['text'])<small>{{ $pay['text'] }}</small>@endif</span>
+                    @endif
+                    @if ($total <= 0 && $bumps->isEmpty())
+                        <button class="btn wide xl" type="submit"><x-ico n="check"/>{{ __('checkout.place_free') }}</button>
+                    @elseif ($gateway || $total <= 0)
+                        <button class="btn wide xl" type="submit"><x-ico n="lock"/><span>{{ __('store.product.pay', ['amount' => '']) }}</span><span data-total-text>{{ money($total) }}</span></button>
+                    @endif
+                </div>
+                @if ($tpl === 'stepped_card')
+                    <div class="trustbar">
+                        <span><x-ico n="shield"/>{{ __('store.flow.secure') }}</span>
+                        <span><x-ico n="mail"/>{{ __('checkout.template.instant') }}</span>
+                        <span><x-ico n="head"/>{{ __('checkout.template.support') }}</span>
+                    </div>
+                @else
+                    <div class="secure"><x-ico n="shield"/>{{ __('store.flow.secure') }}</div>
                 @endif
-                <div class="secure"><x-ico n="shield"/>{{ __('store.flow.secure') }}</div>
 
                 {{-- Totals live inside the form so the bump script can update them --}}
                 <span hidden data-total="{{ $total }}" data-format='@json(Storefront::moneyFormat())'></span>
             </form>
 
-            <aside class="sum">
-                <h3>{{ __('store.flow.summary') }}</h3>
-                <div>
-                    @foreach ($lines as $line)
-                        <div class="li">
-                            @include('partials.store.thumb', ['src' => Storefront::image($line->product, 96), 'type' => $line->product->type, 'w' => 56])
-                            <span><b>{{ $line->name() }}</b><small>{{ Storefront::typeLabel($line->product) }}@if ($line->quantity > 1) · × {{ bn_digits($line->quantity) }}@endif</small></span>
-                            <b class="num">{{ $line->total() > 0 ? money($line->total()) : __('store.free') }}</b>
-                        </div>
-                    @endforeach
-                    @php($giftCard ??= null)
-                    @if ($giftCard)
-                        <form method="post" action="{{ route('cart.gift-card.remove') }}" class="cpn-on">@csrf @method('delete')
-                            <span><x-ico n="gift"/> {{ __('checkout.gift_card.label') }}: <b>•••• {{ strtoupper(substr($giftCard->code, -4)) }}</b></span>
-                            <button type="submit">{{ __('checkout.gift_card.remove') }}</button>
-                        </form>
-                    @elseif (feature('gift_cards'))
-                        <details class="gcbox" @if ($errors->has('gift_card')) open @endif>
-                            <summary class="lk small"><x-ico n="gift"/> {{ __('checkout.gift_card.label') }}</summary>
-                            <form method="post" action="{{ route('cart.gift-card') }}" class="cpn">@csrf
-                                <input class="f" type="text" name="gift_card" value="{{ old('gift_card') }}" placeholder="{{ __('checkout.gift_card.label') }}" aria-label="{{ __('checkout.gift_card.label') }}" autocomplete="off">
-                                <button class="btn sm" type="submit">{{ __('checkout.gift_card.apply') }}</button>
-                            </form>
-                            @error('gift_card')<p class="err small">{{ $message }}</p>@enderror
-                        </details>
-                    @endif
-                    <div class="tot">
-                        <div><span>{{ __('checkout.subtotal') }}</span><span class="num">{{ money($subtotal) }}</span></div>
-                        @if ($discount > 0)<div class="dc"><span>@if ($automaticOffer ?? false){{ __('store.flow.offer_applied') }}@else{{ __('checkout.discount') }} ({{ strtoupper($coupon->code) }})@endif</span><span class="num">− {{ money($discount) }}</span></div>@endif
-                        @if (($giftCardAmount ?? 0) > 0)<div class="dc"><span>{{ __('checkout.gift_card.method') }}</span><span class="num">− {{ money($giftCardAmount) }}</span></div>@endif
-                        <div class="gt"><span>{{ __('checkout.total') }}</span><span class="num" data-sum-total>{{ $total > 0 ? money($total) : __('store.free') }}</span></div>
-                    </div>
-                    <a class="lk small mt-s" style="display:inline-block" href="{{ route('cart') }}">{{ __('store.flow.edit_cart') }}</a>
-                </div>
-            </aside>
+            @unless ($tpl === 'minimal_single')
+                <aside class="sum">
+                    <h3>{{ __('store.flow.summary') }}</h3>
+                    @include('shop.partials.checkout-summary')
+                </aside>
+            @endunless
         </div>
         @include('partials.store.recent-orders', ['orders' => $recentOrders ?? []])
     </div>

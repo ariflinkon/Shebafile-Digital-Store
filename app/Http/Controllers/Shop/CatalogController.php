@@ -9,10 +9,10 @@ use App\Models\Tag;
 use App\Services\Tracking\Identity;
 use App\Services\Tracking\Tracker;
 use App\Support\Storefront;
+use App\Support\TextSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /** Shop, category, tag and search listings, plus the live-search JSON for the header. */
@@ -89,7 +89,7 @@ class CatalogController extends Controller
     {
         $type = in_array($request->query('type'), self::TYPE_FILTERS, true) ? $request->query('type') : null;
         $sort = in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'popular';
-        $max = (int) $request->query('max') ?: null;
+        $max = max(0, (int) $request->query('max')) ?: null;
         $deal = $request->boolean('deal');
 
         if ($deal) {
@@ -133,22 +133,16 @@ class CatalogController extends Controller
     }
 
     /**
-     * Name/description contains the term. Translatable columns are JSON; SQLite keeps
-     * Bangla as \uXXXX escapes there, so the escaped form is matched too.
+     * Name/description/SKU/tag contains the term, in any letter case ("autocad" finds "AutoCAD").
+     * Translatable columns are JSON; see TextSearch for how both databases are handled.
      */
     protected function matching(Builder $query, string $term): Builder
     {
-        // MySQL treats \ in LIKE as an escape character; SQLite does not.
-        $esc = fn (string $s) => DB::getDriverName() === 'sqlite' ? $s : addcslashes($s, '%_\\');
-        $like = '%'.$esc($term).'%';
-        $escapedLike = '%'.$esc(substr(json_encode($term), 1, -1)).'%';
-
-        return $query->where(function (Builder $q) use ($like, $escapedLike, $term) {
-            foreach (['name', 'short_description'] as $column) {
-                $q->orWhere($column, 'like', $like)->orWhere($column, 'like', $escapedLike);
+        return $query->where(function (Builder $q) use ($term) {
+            foreach (['name', 'short_description', 'sku'] as $column) {
+                TextSearch::orWhereContains($q, $column, $term);
             }
-            $q->orWhere('sku', $term)
-                ->orWhereHas('tags', fn ($t) => $t->where('name', 'like', $like)->orWhere('name', 'like', $escapedLike));
+            $q->orWhereHas('tags', fn ($t) => TextSearch::whereAnyContains($t, ['tags.name'], $term));
         });
     }
 }

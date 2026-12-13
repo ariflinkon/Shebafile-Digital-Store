@@ -67,11 +67,13 @@ class MediaLibrary
     public function store(UploadedFile $file, ?int $userId = null): MediaItem
     {
         $original = $file->getClientOriginalName();
-        abort_unless(self::allowed($original), 422, __('This file type cannot be uploaded.'));
         $extension = strtolower($file->getClientOriginalExtension() ?: (string) $file->guessExtension());
         $base = Str::slug(pathinfo($original, PATHINFO_FILENAME)) ?: 'file';
         $dir = 'media/'.now()->format('Y/m');
         $name = $base.'.'.$extension;
+        // Check the name the file is really saved under: a file without an extension gets one guessed from its
+        // content (e.g. .html or .svg), so checking only the uploaded name let those through.
+        abort_unless($extension !== '' && self::allowed($original) && self::allowed($name), 422, __('This file type cannot be uploaded.'));
         for ($i = 2; Storage::disk(self::DISK)->exists($dir.'/'.$name); $i++) {
             $name = $base.'-'.$i.'.'.$extension;
         }

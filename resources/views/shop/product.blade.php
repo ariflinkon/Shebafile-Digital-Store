@@ -100,14 +100,14 @@
                 @if ($showReviews && $p->rating_count)
                     <a href="#reviews">@include('partials.store.stars', ['rating' => $p->rating_avg])<b>{{ bn_digits(number_format($p->rating_avg, 1)) }}</b> ({{ __('store.product.reviews_count', ['count' => bn_digits($p->rating_count)]) }})</a>
                 @endif
-                @if ($p->sales_count >= 10)
+                @if ($p->sales_count >= 10 && $p->shouldShowSalesCount())
                     <span><x-ico n="users"/>{{ __($isCourse ? 'store.product.students' : 'store.product.buyers', ['count' => Storefront::num($p->sales_count)]) }}</span>
                 @endif
                 <span><x-ico n="clock"/>{{ __('store.product.updated', ['date' => $date($p->updated_at)]) }}</span>
             </div>
         </div>
-        <div class="pv">
-            @include('partials.store.thumb', ['src' => $image, 'type' => $p->type, 'w' => 720, 'eager' => true, 'alt' => $name])
+        <div class="pv {{ $p->ratioClass() }}">
+            @include('partials.store.thumb', ['src' => $image, 'type' => $p->type, 'w' => 720, 'eager' => true, 'alt' => $name, 'ratio' => $p->imageRatio()])
             @if ($video || $gallery->isNotEmpty())
                 <a class="pvb" href="#preview"><x-ico n="play"/>{{ __('store.product.preview') }}</a>
             @endif
@@ -401,7 +401,11 @@
                                         </div>
                                         @break
                                     @case('pay')
-                                        <div class="ofb" style="{{ $blk($b) }}"><img class="paywith" src="/store/img/pay/checkout-pay-with.webp" width="1600" height="276" alt="EPS: bKash, Nagad, Rocket, Visa, Mastercard" loading="lazy"></div>
+                                        @php($pay = \App\Support\CheckoutLayout::paymentBanner())
+                                        <div class="ofb paycard" style="{{ $blk($b) }}">
+                                            <span class="payimg"><img class="paywith" src="{{ $pay['image'] }}" width="1600" height="276" alt="{{ $pay['text'] ?: 'EPS: bKash, Nagad, Rocket, Visa, Mastercard' }}" loading="lazy"></span>
+                                            @if ($pay['text'])<span class="paytxt"><x-ico n="shield"/>{{ $pay['text'] }}</span>@endif
+                                        </div>
                                         @break
                                     @case('total')
                                         <div class="ofb tot" style="{{ $blk($b) }}"><div class="gt"><span>{{ __('store.product.total') }}</span><span class="num" data-total-text data-total="{{ $price }}" data-format='@json($fmt)'>{{ $isFree ? __('store.free') : money($price) }}</span></div></div>

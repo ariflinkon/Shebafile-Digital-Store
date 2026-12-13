@@ -11,6 +11,7 @@ use App\Services\Checkout\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 /**
@@ -22,15 +23,17 @@ class PaymentController extends Controller
     public function return(Request $request, PaymentService $payments, string $gateway, string $outcome): RedirectResponse
     {
         $payment = $this->findPayment($request, $gateway);
+        if (! $payment) {
+            $this->logUnknown($request, $gateway, 'callback');
+            abort(404);
+        }
         PaymentEvent::create([
-            'payment_id' => $payment?->id,
+            'payment_id' => $payment->id,
             'gateway' => $gateway,
             'type' => 'callback',
             'payload' => ['outcome' => $outcome, 'query' => $request->query(), 'body' => $request->except(['_token'])],
             'ip_address' => $request->ip(),
         ]);
-
-        abort_unless($payment, 404);
 
         $payment = $payments->confirm($payment, 'return_'.$outcome);
         $order = $payment->order;
@@ -49,17 +52,19 @@ class PaymentController extends Controller
     public function ipn(Request $request, PaymentService $payments, string $gateway): Response
     {
         $payment = $this->findPayment($request, $gateway);
+        if (! $payment) {
+            $this->logUnknown($request, $gateway, 'ipn');
+
+            return response('OK');
+        }
         PaymentEvent::create([
-            'payment_id' => $payment?->id,
+            'payment_id' => $payment->id,
             'gateway' => $gateway,
             'type' => 'ipn',
             'payload' => $request->all(),
             'ip_address' => $request->ip(),
         ]);
-
-        if ($payment) {
-            $payments->confirm($payment, 'ipn');
-        }
+        $payments->confirm($payment, 'ipn');
 
         return response('OK');
     }
@@ -87,6 +92,20 @@ class PaymentController extends Controller
     }
 
     /** Our transaction id is in the return URL (?ref=); gateways may also echo it under their own names. */
+    /**
+     * Hits that match no payment are anyone's guesses (the URLs are public): they go to the application log, short,
+     * instead of the payment_events table, so nobody can fill the database with them.
+     */
+    protected function logUnknown(Request $request, string $gateway, string $type): void
+    {
+        Log::info("Payment {$type} for an unknown payment", [
+            'gateway' => mb_substr($gateway, 0, 30),
+            'ip' => $request->ip(),
+            'ref' => mb_substr((string) collect(['ref', 'merchantTransactionId', 'MerchantTransactionId', 'merchant_transaction_id'])
+                ->map(fn ($key) => $request->input($key))->first(fn ($value) => is_string($value) && $value !== ''), 0, 40),
+        ]);
+    }
+
     protected function findPayment(Request $request, string $gateway): ?Payment
     {
         foreach (['ref', 'merchantTransactionId', 'MerchantTransactionId', 'merchant_transaction_id'] as $key) {

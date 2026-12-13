@@ -10,7 +10,7 @@
                         <span class="tn"><b>{{ __('tools.one_time') }}</b><small>{{ $unlockLabel }}</small></span>
                         <span class="tp"><b>{{ money($tool->unlock_price) }}</b></span></label>
                 @endif
-                @foreach ($tool->plans as $plan)
+                @foreach ($tool->salePlans() as $plan)
                     <label class="tier"><input type="radio" name="option" value="plan:{{ $plan->id }}" @checked(! ((float) $tool->unlock_price > 0) && $loop->first)>
                         <span class="tn"><b>{{ trans_choice('tools.months', $plan->months, ['n' => bn_digits($plan->months)]) }}</b><small>{{ __('tools.plan_note') }}</small></span>
                         <span class="tp"><b>{{ money($plan->price) }}</b></span></label>

@@ -30,6 +30,14 @@ class Storefront
         'paint', 'video', 'list', 'sparkle', 'cube', 'scales', 'pen', 'clip', 'percent', 'info', 'warn', 'minus', 'plus', 'starf', 'sun', 'moon', 'li', 'xx',
         'unlock', 'file', 'image', 'zip', 'trash', 'link', 'history', 'sliders', 'wand', 'phone', 'layers', 'folder', 'wrench', 'hammer',
         'calendar', 'crown', 'scroll', 'printer', 'refresh', 'wallet',
+        // Tool icons (Lucide): calculators, finance, documents, engineering, land, legal, AI, charts, codes, time …
+        'bank', 'taxdoc', 'cash', 'exchange', 'dollar', 'piggy', 'handcoins', 'calculator', 'doc', 'sheet', 'word', 'table', 'filechart', 'filesearch',
+        'sign', 'hardhat', 'construction', 'drafting', 'compass', 'land', 'measure', 'brick', 'house', 'building', 'factory', 'stamp', 'signature', 'gavel',
+        'handshake', 'bot', 'brain', 'sparkles', 'barchart', 'piechart', 'trend', 'linechart', 'qr', 'barcode', 'scan', 'convert', 'code', 'database',
+        'terminal', 'timer', 'hourglass', 'alarm', 'checklist', 'clipboard', 'hash', 'sigma', 'function', 'binary', 'weight', 'thermo', 'fuel', 'car',
+        'truck', 'pulse', 'pill', 'cake', 'text', 'mic', 'crop', 'palette', 'shapes', 'idcard', 'fingerprint', 'datetime', 'combine', 'split',
+        'upload', 'sms', 'power', 'water', 'flame', 'leaf', 'tractor', 'wheat', 'layout', 'blocks', 'pin', 'notebook', 'school', 'bookopen',
+        'solar', 'edit',
     ];
 
     /** Keyword in a category slug/name → icon. First match wins. */
@@ -216,7 +224,7 @@ class Storefront
                     continue;
                 }
                 $products = Product::query()->whereIn('id', $productIds)->orderByDesc('is_featured')->orderByDesc('sales_count')
-                    ->limit(6)->get(['id', 'name', 'slug', 'thumbnail', 'regular_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'type']);
+                    ->limit(6)->get(['id', 'name', 'slug', 'thumbnail', 'regular_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'type', 'image_ratio']);
                 $top[] = [
                     'id' => $category->id,
                     'name' => $category->name,
@@ -255,6 +263,7 @@ class Storefront
             'price' => $p->price(),
             'regular' => (float) $p->regular_price,
             'type' => $p->type,
+            'ratio' => $p->imageRatio(),
         ];
     }
 

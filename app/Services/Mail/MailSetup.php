@@ -57,22 +57,34 @@ class MailSetup
     {
         return match ($driver) {
             'smtp' => 'smtp', 'php' => 'phpmail', 'providers' => 'providers',
-            default => (string) config('mail.default'),
+            default => (string) (self::$envDefault ?? config('mail.default')),
         };
     }
 
-    /** The mailer marketing e-mail uses. */
+    /** Mailer named in .env, before the admin's choice replaced it. */
+    protected static ?string $envDefault = null;
+
+    /**
+     * The mailer marketing e-mail uses. "Same as order e-mail" is worked out from the admin setting itself: reading
+     * config('mail.default') here was wrong whenever the mail manager had not been created yet in the request (it is
+     * what applies the admin's choice), so test sends and automations went to the .env mailer and failed.
+     */
     public static function marketingMailer(): string
     {
+        self::apply();
         $driver = self::normalize(setting('mail.marketing_driver', 'same'));
+        if (! in_array($driver, self::DRIVERS, true)) {
+            $driver = self::driver(); // "same" (or an old value): the order e-mail driver
+        }
 
-        return in_array($driver, self::DRIVERS, true) && $driver !== 'env' ? self::mailerFor($driver) : (string) config('mail.default');
+        return $driver === 'env' ? (string) (self::$envDefault ?? config('mail.default')) : self::mailerFor($driver);
     }
 
     /** Point Laravel's mail config at the admin's choice. Runs when mail is first used in a request. */
     public static function apply(): void
     {
         try {
+            self::$envDefault ??= (string) config('mail.default');
             $driver = self::driver();
             config([
                 'mail.mailers.providers' => ['transport' => 'providers'],

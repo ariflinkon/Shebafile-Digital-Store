@@ -58,6 +58,7 @@ return [
         'failed' => 'Could not sign you in with :provider. Please try again.',
         'no_email' => ':provider did not share your e-mail address. Please allow e-mail access or sign up with e-mail.',
         'linked' => 'Your :provider account is now linked.',
+        'linked_elsewhere' => 'This :provider account is already linked to another ShebaFile account.',
     ],
     'blocked' => 'This account cannot be used here. Please contact support.',
     'suspended' => 'Your account is suspended. Please contact support.',
@@ -106,4 +107,14 @@ return [
         'activations' => ':used / :limit activations',
     ],
     'maintenance' => 'Maintenance',
+    'set_password' => [
+        'title' => 'Set your password',
+        'intro' => 'Your account was created with order #:number. Choose your own password to sign in any time.',
+        'username' => 'Username (e-mail)',
+        'default' => 'Default password',
+        'rule' => 'At least 8 characters, with letters and numbers.',
+        'submit' => 'Save password and open my downloads',
+        'done' => 'Password saved. You are signed in.',
+        'already' => 'This link was already used. Please sign in.',
+    ],
 ];

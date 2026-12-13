@@ -3,11 +3,13 @@
 namespace App\Filament\Pages\Settings;
 
 use App\Support\Fonts;
+use App\Support\Settings;
 use BackedEnum;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -45,6 +47,10 @@ class AppearanceSettings extends SettingsPage
             ->visible(fn (Get $get) => $get('font_'.$key) === 'custom')->required(fn (Get $get) => $get('font_'.$key) === 'custom');
 
         return [
+            Section::make(__('Product cards'))->schema([
+                Toggle::make('show_sales_count')->label(__('Show purchase counts'))->default(true)
+                    ->helperText(__('"Sold N times" on product cards, shop listings and product pages. A product can override this (Products → Media).')),
+            ]),
             Section::make(__('Fonts'))->description(__('Google fonts are downloaded to your server once when you save, so pages stay fast.'))->columns(2)->schema([
                 Select::make('font_en')->label(__('English font'))->options($options(Fonts::ENGLISH))->default(Fonts::DEFAULT_EN)->required()->live()->native(false),
                 Select::make('font_bn')->label(__('Bangla font'))->options($options(Fonts::BANGLA))->default(Fonts::DEFAULT_BN)->required()->live()->native(false),
@@ -72,11 +78,17 @@ class AppearanceSettings extends SettingsPage
 
     protected function mutateBeforeFill(array $values): array
     {
+        // The purchase-count switch is a store-wide setting (store.show_sales_count), shown here with the look of the cards.
+        $values['show_sales_count'] = (bool) setting('store.show_sales_count', true);
+
         return $values + ['font_en' => Fonts::DEFAULT_EN, 'font_bn' => Fonts::DEFAULT_BN, 'body_size' => 16, 'heading_scale' => 100, 'body_weight' => 400, 'heading_weight' => 700];
     }
 
     protected function mutateBeforeSave(array $data): array
     {
+        app(Settings::class)->set('store.show_sales_count', (bool) ($data['show_sales_count'] ?? true));
+        unset($data['show_sales_count']);
+
         foreach (['en', 'bn'] as $key) {
             $family = $data['font_'.$key];
             $data['font_'.$key.'_css'] = $family === 'custom' ? null : Fonts::install($family);

@@ -14,7 +14,7 @@ class UnlocksRelationManager extends RelationManager
 {
     protected static string $relationship = 'unlocks';
 
-    protected static ?string $title = 'One-time unlocks';
+    protected static ?string $title = 'One-time unlocks & export payments';
 
     public function isReadOnly(): bool
     {
@@ -26,6 +26,9 @@ class UnlocksRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('user.name')->label(__('Customer'))->description(fn (ToolUnlock $r) => $r->user?->email)->searchable(),
+                TextColumn::make('scope')->label(__('Type'))->badge()
+                    ->formatStateUsing(fn ($state) => $state === 'export' ? __('Export (PDF / Excel / Word)') : __('Full tool'))
+                    ->color(fn ($state) => $state === 'export' ? 'warning' : 'primary'),
                 TextColumn::make('amount')->label(__('Paid'))->formatStateUsing(fn ($state) => money($state, 'BDT', false)),
                 TextColumn::make('created_at')->label(__('Bought'))->dateTime('d M Y, g:i A')->sortable(),
                 TextColumn::make('expires_at')->label(__('Until'))->dateTime('d M Y, g:i A')->placeholder(__('For good')),

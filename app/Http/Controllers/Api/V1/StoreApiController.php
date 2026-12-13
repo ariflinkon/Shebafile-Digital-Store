@@ -121,8 +121,12 @@ class StoreApiController extends Controller
     /** Create a coupon, e.g. a one-off code for a winback flow. */
     public function storeCoupon(Request $request): JsonResponse
     {
+        // Codes are stored lower-case (Coupon model): compare in the same form, on any database.
+        if (is_string($request->input('code'))) {
+            $request->merge(['code' => strtolower(trim($request->input('code')))]);
+        }
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:40', 'alpha_dash', Rule::unique('coupons', 'code')->where(fn ($q) => $q->where('code', strtolower((string) $request->input('code'))))],
+            'code' => ['required', 'string', 'max:40', 'alpha_dash', Rule::unique('coupons', 'code')],
             'type' => ['required', Rule::in(['percent', 'fixed'])],
             'amount' => ['required', 'numeric', 'min:0.01', Rule::when($request->input('type') === 'percent', ['max:100'])],
             'description' => ['nullable', 'string', 'max:255'],

@@ -43,10 +43,16 @@ class SocialLoginController extends Controller
             return redirect()->route('login')->withErrors(['email' => __('account.social.failed', ['provider' => $name])]);
         }
 
+        $current = auth('web')->user();
         try {
-            $user = $this->social->resolveUser($provider, $profile);
+            $user = $this->social->resolveUser($provider, $profile, $current);
         } catch (RuntimeException $e) {
-            return redirect()->route('login')->withErrors(['email' => __($e->getMessage(), ['provider' => $name])]);
+            return $current
+                ? redirect()->route('account.dashboard')->withErrors(['email' => __($e->getMessage(), ['provider' => $name])])
+                : redirect()->route('login')->withErrors(['email' => __($e->getMessage(), ['provider' => $name])]);
+        }
+        if ($current) {
+            return redirect()->route('account.dashboard')->with('status', __('account.social.linked', ['provider' => $name]));
         }
 
         if ($error = $this->login->refusalReason($user)) {

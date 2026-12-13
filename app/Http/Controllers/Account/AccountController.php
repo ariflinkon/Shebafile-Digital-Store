@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Entitlement;
 use App\Models\Order;
 use App\Services\Delivery\DeliveryService;
+use App\Services\Tools\ToolService;
 use App\Support\CurrencyManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -18,7 +20,7 @@ use Illuminate\View\View;
  */
 class AccountController extends Controller
 {
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request, ToolService $tools): View
     {
         $user = $request->user();
 
@@ -30,6 +32,8 @@ class AccountController extends Controller
                 'wishlist' => feature('wishlist') ? $user->wishlist()->count() : null,
             ],
             'recentOrders' => Order::query()->ownedBy($user)->with('items:id,order_id,name,quantity')->latest()->limit(5)->get(),
+            // Tools promotion: ones that fit what this customer bought first, then featured / popular tools.
+            'suggestedTools' => Route::has('tools.index') ? $tools->suggestedFor($user, 6) : [],
         ]);
     }
 

@@ -11,11 +11,13 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Affiliates\AffiliateService;
+use App\Services\Auth\OrderCredentials;
 use App\Services\GiftCards\GiftCardService;
 use App\Services\Integrations\Payloads;
 use App\Services\Tracking\Identity;
 use App\Support\CurrencyManager;
 use App\Support\Phone;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -26,6 +28,9 @@ use Illuminate\Validation\ValidationException;
 /** Turns the cart (+ chosen order bumps) into a pending order. */
 class CheckoutService
 {
+    /** Plain generated password of an account made during this placeOrder() call (never stored as is). */
+    protected ?string $generatedPassword = null;
+
     public function __construct(protected Cart $cart, protected CouponValidator $coupons) {}
 
     /**
@@ -67,12 +72,30 @@ class CheckoutService
         $giftAmount = $giftCard ? app(GiftCardService::class)->usable($giftCard, $total) : 0.0;
         $total = round($total - $giftAmount, 2);
 
+        $this->generatedPassword = null;
         $customer = $user ?? $this->customerFor($email, $data);
         $affiliate = app(AffiliateService::class)->attribute($request, $coupon, $email, $customer);
         $currency = app(CurrencyManager::class);
         $displayCurrency = $currency->current();
 
-        return DB::transaction(function () use ($data, $lines, $email, $coupon, $discount, $subtotal, $total, $customer, $request, $currency, $displayCurrency, $giftCard, $giftAmount, $affiliate) {
+        try {
+            return $this->createOrder($data, $lines, $email, $coupon, $discount, $subtotal, $total, $customer, $request, $currency, $displayCurrency, $giftCard, $giftAmount, $affiliate);
+        } catch (UniqueConstraintViolationException $e) {
+            // Two submits of the same form at the same moment: the first one created the order, show that one.
+            if ($existing = Order::query()->where('checkout_token', $data['checkout_token'])->first()) {
+                return $existing;
+            }
+
+            throw $e;
+        }
+    }
+
+    protected function createOrder(array $data, Collection $lines, string $email, mixed $coupon, float $discount, float $subtotal, float $total, ?User $customer,
+        Request $request, CurrencyManager $currency, string $displayCurrency, ?GiftCard $giftCard, float $giftAmount, mixed $affiliate): Order
+    {
+        $password = $this->generatedPassword;
+
+        return DB::transaction(function () use ($data, $lines, $email, $coupon, $discount, $subtotal, $total, $customer, $request, $currency, $displayCurrency, $giftCard, $giftAmount, $affiliate, $password) {
             $order = Order::create([
                 'checkout_token' => $data['checkout_token'],
                 'user_id' => $customer?->id,
@@ -103,6 +126,8 @@ class CheckoutService
                     'affiliate' => $affiliate,
                     'gift_card' => $giftCard?->maskedCode(),
                     'fields' => $data['custom_fields'] ?? null,
+                    // Generated sign-in password of an account made by this checkout (encrypted, removed once changed).
+                    OrderCredentials::META_KEY => $password ? OrderCredentials::encrypt($password) : null,
                 ]),
             ]);
 
@@ -110,7 +135,7 @@ class CheckoutService
                 app(GiftCardService::class)->charge($giftCard, $order, $giftAmount);
             }
 
-            $this->addItems($order, $lines, $discount);
+            $this->addItems($order, $lines);
 
             if ($coupon) {
                 $order->couponUsages()->create([
@@ -155,7 +180,7 @@ class CheckoutService
     }
 
     /** @param  Collection<int, CartLine>  $lines */
-    protected function addItems(Order $order, Collection $lines, float $discount): void
+    protected function addItems(Order $order, Collection $lines): void
     {
         foreach ($lines as $line) {
             $order->items()->create([
@@ -172,8 +197,9 @@ class CheckoutService
     }
 
     /**
-     * Guest checkout: link the order to the account with this e-mail, or create one
-     * (no password; the customer claims it later). The guest is never signed in by this.
+     * Guest checkout: link the order to the account with this e-mail, or create one. A new account gets a simple
+     * generated password (the e-mail is the username), shown on the thank-you page and in the order e-mail until the
+     * customer sets their own. Existing accounts are never changed. The guest is never signed in by this.
      */
     protected function customerFor(string $email, array $data): ?User
     {
@@ -185,11 +211,13 @@ class CheckoutService
             return null;
         }
 
+        $this->generatedPassword = OrderCredentials::generate();
         $user = new User;
         $user->forceFill([
             'name' => trim($data['name']),
             'email' => $email,
-            'password' => null,
+            'password' => $this->generatedPassword,
+            'must_set_password' => true,
             'phone' => Phone::normalize($data['phone'] ?? null),
             'status' => User::STATUS_ACTIVE,
             'locale' => app()->getLocale(),

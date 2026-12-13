@@ -8,6 +8,7 @@ use App\Models\Menu;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
+use App\Support\TextSearch;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -75,7 +76,7 @@ class MenuResource extends Resource
     {
         $is = fn (string ...$types) => fn (Get $get) => in_array($get('type'), $types, true);
         $search = fn (string $model, string $column) => fn (string $search) => $model::query()
-            ->where($column, 'like', '%'.$search.'%')->limit(20)->get()->mapWithKeys(fn ($r) => [$r->getKey() => t($r->{$column})])->all();
+            ->where(fn ($q) => TextSearch::whereAnyContains($q, [$column], $search))->limit(20)->get()->mapWithKeys(fn ($r) => [$r->getKey() => t($r->{$column})])->all();
         $label = fn (string $model, string $column) => fn ($value) => t($model::query()->find($value)?->{$column});
 
         $fields = [

@@ -166,21 +166,25 @@ class AffiliateService
     /** The affiliate asks to be paid their balance (at least the minimum, one open request at a time). */
     public function requestPayout(Affiliate $affiliate): AffiliatePayout
     {
-        $balance = $affiliate->balance();
-        $minimum = (float) setting('affiliates.min_payout', 500);
-        if ($balance < $minimum) {
-            throw ValidationException::withMessages(['payout' => __('affiliates.payout_minimum', ['amount' => money($minimum, 'BDT', false)])]);
-        }
-        if (! $affiliate->payout_method || ! $affiliate->payout_details) {
-            throw ValidationException::withMessages(['payout' => __('affiliates.payout_details_missing')]);
-        }
-        if ($affiliate->payouts()->where('status', 'requested')->exists()) {
-            throw ValidationException::withMessages(['payout' => __('affiliates.payout_pending')]);
-        }
+        // Locked, so two clicks (or two tabs) at the same moment cannot open two requests.
+        return DB::transaction(function () use ($affiliate) {
+            $affiliate = Affiliate::query()->whereKey($affiliate->getKey())->lockForUpdate()->firstOrFail();
+            $balance = $affiliate->balance();
+            $minimum = (float) setting('affiliates.min_payout', 500);
+            if ($balance < $minimum) {
+                throw ValidationException::withMessages(['payout' => __('affiliates.payout_minimum', ['amount' => money($minimum, 'BDT', false)])]);
+            }
+            if (! $affiliate->payout_method || ! $affiliate->payout_details) {
+                throw ValidationException::withMessages(['payout' => __('affiliates.payout_details_missing')]);
+            }
+            if ($affiliate->payouts()->where('status', 'requested')->exists()) {
+                throw ValidationException::withMessages(['payout' => __('affiliates.payout_pending')]);
+            }
 
-        return $affiliate->payouts()->create([
-            'amount' => $balance, 'method' => $affiliate->payout_method, 'details' => $affiliate->payout_details, 'status' => 'requested',
-        ]);
+            return $affiliate->payouts()->create([
+                'amount' => $balance, 'method' => $affiliate->payout_method, 'details' => $affiliate->payout_details, 'status' => 'requested',
+            ]);
+        });
     }
 
     /** Staff sent the money: the payout takes every approved, unpaid commission. */

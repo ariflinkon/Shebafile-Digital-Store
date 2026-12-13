@@ -11,11 +11,13 @@ use App\Models\Product;
 use App\Models\User;
 use App\Payments\Gateways\EpsGateway;
 use App\Payments\Gateways\TestGateway;
+use App\Services\Auth\OrderCredentials;
 use App\Support\RecentOrders;
 use App\Support\Settings;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -124,9 +126,11 @@ class CheckoutTest extends TestCase
         $this->assertSame('pending', $payment->status);
         $this->assertGreaterThanOrEqual(10, strlen($payment->merchant_transaction_id));
 
-        // Guest gets an account without a password; nothing is e-mailed at this point.
+        // Guest gets an account with a generated default password (e-mailed with the delivery later); nothing is e-mailed now.
         $user = User::where('email', 'karim@example.com')->firstOrFail();
-        $this->assertNull($user->password);
+        $this->assertNotNull($user->password);
+        $this->assertTrue($user->must_set_password);
+        $this->assertTrue(Hash::check(app(OrderCredentials::class)->defaultPassword($order), $user->password));
         $this->assertSame($user->id, $order->user_id);
         $this->assertFalse(auth('web')->check());
         Notification::assertNothingSent();

@@ -13,6 +13,57 @@
   const num = el => Math.max(0, parseFloat(el.value) || 0);
   root.querySelector('[data-print]')?.addEventListener('click', () => window.print());
 
+  /* ── Exports (PDF / Excel / Word) ─────────────────────────────────
+     With an export fee (Admin → Tools → Export Payment) the chosen formats open a payment box until the visitor has
+     paid; using the tool stays free. Bundle tools can call ShebaTool.canExport('excel') before their own exports. */
+  const T = window.ShebaTool || {};
+  const gated = f => !!T.exportFeeEnabled && !T.exportUnlocked && (T.exportFormats || []).includes(f);
+  const payBox = document.getElementById('tool-export-pay');
+  T.canExport = f => {
+    if (!gated(f)) return true;
+    if (payBox && payBox.showModal) payBox.showModal(); else if (payBox) payBox.setAttribute('open', '');
+    return false;
+  };
+  const fileName = ext => (T.slug || 'tool') + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;
+  const save = (html, type, ext) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type }));
+    a.download = fileName(ext);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  // The tool's result: its tables (Excel) or the whole visible tool without buttons (Word).
+  const content = () => {
+    const box = root.cloneNode(true);
+    box.querySelectorAll('.taccess,.tlock,button,script,style,dialog,.tnote,input[type=hidden]').forEach(el => el.remove());
+    box.querySelectorAll('input,select,textarea').forEach(el => {
+      const src = root.querySelector('#' + CSS.escape(el.id || '')) || el;
+      const v = src.tagName === 'SELECT' ? (src.selectedOptions[0]?.textContent || '') : src.value;
+      el.replaceWith(Object.assign(document.createElement('b'), { textContent: v }));
+    });
+    return box;
+  };
+  const exporters = {
+    pdf: () => window.print(),
+    excel: () => {
+      const tables = [...content().querySelectorAll('table')];
+      const body = tables.length ? tables.map(t => t.outerHTML).join('<br>') : '<table><tr><td>' + content().innerText.split('\n').filter(Boolean).join('</td></tr><tr><td>') + '</td></tr></table>';
+      save('<html><head><meta charset="utf-8"></head><body><h2>' + (T.title || '') + '</h2>' + body + '</body></html>', 'application/vnd.ms-excel', 'xls');
+    },
+    word: () => save('<html><head><meta charset="utf-8"><title>' + (T.title || '') + '</title></head><body><h1>' + (T.title || '') + '</h1>' + content().innerHTML + '</body></html>', 'application/msword', 'doc'),
+  };
+  root.querySelectorAll('[data-export]').forEach(btn => btn.addEventListener('click', e => {
+    const f = btn.dataset.export;
+    e.preventDefault();
+    if (!T.canExport(f)) return;
+    (exporters[f] || exporters.pdf)();
+  }));
+  // Printing to PDF from the browser menu is an export too.
+  if (gated('pdf')) {
+    window.addEventListener('beforeprint', () => document.documentElement.classList.add('t-noprint'));
+    window.addEventListener('afterprint', () => document.documentElement.classList.remove('t-noprint'));
+  }
+
   /* ── Land measurement ─────────────────────────────────────────── */
   if (root.dataset.tool === 'land-converter') {
     const val = $('#t-val'), unit = $('#t-unit');

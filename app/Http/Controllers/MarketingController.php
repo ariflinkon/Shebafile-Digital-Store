@@ -109,7 +109,8 @@ class MarketingController extends Controller
                 ]));
                 Notification::route('mail', $data['email'])->notify(new ConfirmSubscription($url));
             } else {
-                $this->confirmFor($data['email'], $data['name'] ?? null, $accounts, $request);
+                // Single opt-in: nobody proved they own the address, so a new account stays unverified.
+                $this->confirmFor($data['email'], $data['name'] ?? null, $accounts, $request, emailVerified: false);
             }
         }
 
@@ -123,15 +124,16 @@ class MarketingController extends Controller
 
     public function confirm(Request $request, AccountProvisioner $accounts): View
     {
-        $this->confirmFor((string) $request->query('email'), $request->query('name'), $accounts, $request);
+        // Signed link from the confirmation e-mail: opening it proves the address.
+        $this->confirmFor((string) $request->query('email'), $request->query('name'), $accounts, $request, emailVerified: true);
 
         return view('marketing.subscribed');
     }
 
-    protected function confirmFor(string $email, ?string $name, AccountProvisioner $accounts, Request $request): void
+    protected function confirmFor(string $email, ?string $name, AccountProvisioner $accounts, Request $request, bool $emailVerified): void
     {
         $user = $accounts->findByEmail($email)
-            ?? $accounts->createCustomer($email, array_filter(['name' => $name]), 'newsletter', emailVerified: true);
+            ?? $accounts->createCustomer($email, array_filter(['name' => $name]), 'newsletter', emailVerified: $emailVerified);
 
         if ($user->email_marketing_consent) {
             return;

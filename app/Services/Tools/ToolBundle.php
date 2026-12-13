@@ -68,46 +68,69 @@ class ToolBundle
             $assets = array_filter($files, fn ($index, $name) => ! isset(self::CODE_FILES[$name]) && $name !== 'tool.json'
                 && in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), self::ASSET_EXTENSIONS, true), ARRAY_FILTER_USE_BOTH);
 
-            return DB::transaction(function () use ($zip, $data, $code, $assets) {
-                $tool = Tool::query()->firstOrNew(['slug' => $data['slug']]);
-                if ($tool->exists && $tool->source !== 'bundle') {
-                    throw new RuntimeException(__('A built-in tool already uses this slug.'));
-                }
-                $tool->fill([
-                    'name' => $data['name'], 'summary' => $data['summary'] ?? null, 'description' => $data['description'] ?? null,
-                    'icon' => $data['icon'] ?? 'calc', 'source' => 'bundle', 'type' => $data['type'] ?? 'free',
-                    'requires_login' => $data['requires_login'] ?? true, 'unlock_price' => $data['unlock_price'] ?? null,
-                    'unlock_hours' => $data['unlock_hours'] ?? 24, 'code' => $code, 'config' => $data['settings'] ?? null,
-                ]);
-                if (! $tool->exists) {
-                    $tool->sort_order = (int) Tool::query()->max('sort_order') + 1;
-                    $tool->is_active = false; // the admin switches it on after a look
-                }
-                $tool->save();
-
-                foreach ((array) ($data['plans'] ?? []) as $months => $price) {
-                    ToolPlan::query()->updateOrCreate(['tool_id' => $tool->id, 'months' => (int) $months], ['price' => $price, 'is_active' => true]);
-                }
-
-                $dir = self::assetsDir($tool->slug);
-                File::deleteDirectory($dir);
+            // Images are unpacked to a staging folder first and only swapped in after the database saved the tool,
+            // so a failed import never leaves the live tool without its images.
+            $staging = self::assetsDir($data['slug']).'.importing-'.bin2hex(random_bytes(4));
+            try {
                 foreach ($assets as $name => $index) {
-                    $target = $dir.'/'.$name;
+                    $target = $staging.'/'.$name;
                     File::ensureDirectoryExists(dirname($target));
                     File::put($target, (string) $zip->getFromIndex($index));
                 }
+                $tool = DB::transaction(fn () => $this->saveTool($data, $code));
+            } catch (\Throwable $e) {
+                File::deleteDirectory($staging);
 
-                return $tool;
-            });
+                throw $e;
+            }
+
+            $dir = self::assetsDir($tool->slug);
+            File::deleteDirectory($dir);
+            if (is_dir($staging)) {
+                File::moveDirectory($staging, $dir);
+            }
+
+            return $tool;
         } finally {
             $zip->close();
         }
     }
 
+    /** Create or update the tool row and its plans (inside the import transaction). */
+    protected function saveTool(array $data, array $code): Tool
+    {
+        $tool = Tool::query()->firstOrNew(['slug' => $data['slug']]);
+        if ($tool->exists && $tool->source !== 'bundle') {
+            throw new RuntimeException(__('A built-in tool already uses this slug.'));
+        }
+        $tool->fill([
+            'name' => $data['name'], 'summary' => $data['summary'] ?? null, 'description' => $data['description'] ?? null,
+            'icon' => $data['icon'] ?? 'calc', 'source' => 'bundle', 'type' => $data['type'] ?? 'free',
+            'requires_login' => $data['requires_login'] ?? true, 'unlock_price' => $data['unlock_price'] ?? null,
+            'unlock_hours' => $data['unlock_hours'] ?? 24, 'code' => $code, 'config' => $data['settings'] ?? null,
+            'export_fee_enabled' => $data['export_fee_enabled'] ?? false, 'export_price' => $data['export_price'] ?? null,
+            'export_formats' => $data['export_formats'] ?? null, 'export_hours' => $data['export_hours'] ?? 24,
+        ]);
+        if (! $tool->exists) {
+            $tool->sort_order = (int) Tool::query()->max('sort_order') + 1;
+            $tool->is_active = false; // the admin switches it on after a look
+        }
+        $tool->save();
+
+        foreach ((array) ($data['plans'] ?? []) as $months => $price) {
+            ToolPlan::query()->updateOrCreate(['tool_id' => $tool->id, 'months' => (int) $months], ['price' => $price, 'is_active' => true]);
+        }
+
+        return $tool;
+    }
+
     /** A bundle zip of a tool (to back it up, edit it locally or move it to another store). */
     public function export(Tool $tool): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'tool').'.zip';
+        // tempnam() creates the (empty) file itself: give that file the .zip name instead of leaving it behind.
+        $temp = tempnam(sys_get_temp_dir(), 'tool');
+        $path = $temp.'.zip';
+        rename($temp, $path);
         $zip = new ZipArchive;
         $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $zip->addFromString('tool.json', json_encode(array_filter([
@@ -116,6 +139,10 @@ class ToolBundle
             'unlock_price' => $tool->unlock_price !== null ? (float) $tool->unlock_price : null, 'unlock_hours' => $tool->unlock_hours,
             'plans' => $tool->plans->mapWithKeys(fn (ToolPlan $p) => [(string) $p->months => (float) $p->price])->all() ?: null,
             'settings' => $tool->config ?: null,
+            'export_fee_enabled' => $tool->export_fee_enabled ?: null,
+            'export_price' => $tool->export_price !== null ? (float) $tool->export_price : null,
+            'export_formats' => $tool->export_formats ?: null,
+            'export_hours' => $tool->export_fee_enabled ? $tool->export_hours : null,
         ], fn ($v) => $v !== null), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         foreach (self::CODE_FILES as $file => $key) {
             if (filled($tool->code[$key] ?? null)) {
@@ -193,7 +220,12 @@ class ToolBundle
             'unlock_price' => ['nullable', 'numeric', 'min:0'],
             'unlock_hours' => ['nullable', 'integer', 'min:0', 'max:87600'],
             'plans' => ['nullable', 'array'],
-            'plans.*' => ['numeric', 'min:0'],
+            'plans.*' => ['numeric', 'gt:0'],
+            'export_fee_enabled' => ['nullable', 'boolean'],
+            'export_price' => ['nullable', 'numeric', 'min:0'],
+            'export_formats' => ['nullable', 'array'],
+            'export_formats.*' => ['string', 'in:pdf,excel,word'],
+            'export_hours' => ['nullable', 'integer', 'min:0', 'max:87600'],
             'settings' => ['nullable', 'array'],
         ]);
         if ($validator->fails()) {

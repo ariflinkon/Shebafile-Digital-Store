@@ -80,4 +80,11 @@ return [
     'note_amount_mismatch' => 'Gateway reported :paid BDT paid but the order total is :total BDT. Order put on hold.',
     'note_duplicate_payment' => 'A second successful payment (:txn) arrived for this already paid order. Refund it.',
     'note_expired' => 'Unpaid for too long: cancelled automatically.',
+    'payment_banner_default' => 'bKash, Rocket, Nagad by EPS',
+    'template' => [
+        'confirm' => 'Confirm',
+        'instant' => 'Instant e-mail delivery',
+        'support' => 'Real people on support',
+    ],
+    'note_gift_card_reclaim_failed' => 'Paid on a retry, but the gift card balance used on the first try was spent elsewhere. Order put on hold: collect the difference or refund.',
 ];

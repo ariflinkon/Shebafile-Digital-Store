@@ -35,7 +35,7 @@ class Product extends Model
         'regular_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'usd_price', 'is_featured',
         'is_preorder', 'available_at', 'waitlist_enabled', 'sold_individually',
         'access_type', 'access_days', 'download_limit', 'download_expiry_days', 'purchase_note', 'external_delivery',
-        'thumbnail', 'gallery', 'demo_video_url', 'live_preview_url', 'sample_file',
+        'thumbnail', 'gallery', 'image_ratio', 'show_sales_count', 'demo_video_url', 'live_preview_url', 'sample_file',
         'allow_reviews', 'attributes', 'seo', 'tracking', 'meta', 'sort', 'published_at', 'source', 'legacy_id', 'created_by',
     ];
 
@@ -48,7 +48,11 @@ class Product extends Model
         'regular_price' => 0,
         'sold_individually' => true,
         'allow_reviews' => true,
+        'image_ratio' => '10:7',
     ];
+
+    /** Image shapes staff can pick per product (storefront class ratio-10-7 / ratio-4-3). */
+    public const IMAGE_RATIOS = ['10:7' => [1000, 700], '4:3' => [1000, 750]];
 
     protected function casts(): array
     {
@@ -77,6 +81,7 @@ class Product extends Model
             'waitlist_enabled' => 'boolean',
             'sold_individually' => 'boolean',
             'allow_reviews' => 'boolean',
+            'show_sales_count' => 'boolean',
             'access_days' => 'integer',
             'download_limit' => 'integer',
             'download_expiry_days' => 'integer',
@@ -245,6 +250,32 @@ class Product extends Model
         }
 
         return str_starts_with($path, 'http') ? $path : Storage::disk('uploads')->url($path);
+    }
+
+    /** The product's image ratio ("10:7" by default, or "4:3"). */
+    public function imageRatio(): string
+    {
+        return isset(self::IMAGE_RATIOS[$this->image_ratio]) ? $this->image_ratio : '10:7';
+    }
+
+    /** CSS class for the ratio: ratio-10-7 or ratio-4-3. */
+    public function ratioClass(): string
+    {
+        return 'ratio-'.str_replace(':', '-', $this->imageRatio());
+    }
+
+    /** Image width × height for a given width, in the product's ratio (for width/height attributes). */
+    public function imageSize(int $width): array
+    {
+        [$w, $h] = self::IMAGE_RATIOS[$this->imageRatio()];
+
+        return [$width, (int) round($width * $h / $w)];
+    }
+
+    /** Purchase count on cards and the product page: the product's own choice, else the store-wide switch. */
+    public function shouldShowSalesCount(): bool
+    {
+        return $this->show_sales_count ?? (bool) setting('store.show_sales_count', true);
     }
 
     public function isCourse(): bool

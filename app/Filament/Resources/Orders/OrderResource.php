@@ -281,7 +281,7 @@ class OrderResource extends Resource
                             $sent = 0;
                             foreach ($records->filter->isPaid() as $order) {
                                 $delivery->grant($order);
-                                $sent += (int) $delivery->sendDeliveryEmail($order);
+                                $sent += (int) $delivery->sendDeliveryEmail($order, now: false);
                             }
                             Notification::make()->title(__(':count e-mails queued.', ['count' => $sent]))->success()->send();
                         }),

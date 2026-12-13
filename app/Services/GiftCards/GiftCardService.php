@@ -33,6 +33,37 @@ class GiftCardService
         $card->transactions()->create(['order_id' => $order->id, 'amount' => -$amount, 'note' => 'order']);
     }
 
+    /**
+     * Before an order is paid again after a failed attempt: take back the gift card amount the failure returned to
+     * the card, so the retry cannot be paid with a smaller total while the card keeps its balance. False when the
+     * card cannot cover it any more (spent elsewhere, expired, disabled).
+     */
+    public function reclaim(Order $order): bool
+    {
+        $due = round((float) $order->gift_card_total, 2);
+        if ($due <= 0) {
+            return true;
+        }
+
+        return DB::transaction(function () use ($order, $due) {
+            $rows = DB::table('gift_card_transactions')->where('order_id', $order->id)
+                ->groupBy('gift_card_id')->selectRaw('gift_card_id, sum(amount) as net')->get();
+            $held = round($rows->sum(fn ($row) => max(0, -(float) $row->net)), 2);
+            $missing = round($due - $held, 2);
+            if ($missing <= 0) {
+                return true;
+            }
+            $card = $rows->isNotEmpty() ? GiftCard::query()->lockForUpdate()->find($rows->first()->gift_card_id) : null;
+            if (! $card || $card->problem() || (float) $card->balance + 0.001 < $missing) {
+                return false;
+            }
+            $card->decrement('balance', $missing);
+            $card->transactions()->create(['order_id' => $order->id, 'amount' => -$missing, 'note' => 'order_retry']);
+
+            return true;
+        });
+    }
+
     /** Cancelled / failed / refunded order: give back what it took from gift cards; disable cards it bought. */
     public function orderVoided(Order $order): void
     {
