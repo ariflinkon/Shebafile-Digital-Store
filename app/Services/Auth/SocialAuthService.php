@@ -66,13 +66,30 @@ class SocialAuthService
      *
      * @throws RuntimeException with a translation key when sign-in must be refused
      */
-    public function resolveUser(string $provider, SocialiteUser $profile): User
+    public function resolveUser(string $provider, SocialiteUser $profile, ?User $current = null): User
     {
         $providerId = (string) $profile->getId();
         $email = $profile->getEmail() ? $this->accounts->normalizeEmail($profile->getEmail()) : null;
 
         $linked = SocialAccount::query()->with('user')
             ->where('provider', $provider)->where('provider_user_id', $providerId)->first();
+
+        // Already signed in: connect this Google / Facebook account to the signed-in account (its e-mail may differ),
+        // instead of signing in to, or creating, another account.
+        if ($current) {
+            if ($linked?->user && $linked->user->isNot($current)) {
+                throw new RuntimeException('account.social.linked_elsewhere');
+            }
+            $account = $linked ?? new SocialAccount(['provider' => $provider, 'provider_user_id' => $providerId]);
+            $account->user()->associate($current);
+            $this->updateLink($account, $profile);
+            if (! $linked) {
+                activity('auth')->performedOn($current)->causedBy($current)
+                    ->withProperties(['provider' => $provider])->log('social_account_linked');
+            }
+
+            return $current;
+        }
 
         if ($linked?->user) {
             $this->updateLink($linked, $profile);

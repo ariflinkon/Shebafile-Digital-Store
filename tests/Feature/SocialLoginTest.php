@@ -110,4 +110,26 @@ class SocialLoginTest extends TestCase
         $this->get('/auth/google/callback')->assertRedirect(route('login'));
         $this->assertGuest('web');
     }
+
+    public function test_signed_in_customer_links_google_to_their_own_account(): void
+    {
+        $user = $this->makeUser(attributes: ['email' => 'karim@example.com']);
+        $this->fakeGoogleUser('g-7', 'karim.work@gmail.com');
+
+        $this->actingAs($user)->get('/auth/google/callback')->assertRedirect(route('account.dashboard'))->assertSessionHas('status');
+
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'google', 'provider_user_id' => 'g-7']);
+        $this->assertDatabaseMissing('users', ['email' => 'karim.work@gmail.com']);
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    public function test_google_account_of_another_customer_is_not_moved(): void
+    {
+        $owner = $this->makeUser(attributes: ['email' => 'owner@gmail.com']);
+        SocialAccount::create(['user_id' => $owner->id, 'provider' => 'google', 'provider_user_id' => 'g-8']);
+        $this->fakeGoogleUser('g-8', 'owner@gmail.com');
+
+        $this->actingAs($this->makeUser())->get('/auth/google/callback')->assertRedirect(route('account.dashboard'))->assertSessionHasErrors('email');
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $owner->id, 'provider_user_id' => 'g-8']);
+    }
 }

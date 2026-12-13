@@ -29,7 +29,7 @@ class ReleaseProductsCommand extends Command
                 $product->forceFill(['is_preorder' => false])->saveQuietly();
                 Order::query()->paid()->whereHas('items', fn ($query) => $query->where('product_id', $product->id))
                     ->each(function (Order $order) use ($delivery) {
-                        $delivery->sendDeliveryEmail($order);
+                        $delivery->sendDeliveryEmail($order, now: false);
                     });
                 $released++;
             });

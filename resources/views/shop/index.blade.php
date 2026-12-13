@@ -96,10 +96,11 @@
                         <div>
                             <span class="pcat"><x-ico n="{{ Storefront::categoryIcon($pc) }}"/>{{ $pc ? t($pc->name) : Storefront::typeLabel($p) }}</span>
                             <h3><a href="{{ $p->url() }}">{{ t($p->name) }}</a></h3>
-                            @if ($p->rating_count || $p->sales_count)
+                            @php($showSold = $p->sales_count && $p->shouldShowSalesCount())
+                            @if ($p->rating_count || $showSold)
                                 <div class="prt">
                                     @if ($p->rating_count)@include('partials.store.stars', ['rating' => $p->rating_avg])<b>{{ bn_digits(number_format($p->rating_avg, 1)) }}</b>@endif
-                                    @if ($p->sales_count)<span>· {{ __('store.sold', ['count' => Storefront::num($p->sales_count)]) }}</span>@endif
+                                    @if ($showSold)<span>{{ $p->rating_count ? '· ' : '' }}{{ __('store.sold', ['count' => Storefront::num($p->sales_count)]) }}</span>@endif
                                 </div>
                             @endif
                             <ul>

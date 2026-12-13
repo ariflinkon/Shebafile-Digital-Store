@@ -21,7 +21,7 @@
                     <a class="win" href="{{ route('product.show', $p['slug']) }}" data-win="{{ $i }}" @if ($i) hidden @endif>
                         <span class="wbar" aria-hidden="true"><i></i><i></i><i></i><span>{{ parse_url(config('app.url'), PHP_URL_HOST) ?: 'shebafile.com' }}/{{ $p['slug'] }}</span></span>
                         <span class="wbody">
-                            @include('partials.store.thumb', ['src' => \App\Support\Thumbnails::url($p['path'], 720), 'type' => $p['type'], 'w' => 480, 'eager' => ! $i, 'alt' => t($p['name'])])
+                            @include('partials.store.thumb', ['src' => \App\Support\Thumbnails::url($p['path'], 720), 'type' => $p['type'], 'w' => 480, 'eager' => ! $i, 'alt' => t($p['name']), 'ratio' => $p['ratio'] ?? '10:7'])
                             <span class="wtx">
                                 <b>{{ t($p['name']) }}</b>
                                 <span class="wp">{{ $p['price'] > 0 ? money($p['price']) : __('store.free') }}@if ($p['regular'] > $p['price'])<s>{{ money($p['regular']) }}</s>@endif</span>

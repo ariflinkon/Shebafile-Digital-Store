@@ -543,4 +543,8 @@ return [
         'age' => ['dob' => 'Date of birth', 'on' => 'Age on', 'result' => ':y years :m months :d days', 'total_days' => 'Total :n days', 'next' => 'Next birthday in :n days'],
         'words' => ['amount' => 'Amount (৳)', 'bn' => 'In Bangla', 'en' => 'In English', 'copy' => 'Copy', 'copied' => 'Copied'],
     ],
+    'support_card' => [
+        'title' => 'Real people, real help',
+        'hours' => 'Write to us by e-mail or WhatsApp. A real person replies.',
+    ],
 ];

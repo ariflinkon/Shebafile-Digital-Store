@@ -49,11 +49,22 @@
             @if (filled($order->meta['tool'] ?? null) && Route::has('tools.show'))
                 <a class="btn mt-s" href="{{ route('tools.show', $order->meta['tool']) }}"><x-ico n="unlock"/>{{ __('tools.opened') }}: {{ __('tools.open') }}</a>
             @endif
-            @if ($order->user && ! $order->user->hasPassword() && ! auth('web')->check())
+            @php($credentials = app(\App\Services\Auth\OrderCredentials::class))
+            @if ($order->user && ! auth('web')->check() && $credentials->canSetPassword($order, false))
+                @php($defaultPassword = $credentials->defaultPassword($order))
                 <div class="claim">
                     <x-ico n="user" class="two"/>
-                    <div><b>{{ __('store.flow.claim_title') }}</b><p class="muted">{{ __('checkout.received.claim_account') }}</p></div>
-                    <a class="btn" href="{{ route('password.request') }}">{{ __('store.flow.claim_cta') }}</a>
+                    <div>
+                        <b>{{ __('store.flow.claim_title') }}</b>
+                        <p class="muted">{{ __('checkout.received.claim_account') }}</p>
+                        @if ($defaultPassword)
+                            <dl class="creds">
+                                <div><dt>{{ __('account.set_password.username') }}</dt><dd>{{ $order->user->email }}</dd></div>
+                                <div><dt>{{ __('account.set_password.default') }}</dt><dd><code>{{ $defaultPassword }}</code></dd></div>
+                            </dl>
+                        @endif
+                    </div>
+                    <a class="btn" href="{{ $credentials->setPasswordUrl($order) }}">{{ __('store.flow.claim_cta') }}</a>
                 </div>
             @endif
         @endif

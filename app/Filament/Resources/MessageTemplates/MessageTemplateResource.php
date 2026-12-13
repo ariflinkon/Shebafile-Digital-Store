@@ -9,6 +9,7 @@ use App\Models\Automation;
 use App\Models\Campaign;
 use App\Models\MarketingMessage;
 use App\Models\MessageTemplate;
+use App\Services\Mail\MailSetup;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -119,22 +120,29 @@ class MessageTemplateResource extends Resource
 
             return;
         }
+        // Use the mail settings as saved right now (the mail manager may have been created before they changed).
+        if ($template->channel === 'email') {
+            MailSetup::refresh();
+        }
         $vars = [
             'name' => 'Rahim Uddin', 'first_name' => 'Rahim', 'email' => $to, 'phone' => $to, 'site' => t(setting('general.site_name')),
             'site_url' => url('/'), 'coupon' => 'TEST10', 'product' => 'Sample product', 'product_url' => url('/'), 'order_number' => '10001',
             'order_total' => money(1500, 'BDT', false), 'pay_url' => url('/'), 'cart_url' => url('/cart'), 'downloads_url' => url('/'),
             'review_url' => url('/'), 'expires_on' => now()->addWeek()->translatedFormat('j F Y'), 'unsubscribe_url' => null,
+            'order_url' => url('/'), 'login_email' => $to, 'default_password' => 'Sheba123456',
         ];
         $message = new MarketingMessage(['channel' => $template->channel, 'recipient' => $to]);
         $message->token = Str::random(32);
         try {
             $result = $channel->send($message, $template, $template->render($vars), $vars);
         } catch (Throwable $e) {
+            report($e);
             $result = ['ok' => false, 'error' => $e->getMessage()];
         }
+        $mailer = $template->channel === 'email' ? ' ('.__('mailer').': '.MailSetup::marketingMailer().')' : '';
         $result['ok']
-            ? Notification::make()->title(__('Test sent.'))->success()->send()
-            : Notification::make()->title(__('Sending failed'))->body($result['error'] ?? '')->danger()->persistent()->send();
+            ? Notification::make()->title(__('Test sent.'))->body(trim($mailer))->success()->send()
+            : Notification::make()->title(__('Sending failed').$mailer)->body(mb_substr((string) ($result['error'] ?? ''), 0, 600))->danger()->persistent()->send();
     }
 
     public static function getPages(): array

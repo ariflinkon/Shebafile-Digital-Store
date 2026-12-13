@@ -29,7 +29,8 @@ Schedule::command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping(
 Schedule::command('orders:expire-pending')->hourly()->withoutOverlapping(30);
 
 // Marketing: scheduled campaigns + automations (abandoned cart, unpaid order, follow-up, expiring access, win-back).
-Schedule::command('marketing:dispatch')->everyFiveMinutes()->withoutOverlapping(15);
+// Every minute so short delays (1–5 minutes) are on time; 0-minute order_paid automations run at once (RunInstantOrderAutomations).
+Schedule::command('marketing:dispatch')->everyMinute()->withoutOverlapping(15);
 
 // Database backup every night (keeps 7). Hostinger also keeps its own daily backups of files + database.
 Schedule::command('shebafile:backup --keep=7')->dailyAt('03:30')->withoutOverlapping(60);

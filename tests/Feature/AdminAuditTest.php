@@ -136,7 +136,7 @@ class AdminAuditTest extends TestCase
     {
         $category = Category::create(['name' => ['en' => 'Video courses', 'bn' => 'ভিডিও কোর্স']]);
         $main = Menu::query()->where('location', 'main')->firstOrFail(); // made by the migration
-        $this->assertSame(['categories', 'links', 'software', 'deals', 'links', 'help', 'links'], array_column($main->items, 'display'));
+        $this->assertSame(['categories', 'links', 'software', 'deals', 'tools', 'help', 'links'], array_column($main->items, 'display'));
 
         // Rename "Courses" and give it a mega menu column with its own links.
         $items = $main->items;

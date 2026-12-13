@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Tools from the database (Admin → Catalog → Tools). Free tools: everything runs in the browser. Paid tools: the
  * summary is free, the details need a one-time unlock or a 1/3/6-month plan, paid through the store's gateway.
+ * Any tool can also charge for exports only (PDF / Excel / Word) while staying free to use.
  */
 class ToolController extends Controller
 {
@@ -42,12 +43,14 @@ class ToolController extends Controller
             'access' => $tools->access($tool, $user),
             'tax' => config('shebafile.tax'),
             'unlockLabel' => $tools->unlockLabel($tool),
+            'exportLabel' => $tools->exportLabel($tool),
+            'exportUnlocked' => $tools->exportUnlocked($tool, $user),
         ]);
     }
 
     public function buy(Request $request, Tool $tool, ToolService $tools, PaymentService $payments): Response
     {
-        $data = $request->validate(['option' => ['required', 'string', 'max:20', 'regex:/^(unlock|plan:\d+)$/']]);
+        $data = $request->validate(['option' => ['required', 'string', 'max:20', 'regex:/^(unlock|export|plan:\d+)$/']]);
         $order = $tools->order($tool, $request->user('web'), $data['option'], $request);
 
         try {

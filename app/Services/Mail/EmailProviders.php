@@ -84,12 +84,13 @@ class EmailProviders
         $today = now()->toDateString();
         $month = DB::table('email_provider_usage')->where('provider', $provider)
             ->whereBetween('date', [now()->startOfMonth()->toDateString(), $today]);
+        $day = DB::table('email_provider_usage')->where('provider', $provider)->where('date', $today)->first(['sent', 'failed']);
 
         return [
-            'daily' => (int) DB::table('email_provider_usage')->where('provider', $provider)->where('date', $today)->value('sent'),
+            'daily' => (int) ($day->sent ?? 0),
             'monthly' => (int) $month->sum('sent'),
             'contacts' => DB::table('email_provider_contacts')->where('provider', $provider)->count(),
-            'failed_today' => (int) DB::table('email_provider_usage')->where('provider', $provider)->where('date', $today)->value('failed'),
+            'failed_today' => (int) ($day->failed ?? 0),
         ];
     }
 
@@ -108,8 +109,10 @@ class EmailProviders
             return 'monthly_limit';
         }
         if ($provider['contacts']) {
-            $known = DB::table('email_provider_contacts')->where('provider', $provider['key'])->whereIn('email_hash', array_map(self::hash(...), $recipients))->count();
-            if ($provider['contacts'] < $usage['contacts'] + (count($recipients) - $known)) {
+            // No recipients (dashboard status): could it take one more new contact?
+            $new = $recipients === [] ? 1 : count($recipients)
+                - DB::table('email_provider_contacts')->where('provider', $provider['key'])->whereIn('email_hash', array_map(self::hash(...), $recipients))->count();
+            if ($provider['contacts'] < $usage['contacts'] + $new) {
                 return 'contact_limit';
             }
         }

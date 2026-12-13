@@ -61,7 +61,7 @@
                 @php($footerTools = \App\Services\Tools\ToolService::featured())
                 @if ($footerTools)
                     <div class="ftools">
-                        <h5>{{ __('tools.footer') }}</h5>
+                        <h4>{{ __('tools.footer') }}</h4>
                         <ul>
                             @foreach ($footerTools as $ft)
                                 <li><a href="{{ route('tools.show', $ft['slug']) }}"><x-ico n="right"/>{{ t($ft['name']) }}</a></li>

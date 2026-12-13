@@ -64,7 +64,25 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'app_authentication_secret' => 'encrypted',
             'app_authentication_recovery_codes' => 'encrypted:array',
             'has_email_authentication' => 'boolean',
+            'must_set_password' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Any password change (account page, reset link, set-password page) means the customer chose their own,
+        // unless the same save sets the flag on purpose (a generated password at checkout).
+        static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('password') && ! $user->isDirty('must_set_password')) {
+                $user->must_set_password = false;
+            }
+        });
+    }
+
+    /** Has no password, or still the one generated at checkout. */
+    public function needsPassword(): bool
+    {
+        return ! $this->hasPassword() || $this->must_set_password;
     }
 
     // ---------------------------------------------------------------- relations

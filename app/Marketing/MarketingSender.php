@@ -11,6 +11,7 @@ use App\Models\Entitlement;
 use App\Models\MarketingMessage;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Auth\OrderCredentials;
 use App\Services\Delivery\DeliveryService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -160,6 +161,10 @@ class MarketingSender
                 'product' => $product ? t($product->name) : null,
                 'product_url' => $product ? $link($product->url()) : null,
                 'review_url' => $product ? $link($product->url().'#reviews') : null,
+                'order_url' => $link(route('order.received', ['order' => $subject->number, 'key' => $subject->order_key])),
+                // Account made at checkout: e-mail = username, plus the generated password while it is still in use.
+                'login_email' => $subject->user?->email ?? $subject->customer_email,
+                'default_password' => app(OrderCredentials::class)->defaultPassword($subject),
             ];
         } elseif ($subject instanceof AbandonedCart) {
             $vars += [

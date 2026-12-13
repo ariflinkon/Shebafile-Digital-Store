@@ -34,6 +34,10 @@ return [
         'claim' => 'Want to see your purchases any time? [Set a password for your account](:url).',
         'account' => 'All your purchases are also in [your account](:url).',
         'salutation' => 'Thanks, :site',
+        'login_title' => 'Your account login',
+        'login_email' => 'Login e-mail: :email',
+        'login_password' => 'Default password: :password',
+        'login_change' => 'You can sign in with these now. [Set your own password](:url) any time, or sign in at :login.',
     ],
     'update' => [
         'subject' => 'Update available: :product',

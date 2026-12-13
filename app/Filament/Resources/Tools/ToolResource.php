@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Tools;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\PlacedInNavigation;
+use App\Models\Category;
 use App\Models\Tool;
 use App\Models\ToolPlan;
 use App\Services\Tools\ToolBundle;
@@ -13,6 +14,8 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
@@ -25,6 +28,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -92,8 +96,13 @@ class ToolResource extends Resource
                     ->prefix('/tools/')->regex(Slug::ASCII_PATTERN)->validationMessages(['regex' => __('admin.products.slug_english')])
                     ->dehydrateStateUsing(fn ($state) => Slug::ascii((string) $state))->unique(ignoreRecord: true)
                     ->visible(fn (Get $get) => $get('source') !== 'builtin'),
-                Select::make('icon')->label(__('Icon'))->native(false)->searchable()->default('calc')
-                    ->options(array_combine(Storefront::ICONS, Storefront::ICONS)),
+                Select::make('icon')->label(__('Icon'))->native(false)->searchable()->default('calc')->allowHtml()
+                    ->options(fn () => static::iconOptions())
+                    ->helperText(__('Used when no icon file is uploaded.')),
+                FileUpload::make('custom_icon')->label(__('Custom icon (SVG, PNG or WebP)'))
+                    ->disk('uploads')->directory('tools/icons')->maxSize(512)
+                    ->acceptedFileTypes(['image/svg+xml', 'image/png', 'image/webp'])
+                    ->helperText(__('Optional. Replaces the built-in icon on cards and menus. Square, at least 64 × 64.')),
                 TextInput::make('sort_order')->label(__('Order'))->numeric()->default(0),
                 Textarea::make('summary.bn')->label(__('Short text (বাংলা)'))->rows(2)->maxLength(300),
                 Textarea::make('summary.en')->label(__('Short text (English)'))->rows(2)->maxLength(300),
@@ -110,12 +119,23 @@ class ToolResource extends Resource
                     ->helperText(__('Empty = no one-time unlock.'))->visible(fn (Get $get) => $get('type') === 'paid'),
                 TextInput::make('unlock_hours')->label(__('One-time unlock lasts (hours)'))->numeric()->minValue(0)->default(24)
                     ->helperText(__('0 = for good.'))->visible(fn (Get $get) => $get('type') === 'paid'),
+                Section::make(__('Export Payment (PDF / Excel / Word)'))->compact()->schema([
+                    Toggle::make('export_fee_enabled')->label(__('Require payment on export only'))->live()
+                        ->helperText(__('The tool stays free to use; downloading the result as a file needs a payment. Paid unlocks and plans include exports.')),
+                    TextInput::make('export_price')->label(__('Export fee'))->numeric()->minValue(1)->prefix('৳')
+                        ->required(fn (Get $get) => (bool) $get('export_fee_enabled'))->visible(fn (Get $get) => (bool) $get('export_fee_enabled')),
+                    CheckboxList::make('export_formats')->label(__('Formats that need the fee'))->options(Tool::EXPORT_FORMATS)->columns(3)
+                        ->default(array_keys(Tool::EXPORT_FORMATS))
+                        ->required(fn (Get $get) => (bool) $get('export_fee_enabled'))->visible(fn (Get $get) => (bool) $get('export_fee_enabled')),
+                    TextInput::make('export_hours')->label(__('Exports stay open for (hours)'))->numeric()->minValue(0)->default(24)
+                        ->helperText(__('0 = for good.'))->visible(fn (Get $get) => (bool) $get('export_fee_enabled')),
+                ]),
                 Repeater::make('plans')->label(__('Plans (paid once, no auto-renewal)'))->relationship('plans')->defaultItems(0)
                     ->addActionLabel(__('Add a plan'))->maxItems(3)->columns(3)->visible(fn (Get $get) => $get('type') === 'paid')
                     ->schema([
                         Select::make('months')->label(__('Months'))->required()->native(false)->distinct()
                             ->options(collect(ToolPlan::MONTHS)->mapWithKeys(fn ($m) => [$m => $m])->all()),
-                        TextInput::make('price')->label(__('Price'))->numeric()->minValue(1)->prefix('৳')->required(),
+                        TextInput::make('price')->label(__('Price'))->numeric()->minValue(1)->gt(0)->prefix('৳')->required(),
                         Toggle::make('is_active')->label(__('admin.common.active'))->default(true)->inline(false),
                     ]),
             ]),
@@ -129,6 +149,12 @@ class ToolResource extends Resource
                         ->helperText(__('window.ShebaTool has slug, locale, unlocked and signedIn.')),
                     Textarea::make('code.style')->label('CSS')->rows(10)->extraInputAttributes(['class' => 'font-mono text-xs', 'spellcheck' => 'false']),
                 ]),
+            Section::make(__('Suggest to buyers'))->columnSpanFull()->collapsible()
+                ->description(__('Customers who bought from these categories see this tool first on their dashboard.'))
+                ->schema([
+                    Select::make('category_ids')->hiddenLabel()->multiple()->native(false)->searchable()
+                        ->options(fn () => Category::pathOptions()),
+                ]),
             Section::make(__('Settings'))->columnSpanFull()->collapsible()
                 ->description(__('Values the tool reads (rates, defaults). Empty uses the built-in default.'))
                 ->schema([
@@ -139,14 +165,25 @@ class ToolResource extends Resource
         ]);
     }
 
+    /** Icon picker options with a preview of each icon (sprite in public/store/icons.svg). */
+    public static function iconOptions(): array
+    {
+        $sprite = e(asset('store/icons.svg'));
+
+        return collect(Storefront::ICONS)->mapWithKeys(fn (string $icon) => [$icon => '<span style="display:inline-flex;align-items:center;gap:8px">'
+            .'<svg width="18" height="18" style="fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><use href="'.$sprite.'#i-'.e($icon).'"/></svg>'
+            .e($icon).'</span>'])->all();
+    }
+
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
                 TextColumn::make('slug')->label(__('Tool'))->formatStateUsing(fn (Tool $record) => $record->title())->weight('bold')
                     ->description(fn (Tool $record) => '/tools/'.$record->slug)->searchable(['slug', 'name']),
+                ImageColumn::make('custom_icon')->label('')->disk('uploads')->imageSize(28)->toggleable(),
                 TextColumn::make('type')->label(__('Type'))->badge()->color(fn (string $state) => $state === 'paid' ? 'primary' : 'gray')
-                    ->formatStateUsing(fn (string $state) => $state === 'paid' ? __('Paid') : __('Free')),
+                    ->formatStateUsing(fn (string $state, Tool $record) => ($state === 'paid' ? __('Paid') : __('Free')).($record->hasExportFee() ? ' + '.__('export fee') : '')),
                 TextColumn::make('source')->label(__('Source'))->badge()->color('gray')
                     ->formatStateUsing(fn (string $state) => $state === 'builtin' ? __('Built-in') : __('Custom code'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('price')->label(__('Price'))->state(fn (Tool $record) => $record->isPaid()

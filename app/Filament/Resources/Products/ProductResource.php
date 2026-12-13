@@ -12,6 +12,7 @@ use App\Models\Tag;
 use App\Services\Delivery\GoogleDrive;
 use App\Support\CheckoutLayout;
 use App\Support\Slug;
+use App\Support\TextSearch;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -25,6 +26,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -233,6 +235,16 @@ class ProductResource extends Resource
                             ->disk('uploads')->directory('products')->maxSize(4096),
                         FileUpload::make('gallery')->label(__('admin.products.gallery'))->image()->multiple()->reorderable()
                             ->disk('uploads')->directory('products')->maxSize(4096)->maxFiles(12),
+                        Grid::make(2)->schema([
+                            Radio::make('image_ratio')->label(__('Image shape'))->inline()->required()->default('10:7')
+                                ->options(['10:7' => __('10:7 (Default)'), '4:3' => '4:3'])
+                                ->helperText(__('How the product images are shown on cards and the product page. Upload images in the same shape (e.g. 1000 × 700 or 1000 × 750).')),
+                            Select::make('show_sales_count')->label(__('Purchase count'))->native(false)->selectablePlaceholder(false)
+                                ->options(['' => __('Default (store setting)'), '1' => __('Show'), '0' => __('Hide')])
+                                ->formatStateUsing(fn ($state) => $state === null ? '' : ($state ? '1' : '0'))
+                                ->dehydrateStateUsing(fn ($state) => $state === '' || $state === null ? null : (bool) (int) $state)
+                                ->helperText(__('"Sold N times" for this product. Default follows Settings → Fonts & appearance.')),
+                        ]),
                         FileUpload::make('sample_file')->label(__('Free sample (PDF or image)'))
                             ->helperText(__('A preview anyone can download from the product page, e.g. the first pages of an e-book.'))
                             ->disk('uploads')->directory('samples')->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])->maxSize(20 * 1024),
@@ -284,7 +296,7 @@ class ProductResource extends Resource
                                 Select::make('type')->label(__('Type'))->required()->native(false)->options(static::relationTypeOptions()),
                                 Select::make('related_product_id')->label(__('Product'))->required()->searchable()
                                     ->getSearchResultsUsing(fn (string $search) => Product::query()
-                                        ->where(fn ($query) => $query->where('slug', 'like', "%$search%")->orWhere('name', 'like', "%$search%")->orWhere('sku', $search))
+                                        ->where(fn ($query) => TextSearch::whereAnyContains($query, ['slug', 'name', 'sku'], $search))
                                         ->limit(30)->get(['id', 'name'])->mapWithKeys(fn ($p) => [$p->id => t($p->name)])->all())
                                     ->getOptionLabelUsing(fn ($value) => t(Product::query()->find($value)?->name)),
                                 TextInput::make('special_price')->label(__('Special price'))->numeric()->minValue(0)->prefix('৳')
@@ -381,7 +393,7 @@ class ProductResource extends Resource
                     ->description(fn (Product $record) => $record->categories->map(fn ($c) => t($c->name))->join(', '))
                     ->wrap()
                     ->searchable(query: fn (Builder $query, string $search) => $query
-                        ->where(fn (Builder $q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))),
+                        ->where(fn (Builder $q) => TextSearch::whereAnyContains($q, ['name', 'sku'], $search))),
                 TextColumn::make('regular_price')->label(__('admin.products.price'))->sortable()
                     ->formatStateUsing(fn (Product $record) => $record->isOnSale()
                         ? money($record->price(), 'BDT', false).' (‒'.$record->discountPercent().'%)'

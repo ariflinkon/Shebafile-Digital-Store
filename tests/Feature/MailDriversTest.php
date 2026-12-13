@@ -137,6 +137,18 @@ class MailDriversTest extends TestCase
         Mail::raw('Hi', fn (Message $m) => $m->to('new@example.com')->subject('Hello'));
     }
 
+    public function test_dashboard_shows_limit_once_the_contact_limit_is_used_up(): void
+    {
+        Http::fake(['api.brevo.com/*' => Http::response(['messageId' => 'b'], 201)]);
+        $this->useDriver(['driver' => 'providers', 'brevo_key' => 'B', 'providers' => ['brevo' => ['enabled' => true, 'priority' => 1, 'contact_limit' => 1]]]);
+        $this->assertSame('active', EmailProviders::status(EmailProviders::all()['brevo']));
+
+        $this->sendWithPdf();
+
+        // Before the fix it said "active" here although the next new address would be refused.
+        $this->assertSame('limit', EmailProviders::status(EmailProviders::all()['brevo']));
+    }
+
     public function test_marketing_mail_can_use_another_driver_with_one_click_unsubscribe_header(): void
     {
         Http::fake(['api.brevo.com/*' => Http::response(['messageId' => 'x'], 201)]);

@@ -9,6 +9,7 @@ use App\Payments\PaymentException;
 use App\Payments\PaymentGateway;
 use App\Payments\PaymentManager;
 use App\Payments\VerificationResult;
+use App\Services\GiftCards\GiftCardService;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -32,6 +33,15 @@ class PaymentService
         $gateway = $gatewayName ? $this->gateways->gateway($gatewayName) : $this->gateways->default();
         if (! $gateway || ! $gateway->isAvailable()) {
             throw new PaymentException(__('checkout.no_gateway'));
+        }
+
+        // Retrying a failed order: the failure gave its gift card amount back, so take it again first. The order is
+        // pending again, so another failure gives it back again (and nothing is paid twice from the card).
+        if ($order->status === 'failed') {
+            if (! app(GiftCardService::class)->reclaim($order)) {
+                throw new PaymentException(__('checkout.gift_card.changed'));
+            }
+            $order->forceFill(['status' => 'pending'])->save();
         }
 
         $payment = $order->payments()->create([
@@ -126,6 +136,14 @@ class PaymentService
             return;
         }
 
+        // Paid late for an order that had failed meanwhile: its gift card amount was given back, take it again.
+        if ($order->status === 'failed' && ! app(GiftCardService::class)->reclaim($order)) {
+            $order->forceFill(['status' => 'on_hold'])->save();
+            $order->addNote(__('checkout.note_gift_card_reclaim_failed'), system: true);
+
+            return;
+        }
+
         if ($paid + 0.5 < (float) $order->total) {
             $order->forceFill(['status' => 'on_hold'])->save();
             $order->addNote(__('checkout.note_amount_mismatch', ['paid' => $paid, 'total' => $order->total]), system: true);
@@ -163,10 +181,7 @@ class PaymentService
             'transaction_id' => $transactionId,
         ])->save();
 
-        foreach ($order->couponUsages()->with('coupon')->get() as $usage) {
-            $usage->coupon?->increment('used_count');
-        }
-        DB::table('products')->whereIn('id', $order->items()->whereNotNull('product_id')->pluck('product_id'))->increment('sales_count');
+        SaleCounters::record($order);
 
         $order->addNote(__('checkout.note_paid', ['method' => $title.($channel ? " ({$channel})" : ''), 'txn' => $transactionId ?? '—']), system: true);
 

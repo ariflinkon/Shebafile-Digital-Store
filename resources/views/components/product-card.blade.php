@@ -9,8 +9,8 @@
     $inCart = app(\App\Services\Checkout\Cart::class)->has($p->id);
 @endphp
 <article {{ $attributes->merge(['class' => 'pc']) }}>
-    <a class="pim" href="{{ $url }}" tabindex="-1" aria-hidden="true">
-        @include('partials.store.thumb', ['src' => \App\Support\Storefront::image($p, 480), 'type' => $p->type, 'alt' => '', 'w' => 480])
+    <a class="pim {{ $p->ratioClass() }}" href="{{ $url }}" tabindex="-1" aria-hidden="true">
+        @include('partials.store.thumb', ['src' => \App\Support\Storefront::image($p, 480), 'type' => $p->type, 'alt' => '', 'w' => 480, 'ratio' => $p->imageRatio()])
         @if ($p->isOnSale())<span class="off">{{ bn_digits('-'.$p->discountPercent().'%') }}</span>@endif
     </a>
     @if (feature('wishlist'))
@@ -22,12 +22,13 @@
     <div class="pb">
         <span class="pcat"><x-ico n="{{ \App\Support\Storefront::categoryIcon($category) }}"/>{{ $category ? t($category->name) : \App\Support\Storefront::typeLabel($p) }}</span>
         <h3><a href="{{ $url }}">{{ t($p->name) }}</a></h3>
-        @if ($p->rating_count > 0 || $p->sales_count > 0)
+        @php($showSold = $p->sales_count > 0 && $p->shouldShowSalesCount())
+        @if ($p->rating_count > 0 || $showSold)
             <div class="prt">
                 @if ($p->rating_count > 0)
                     @include('partials.store.stars', ['rating' => (float) $p->rating_avg])<b>{{ bn_digits(number_format((float) $p->rating_avg, 1)) }}</b>
                 @endif
-                @if ($p->sales_count > 0)<span>{{ $p->rating_count > 0 ? '· ' : '' }}{{ __('store.sold', ['count' => \App\Support\Storefront::num($p->sales_count)]) }}</span>@endif
+                @if ($showSold)<span>{{ $p->rating_count > 0 ? '· ' : '' }}{{ __('store.sold', ['count' => \App\Support\Storefront::num($p->sales_count)]) }}</span>@endif
             </div>
         @endif
         <div class="pfoot">
