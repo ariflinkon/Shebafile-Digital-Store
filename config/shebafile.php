@@ -93,6 +93,7 @@ return [
             ],
             'admin_order_alert_emails' => [],   // every paid order is e-mailed here (empty = bell only)
             'new_order_bell' => true,           // "New order" in the admin bell for staff who see orders
+            'order_status_emails' => true,      // e-mail the customer when an order is cancelled or its payment fails
         ],
 
         'locale' => [

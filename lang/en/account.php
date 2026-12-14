@@ -114,6 +114,7 @@ return [
         'default' => 'Default password',
         'rule' => 'At least 8 characters, with letters and numbers.',
         'submit' => 'Save password and open my downloads',
+        'inline_submit' => 'Save password',
         'done' => 'Password saved. You are signed in.',
         'already' => 'This link was already used. Please sign in.',
     ],

@@ -11,6 +11,7 @@ use App\Services\Tracking\Identity;
 use App\Services\Tracking\PageScripts;
 use App\Services\Tracking\Tracker;
 use App\Support\Blocks\BlockResolver;
+use App\Support\RecentOrders;
 use App\Support\Storefront;
 use App\Support\Thumbnails;
 use Illuminate\Http\Request;
@@ -92,6 +93,8 @@ class ProductController extends Controller
             'questions' => $questions,
             'wishlisted' => in_array($product->id, Storefront::wishlistIds(), true),
             'recent' => $recent,
+            // Social proof beside the order form, as on the checkout page (same switch, cached for a minute).
+            'recentOrders' => setting('checkout.recent_orders', true) ? RecentOrders::latest() : [],
             'video' => Storefront::embedUrl($product->demo_video_url),
             'checkoutToken' => Str::random(40),
             'user' => auth('web')->user(),

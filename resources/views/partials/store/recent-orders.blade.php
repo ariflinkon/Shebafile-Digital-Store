@@ -1,4 +1,4 @@
-{{-- Checkout social proof: latest orders, phone and e-mail masked (App\Support\RecentOrders). Five show; the rest open with "More". --}}
+{{-- Checkout and product page social proof: latest orders, phone and e-mail masked (App\Support\RecentOrders). Five show; the rest open with "More". --}}
 @if ($orders)
     <section class="recent" aria-labelledby="recent-h">
         <div class="recent-h">

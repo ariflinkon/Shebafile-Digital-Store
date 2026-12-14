@@ -6,8 +6,9 @@ use App\Models\EmailLog;
 use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\HtmlString;
 
-/** The normal mail channel, plus staff wording from E-mail templates and a line in the e-mail log when sending fails. */
+/** The normal mail channel with the branded layout, staff templates (E-mail templates) and a line in the e-mail log when sending fails. */
 class TemplatedMailChannel extends MailChannel
 {
     protected ?Notification $sending = null;
@@ -32,12 +33,21 @@ class TemplatedMailChannel extends MailChannel
         }
     }
 
+    /**
+     * Staff template first (text mode edits the message, custom HTML returns the whole e-mail), then the branded
+     * layout. No Markdown or CSS inlining happens while sending: the layout is inline-styled Blade.
+     */
     protected function buildView($message)
     {
-        if ($message instanceof MailMessage && $this->sending) {
-            EmailTemplates::apply($message, $this->sending, $this->recipient);
+        if (! $message instanceof MailMessage) {
+            return parent::buildView($message);
         }
+        $custom = $this->sending ? EmailTemplates::apply($message, $this->sending, $this->recipient) : null;
+        if ($message->view && $custom === null) {
+            return parent::buildView($message);
+        }
+        $html = $custom ?? BrandedMail::render($message);
 
-        return parent::buildView($message);
+        return ['html' => new HtmlString($html), 'text' => new HtmlString(EmailHtml::toText($html))];
     }
 }

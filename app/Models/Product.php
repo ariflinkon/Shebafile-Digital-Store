@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Media\MediaLibrary;
 use App\Support\Slug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -102,6 +103,15 @@ class Product extends Model
             }
             if ($product->access_type !== 'limited') {
                 $product->access_days = null;
+            }
+        });
+        // Images and samples uploaded in the product form join the media library, ready to reuse.
+        static::saved(function (Product $product) {
+            if ($product->wasChanged(['thumbnail', 'gallery', 'sample_file']) || $product->wasRecentlyCreated) {
+                rescue(fn () => app(MediaLibrary::class)->registerMissing(
+                    [$product->thumbnail, $product->sample_file, ...array_values((array) $product->gallery)],
+                    auth('admin')->id(),
+                ), report: false);
             }
         });
     }

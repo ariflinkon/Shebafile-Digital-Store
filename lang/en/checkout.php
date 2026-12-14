@@ -72,6 +72,7 @@ return [
         'order' => 'Order #:number',
         'pay_again' => 'Pay now',
         'claim_account' => 'Set a password to see your orders and downloads any time.',
+        'claim_skip' => 'Prefer to skip? Sign in any time with your e-mail and this default password. It is in your confirmation e-mail too.',
     ],
     'note_created' => 'Order placed at checkout.',
     'note_paid' => 'Payment received via :method (transaction :txn).',

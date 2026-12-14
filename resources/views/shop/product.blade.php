@@ -431,6 +431,8 @@
             </section>
             @endif
 
+            @include('partials.store.recent-orders', ['orders' => $recentOrders ?? []])
+
 
             @if ($changes->isNotEmpty())
                 <section id="changelog">

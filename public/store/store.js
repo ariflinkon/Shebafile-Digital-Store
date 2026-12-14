@@ -369,7 +369,7 @@
   });
 
   /* ── Copy buttons (licence keys, referral links, gift card codes) ── */
-  // Checkout: recent orders, five shown, "Show more" opens the rest.
+  // Checkout + product page: recent orders, five shown, "Show more" opens the rest.
   $$('[data-recent-more]').forEach(b => {
     const label = $('span', b), more = label.textContent;
     b.addEventListener('click', () => {
