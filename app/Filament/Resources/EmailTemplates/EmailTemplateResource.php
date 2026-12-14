@@ -110,9 +110,11 @@ class EmailTemplateResource extends Resource
         ];
 
         return $schema->components([
-            Section::make()->columns(3)->schema([
+            Section::make()->columns(4)->schema([
                 Select::make('key')->label(__('E-mail'))->options(static::options())->required()->native(false)->live()
                     ->rule(fn ($record) => Rule::unique('email_templates', 'key')->ignore($record)),
+                Select::make('style')->label(__('Layout style'))->options(BrandedMail::styleOptions())->native(false)->live()
+                    ->placeholder(fn () => __('Store default (:style)', ['style' => BrandedMail::styleOptions()[BrandedMail::style()]])),
                 Toggle::make('html_mode')->label(__('Custom HTML'))->inline(false)->live()
                     ->helperText(__('Off: change the wording of the built-in e-mail. On: write the whole body in HTML.')),
                 Toggle::make('is_active')->label(__('Use this template'))->default(true)->inline(false),
@@ -144,8 +146,8 @@ class EmailTemplateResource extends Resource
             if ($get('html_mode')) {
                 $compiled = EmailHtml::compile((string) $get("html.{$locale}"));
                 $body = EmailHtml::fill($compiled, $text, $blocks);
-                $html = $compiled === '' ? BrandedMail::wrap('<p style="color:#5E5679">'.e(__('Write or paste HTML to see it here.')).'</p>', null, $subject)
-                    : (EmailHtml::isDocument($body) ? $body : BrandedMail::wrap($body, $preheader, $subject));
+                $html = $compiled === '' ? BrandedMail::wrap('<p style="color:#5E5679">'.e(__('Write or paste HTML to see it here.')).'</p>', null, $subject, $get('style'))
+                    : (EmailHtml::isDocument($body) ? $body : BrandedMail::wrap($body, $preheader, $subject, $get('style')));
                 $size = EmailHtml::bytes($html);
             } else {
                 $mail = (new MailMessage)->subject($subject)->greeting($fill($get("greeting.{$locale}")) ?: __('delivery.mail.greeting', ['name' => $text['name']]));
@@ -158,6 +160,7 @@ class EmailTemplateResource extends Resource
                     $mail->line($p);
                 }
                 $mail->viewData['preheader'] = $preheader;
+                $mail->viewData['style'] = $get('style');
                 $html = BrandedMail::render($mail);
                 $size = EmailHtml::bytes($html);
             }
@@ -193,6 +196,8 @@ class EmailTemplateResource extends Resource
                 TextColumn::make('key')->label(__('E-mail'))->formatStateUsing(fn ($state) => static::options()[$state] ?? $state)->searchable(),
                 TextColumn::make('html_mode')->label(__('Mode'))->badge()
                     ->formatStateUsing(fn ($state) => $state ? __('Custom HTML') : __('Wording'))->color(fn ($state) => $state ? 'primary' : 'gray'),
+                TextColumn::make('style')->label(__('Layout'))->badge()->color('gray')
+                    ->formatStateUsing(fn ($state) => BrandedMail::styleOptions()[$state] ?? $state)->placeholder(__('Store default')),
                 TextColumn::make('subject')->label(__('Subject'))->getStateUsing(fn ($record) => t($record->subject))->limit(60),
                 TextColumn::make('size')->label(__('Size'))->badge()
                     ->formatStateUsing(fn ($state, EmailTemplate $record) => $record->html_mode && $state ? EmailHtml::humanSize((int) $state).((int) $state > EmailHtml::WARN_BYTES ? ' ⚠' : '') : '—')

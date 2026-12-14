@@ -99,6 +99,7 @@ class EmailTemplateTransfer
         $templates = collect(EmailTemplateSamples::all())->map(fn (array $t, string $key) => [
             'key' => $key,
             'active' => true,
+            'style' => $t['style'] ?? null,
             'html_mode' => true,
             'subject' => $t['subject'],
             'preheader' => $t['preheader'],
@@ -110,6 +111,7 @@ class EmailTemplateTransfer
             'version' => 1,
             'placeholders' => EmailTemplates::GLOBALS,
             'classes' => array_keys(EmailHtml::CLASSES),
+            'styles' => array_keys(BrandedMail::STYLES),
             'templates' => $templates,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
@@ -133,6 +135,7 @@ class EmailTemplateTransfer
         $isNew = ! $template->exists;
         $html = $lang($item['html'] ?? $item['body'] ?? null);
         $fields = [
+            'style' => isset(BrandedMail::STYLES[$item['style'] ?? '']) ? $item['style'] : null,
             'is_active' => (bool) ($item['active'] ?? $item['is_active'] ?? true),
             'html_mode' => (bool) ($item['html_mode'] ?? ($html !== null)),
         ];

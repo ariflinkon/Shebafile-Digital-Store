@@ -8,9 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Custom HTML e-mails: the staff source, the inbox-ready copy made on save (inlined + sanitised) and its size.
+        // Layout style per e-mail, and custom HTML e-mails: the staff source, the inbox-ready copy made on save (inlined + sanitised) and its size.
         Schema::table('email_templates', function (Blueprint $table) {
-            $table->boolean('html_mode')->default(false)->after('key');
+            $table->string('style', 20)->nullable()->after('key'); // layout style; null = store default
+            $table->boolean('html_mode')->default(false)->after('style');
             $table->json('preheader')->nullable()->after('subject');
             $table->json('html')->nullable()->after('outro');
             $table->json('compiled')->nullable()->after('html');
@@ -21,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('email_templates', function (Blueprint $table) {
-            $table->dropColumn(['html_mode', 'preheader', 'html', 'compiled', 'size']);
+            $table->dropColumn(['style', 'html_mode', 'preheader', 'html', 'compiled', 'size']);
         });
     }
 };

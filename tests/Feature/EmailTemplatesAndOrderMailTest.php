@@ -176,6 +176,24 @@ class EmailTemplatesAndOrderMailTest extends TestCase
         Notification::assertSentOnDemandTimes(OrderCancelled::class, 0);
     }
 
+    public function test_layout_styles_store_default_and_per_template_override(): void
+    {
+        $order = $this->guestCheckout();
+        $marks = ['classic' => 'border-top:3px solid #771095', 'banner' => 'shebafile-logo-email-white.png', 'minimal' => 'max-width:560px', 'receipt' => '2px dashed #E4DCEF'];
+        foreach ($marks as $style => $mark) {
+            app(Settings::class)->set('mail.template_style', $style);
+            $html = BrandedMail::render((new OrderCancelled($order))->toMail(new AnonymousNotifiable));
+            $this->assertStringContainsString($mark, $html, $style);
+        }
+
+        // A template's own style wins over the store default.
+        app(Settings::class)->set('mail.template_style', 'classic');
+        EmailTemplate::create(['key' => 'order_cancelled', 'style' => 'receipt', 'subject' => ['bn' => 'বাতিল', 'en' => 'Cancelled']]);
+        $html = $this->sentHtml(fn () => Notification::route('mail', 'karim@example.com')->notifyNow(new OrderCancelled($order)));
+        $this->assertStringContainsString('2px dashed #E4DCEF', $html);
+        $this->assertSame('classic', BrandedMail::style('nope'));
+    }
+
     public function test_admin_alert_uses_the_branded_layout(): void
     {
         $order = $this->guestCheckout();

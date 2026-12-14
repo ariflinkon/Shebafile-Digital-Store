@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Services\Mail\BrandedMail;
 use App\Services\Mail\EmailProviders;
 use App\Services\Mail\MailSetup;
 use BackedEnum;
@@ -109,6 +110,11 @@ class MailSettings extends SettingsPage
                             TextInput::make("providers.$key.contact_limit")->label(__('Unique contact limit'))->numeric()->minValue(0)->default($def['contacts'])->placeholder((string) $def['contacts']),
                         ]))->values()->all(),
                 ]),
+            Section::make(__('E-mail design'))->schema([
+                Radio::make('template_style')->label(__('Layout of order and account e-mails'))->options(BrandedMail::styleOptions())
+                    ->default('classic')->columns(2)
+                    ->helperText(__('Every store e-mail uses this layout. A template in Messaging → Order & account e-mails can choose another one.')),
+            ]),
             Section::make(__('Sender'))->columns(3)->schema([
                 TextInput::make('from_address')->label(__('From address'))->email()->required()
                     ->helperText(__('Must be on your own domain. With SMTP, use the mailbox itself or an alias of it.')),

@@ -1,0 +1,4 @@
+{{-- Footer lines shared by the layouts: $brand, $font, $align, $color (muted text), $link (link colour). --}}
+<b style="color:{{ $strong ?? '#1B1356' }}">{{ $brand['name'] }}</b>@if ($brand['address']) · {{ $brand['address'] }}@endif<br>
+@if ($brand['support']){{ __('mail.footer.help') }} <a href="mailto:{{ $brand['support'] }}" style="color:{{ $link }};text-decoration:none">{{ $brand['support'] }}</a>@if ($brand['phone']) · {{ $brand['phone'] }}@endif<br>@endif
+<a href="{{ $brand['url'] }}" style="color:{{ $color }};text-decoration:underline">{{ $brand['host'] }}</a> · <a href="{{ $brand['account'] }}" style="color:{{ $color }};text-decoration:underline">{{ __('mail.footer.account') }}</a>@if ($brand['help']) · <a href="{{ $brand['help'] }}" style="color:{{ $color }};text-decoration:underline">{{ __('mail.footer.help_center') }}</a>@endif

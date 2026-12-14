@@ -13,6 +13,7 @@ class EmailTemplateSamples
     {
         return [
             'order_delivery' => [
+                'style' => 'classic',
                 'subject' => ['bn' => 'অর্ডার {order_number}: আপনার ফাইল প্রস্তুত', 'en' => 'Order {order_number}: your files are ready'],
                 'preheader' => ['bn' => 'Google Drive লিংক আর লগইন তথ্য ভেতরে আছে।', 'en' => 'Google Drive links and your login details are inside.'],
                 'html' => [
@@ -41,6 +42,7 @@ HTML,
                 ],
             ],
             'order_cancelled' => [
+                'style' => 'minimal',
                 'subject' => ['bn' => 'অর্ডার {order_number} বাতিল হয়েছে', 'en' => 'Order {order_number} was cancelled'],
                 'preheader' => ['bn' => 'এই অর্ডারের জন্য কোনো টাকা কাটা হয়নি।', 'en' => 'Nothing was charged for this order.'],
                 'html' => [
@@ -61,6 +63,7 @@ HTML,
                 ],
             ],
             'order_failed' => [
+                'style' => 'banner',
                 'subject' => ['bn' => 'অর্ডার {order_number}-এর পেমেন্ট সম্পন্ন হয়নি', 'en' => 'Payment for order {order_number} did not go through'],
                 'preheader' => ['bn' => 'অর্ডার সংরক্ষিত আছে, এক ক্লিকে আবার পেমেন্ট করুন।', 'en' => 'Your order is saved. Retry the payment in one click.'],
                 'html' => [
@@ -81,6 +84,7 @@ HTML,
                 ],
             ],
             'new_order_alert' => [
+                'style' => 'receipt',
                 'subject' => ['bn' => 'New order {order_number} · {order_total}', 'en' => 'New order {order_number} · {order_total}'],
                 'preheader' => ['bn' => '{customer_name} · {payment_method}', 'en' => '{customer_name} · {payment_method}'],
                 'html' => [

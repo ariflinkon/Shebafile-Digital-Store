@@ -22,10 +22,35 @@ class BrandedMail
 
     protected const P = 'margin:0 0 14px;font-size:15px;line-height:24px;color:#1B1356';
 
-    /** Wrap body HTML in the branded layout. */
-    public static function wrap(string $body, ?string $preheader = null, ?string $title = null): string
+    /** Layout styles (resources/views/mail/layouts): one is the store default, any template can pick another. */
+    public const STYLES = [
+        'classic' => 'Classic: logo above a white card',
+        'banner' => 'Banner: indigo header band',
+        'minimal' => 'Minimal: plain letter, no card',
+        'receipt' => 'Receipt: narrow centred slip',
+    ];
+
+    public static function styleOptions(): array
     {
-        return view('mail.branded', [
+        return collect(self::STYLES)->map(fn ($label) => __($label))->all();
+    }
+
+    /** The template's own style, else the store default (Settings → E-mail), else classic. */
+    public static function style(?string $style = null): string
+    {
+        foreach ([$style, setting('mail.template_style')] as $candidate) {
+            if (is_string($candidate) && isset(self::STYLES[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        return 'classic';
+    }
+
+    /** Wrap body HTML in the branded layout. */
+    public static function wrap(string $body, ?string $preheader = null, ?string $title = null, ?string $style = null): string
+    {
+        return view('mail.layouts.'.static::style($style), [
             'body' => new HtmlString($body),
             'preheader' => $preheader,
             'title' => $title ?: static::siteName(),
@@ -58,7 +83,7 @@ class BrandedMail
                 .e(__('mail.button_fallback', ['action' => $message->actionText])).'<br><a href="'.e($message->actionUrl).'" style="color:#771095;word-break:break-all">'.e($message->actionUrl).'</a></p>';
         }
 
-        return static::wrap($html, $message->viewData['preheader'] ?? null, $message->subject);
+        return static::wrap($html, $message->viewData['preheader'] ?? null, $message->subject, $message->viewData['style'] ?? null);
     }
 
     /** One paragraph. Htmlable lines are blocks (already safe HTML); text lines allow **bold**, `code` and [links](url). */
@@ -246,6 +271,7 @@ class BrandedMail
             'url' => url('/'),
             'host' => (string) parse_url(url('/'), PHP_URL_HOST),
             'logo' => static::logoUrl(),
+            'logo_white' => asset('brand/shebafile-logo-email-white.png'),
             'address' => t(setting('general.address')) ?: null,
             'support' => setting('general.support_email') ?: null,
             'phone' => setting('general.support_phone') ?: null,

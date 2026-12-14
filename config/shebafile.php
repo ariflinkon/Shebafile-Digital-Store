@@ -131,6 +131,7 @@ return [
         'mail' => [
             'driver' => null,              // null = "smtp" when the old override switch is on, else "env"
             'marketing_driver' => 'same',  // campaigns / automations can use another driver (e.g. the API providers)
+            'template_style' => 'classic', // layout of the store's own e-mails: classic, banner, minimal, receipt
             'override' => false,           // old switch, kept for saved settings
             'host' => 'smtp.hostinger.com',
             'port' => 465,
