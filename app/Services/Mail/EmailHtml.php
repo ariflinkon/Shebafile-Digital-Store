@@ -40,7 +40,7 @@ class EmailHtml
     public const CLASSES = [
         'sf-btn' => 'display:inline-block;background:#771095;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px;line-height:20px;padding:12px 22px;border-radius:4px;border:1px solid #771095',
         'sf-btn-secondary' => 'display:inline-block;background:#FFFFFF;color:#1B1356;text-decoration:none;font-weight:600;font-size:15px;line-height:20px;padding:11px 20px;border-radius:4px;border:1px solid #CDBFE0',
-        'sf-btn-drive' => 'display:inline-block;background:#1B1356;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:14px;line-height:18px;padding:10px 16px;border-radius:4px;border:1px solid #1B1356',
+        'sf-btn-drive' => 'display:inline-block;background:#241A66;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:14px;line-height:18px;padding:10px 16px;border-radius:4px;border:1px solid #241A66',
         'sf-btn-success' => 'display:inline-block;background:#13804A;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px;line-height:20px;padding:12px 22px;border-radius:4px;border:1px solid #13804A',
         'sf-btn-alert' => 'display:inline-block;background:#D3263F;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px;line-height:20px;padding:12px 22px;border-radius:4px;border:1px solid #D3263F',
         'sf-box' => 'background:#F6F3FB;border:1px solid #E4DCEF;border-radius:4px;padding:16px 18px;margin:0 0 18px',

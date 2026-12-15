@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\EmailTemplates\Pages;
 
 use App\Filament\Resources\EmailTemplates\EmailTemplateResource;
+use App\Models\EmailTemplate;
+use App\Services\Mail\EmailTemplates;
 use App\Services\Mail\EmailTemplateTransfer;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -89,6 +91,20 @@ class ManageEmailTemplates extends ManageRecords
                     }
                     activity('import')->causedBy(auth('admin')->user())->log('e-mail templates imported');
                     Notification::make()->{$warn ? 'warning' : 'success'}()->title(__('Templates imported'))->body($body)->send();
+                }),
+
+            Action::make('addAll')->label(__('Add all e-mails'))->icon('heroicon-o-queue-list')->color('gray')
+                ->visible(fn () => EmailTemplateResource::canCreate())
+                ->requiresConfirmation()
+                ->modalDescription(__('Every store e-mail gets a row here, ready to edit (layout, version, wording or custom HTML). Until you change them they send exactly as now.'))
+                ->action(function () {
+                    $existing = EmailTemplate::query()->pluck('key')->all();
+                    $added = 0;
+                    foreach (array_diff(array_keys(EmailTemplates::KEYS), $existing) as $key) {
+                        EmailTemplate::create(['key' => $key, 'is_active' => true, 'html_mode' => false]);
+                        $added++;
+                    }
+                    Notification::make()->success()->title(__(':count e-mails added.', ['count' => $added]))->send();
                 }),
 
             CreateAction::make()->label(__('Change an e-mail'))->modalWidth('7xl'),

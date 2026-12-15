@@ -15,7 +15,7 @@ class EmailTemplate extends Model
 {
     public const CACHE_KEY = 'email_templates.v2';
 
-    protected $fillable = ['key', 'style', 'align', 'html_mode', 'subject', 'preheader', 'greeting', 'intro', 'outro', 'html', 'compiled', 'size', 'is_active'];
+    protected $fillable = ['key', 'style', 'align', 'theme', 'html_mode', 'subject', 'preheader', 'greeting', 'intro', 'outro', 'html', 'compiled', 'size', 'is_active'];
 
     protected $attributes = ['is_active' => true, 'html_mode' => false, 'size' => 0];
 
@@ -45,7 +45,7 @@ class EmailTemplate extends Model
     public static function active(string $key): ?array
     {
         $all = Cache::rememberForever(self::CACHE_KEY, fn () => static::query()->where('is_active', true)->get()
-            ->mapWithKeys(fn (self $t) => [$t->key => $t->only(['style', 'align', 'html_mode', 'subject', 'preheader', 'greeting', 'intro', 'outro', 'compiled'])])->all());
+            ->mapWithKeys(fn (self $t) => [$t->key => $t->only(['style', 'align', 'theme', 'html_mode', 'subject', 'preheader', 'greeting', 'intro', 'outro', 'compiled'])])->all());
 
         return $all[$key] ?? null;
     }
@@ -58,6 +58,7 @@ class EmailTemplate extends Model
             'active' => $this->is_active,
             'style' => $this->style,
             'align' => $this->align,
+            'theme' => $this->theme,
             'html_mode' => $this->html_mode,
             'subject' => $this->subject,
             'preheader' => $this->preheader,

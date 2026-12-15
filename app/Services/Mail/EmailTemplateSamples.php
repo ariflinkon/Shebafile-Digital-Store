@@ -13,7 +13,8 @@ class EmailTemplateSamples
     {
         return [
             'order_delivery' => [
-                'style' => 'classic',
+                'style' => 'spotlight',
+                'align' => 'center',
                 'subject' => ['bn' => 'অর্ডার {order_number}: আপনার ফাইল প্রস্তুত', 'en' => 'Order {order_number}: your files are ready'],
                 'preheader' => ['bn' => 'Google Drive লিংক আর লগইন তথ্য ভেতরে আছে।', 'en' => 'Google Drive links and your login details are inside.'],
                 'html' => [
@@ -85,7 +86,8 @@ HTML,
                 ],
             ],
             'new_order_alert' => [
-                'style' => 'receipt',
+                'style' => 'headline',
+                'theme' => 'dark',
                 'subject' => ['bn' => 'New order {order_number} · {order_total}', 'en' => 'New order {order_number} · {order_total}'],
                 'preheader' => ['bn' => '{customer_name} · {payment_method}', 'en' => '{customer_name} · {payment_method}'],
                 'html' => [

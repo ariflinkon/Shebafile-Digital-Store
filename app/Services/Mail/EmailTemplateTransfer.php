@@ -101,6 +101,7 @@ class EmailTemplateTransfer
             'active' => true,
             'style' => $t['style'] ?? null,
             'align' => $t['align'] ?? null,
+            'theme' => $t['theme'] ?? null,
             'html_mode' => true,
             'subject' => $t['subject'],
             'preheader' => $t['preheader'],
@@ -138,6 +139,7 @@ class EmailTemplateTransfer
         $fields = [
             'style' => isset(BrandedMail::STYLES[$item['style'] ?? '']) ? $item['style'] : null,
             'align' => isset(BrandedMail::ALIGNS[$item['align'] ?? '']) ? $item['align'] : null,
+            'theme' => isset(BrandedMail::THEMES[$item['theme'] ?? '']) ? $item['theme'] : null,
             'is_active' => (bool) ($item['active'] ?? $item['is_active'] ?? true),
             'html_mode' => (bool) ($item['html_mode'] ?? ($html !== null)),
         ];

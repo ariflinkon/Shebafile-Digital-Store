@@ -60,8 +60,10 @@
                         <p class="muted">{{ __('checkout.received.claim_account') }}</p>
                         @if ($defaultPassword)
                             <dl class="creds">
-                                <div><dt>{{ __('account.set_password.username') }}</dt><dd>{{ $order->user->email }}</dd></div>
-                                <div><dt>{{ __('account.set_password.default') }}</dt><dd><code>{{ $defaultPassword }}</code></dd></div>
+                                <div><dt>{{ __('account.set_password.username') }}</dt><dd><span>{{ $order->user->email }}</span>
+                                    <button type="button" class="cpy" data-copy="{{ $order->user->email }}" data-done="{{ __('store.copied') }}" aria-label="{{ __('store.copy') }}: {{ __('account.set_password.username') }}"><x-ico n="copy"/>{{ __('store.copy') }}</button></dd></div>
+                                <div><dt>{{ __('account.set_password.default') }}</dt><dd><code>{{ $defaultPassword }}</code>
+                                    <button type="button" class="cpy" data-copy="{{ $defaultPassword }}" data-done="{{ __('store.copied') }}" aria-label="{{ __('store.copy') }}: {{ __('account.set_password.default') }}"><x-ico n="copy"/>{{ __('store.copy') }}</button></dd></div>
                             </dl>
                             <p class="muted small mt-s">{{ __('checkout.received.claim_skip') }}</p>
                         @endif

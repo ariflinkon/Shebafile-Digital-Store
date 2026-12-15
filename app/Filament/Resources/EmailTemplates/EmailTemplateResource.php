@@ -110,13 +110,15 @@ class EmailTemplateResource extends Resource
         ];
 
         return $schema->components([
-            Section::make()->columns(5)->schema([
+            Section::make()->columns(6)->schema([
                 Select::make('key')->label(__('E-mail'))->options(static::options())->required()->native(false)->live()
                     ->rule(fn ($record) => Rule::unique('email_templates', 'key')->ignore($record)),
                 Select::make('style')->label(__('Layout style'))->options(BrandedMail::styleOptions())->native(false)->live()
                     ->placeholder(fn () => __('Store default (:style)', ['style' => BrandedMail::styleOptions()[BrandedMail::style()]])),
                 Select::make('align')->label(__('Text and buttons'))->options(BrandedMail::alignOptions())->native(false)->live()
                     ->placeholder(fn () => __('Store default (:style)', ['style' => BrandedMail::alignOptions()[BrandedMail::align()]])),
+                Select::make('theme')->label(__('Version'))->options(BrandedMail::themeOptions())->native(false)->live()
+                    ->placeholder(fn () => __('Store default (:style)', ['style' => BrandedMail::themeOptions()[BrandedMail::theme()]])),
                 Toggle::make('html_mode')->label(__('Custom HTML'))->inline(false)->live()
                     ->helperText(__('Off: change the wording of the built-in e-mail. On: write the whole body in HTML.')),
                 Toggle::make('is_active')->label(__('Use this template'))->default(true)->inline(false),
@@ -148,8 +150,8 @@ class EmailTemplateResource extends Resource
             if ($get('html_mode')) {
                 $compiled = EmailHtml::compile((string) $get("html.{$locale}"));
                 $body = EmailHtml::fill($compiled, $text, $blocks);
-                $html = $compiled === '' ? BrandedMail::wrap('<p style="color:#5E5679">'.e(__('Write or paste HTML to see it here.')).'</p>', null, $subject, $get('style'), $get('align'))
-                    : (EmailHtml::isDocument($body) ? $body : BrandedMail::wrap($body, $preheader, $subject, $get('style'), $get('align')));
+                $html = $compiled === '' ? BrandedMail::wrap('<p style="color:#5E5679">'.e(__('Write or paste HTML to see it here.')).'</p>', null, $subject, $get('style'), $get('align'), $get('theme'))
+                    : (EmailHtml::isDocument($body) ? $body : BrandedMail::wrap($body, $preheader, $subject, $get('style'), $get('align'), $get('theme')));
                 $size = EmailHtml::bytes($html);
             } else {
                 $mail = (new MailMessage)->subject($subject)->greeting($fill($get("greeting.{$locale}")) ?: __('delivery.mail.greeting', ['name' => $text['name']]));
@@ -164,6 +166,7 @@ class EmailTemplateResource extends Resource
                 $mail->viewData['preheader'] = $preheader;
                 $mail->viewData['style'] = $get('style');
                 $mail->viewData['align'] = $get('align');
+                $mail->viewData['theme'] = $get('theme');
                 $html = BrandedMail::render($mail);
                 $size = EmailHtml::bytes($html);
             }

@@ -131,8 +131,10 @@ return [
         'mail' => [
             'driver' => null,              // null = "smtp" when the old override switch is on, else "env"
             'marketing_driver' => 'same',  // campaigns / automations can use another driver (e.g. the API providers)
-            'template_style' => 'classic', // layout of the store's own e-mails: classic, banner, minimal, receipt, colored
+            'template_style' => 'classic', // layout of the store's own e-mails: classic, banner, minimal, receipt, colored, midnight, lavender, framed, stripe, spotlight, headline, edge
             'template_align' => 'left',    // text and buttons: left or center
+            'template_theme' => 'light',   // light or dark version
+            'template_menu' => false,      // centred link row (shop, tools, account, help) under the logo
             'override' => false,           // old switch, kept for saved settings
             'host' => 'smtp.hostinger.com',
             'port' => 465,

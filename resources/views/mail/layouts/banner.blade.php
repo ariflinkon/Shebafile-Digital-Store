@@ -10,6 +10,7 @@
 <td align="right" style="font-family:{{ $font }};font-size:12px;line-height:18px;color:#C9BEEA">{{ $brand['host'] }}</td>
 </tr></table>
 </td></tr>
+@include('mail.layouts._menu', ['menuColor' => '#E3DAF5', 'menuPad' => '0 32px 16px;background:#1B1356'])
 <tr><td style="height:4px;line-height:4px;font-size:4px;background:#771095">&nbsp;</td></tr>
 <tr><td align="{{ $align }}" style="padding:32px;font-family:{{ $font }};font-size:15px;line-height:24px;color:#1B1356;text-align:{{ $align }}">
 {!! $body !!}

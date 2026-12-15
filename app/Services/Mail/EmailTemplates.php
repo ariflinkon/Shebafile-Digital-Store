@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 class EmailTemplates
 {
     /** Placeholders every e-mail understands. */
-    public const GLOBALS = ['customer_name', 'customer_email', 'site_name', 'site_logo', 'site_url', 'site_address', 'support_email', 'login_url', 'year'];
+    public const GLOBALS = ['customer_name', 'customer_email', 'site_name', 'site_logo', 'site_url', 'site_address', 'support_email', 'login_url', 'year', 'content', 'action_button', 'action_url', 'action_text'];
 
     protected const ORDER = ['order_number', 'order_total', 'order_date', 'product_list'];
 
@@ -41,7 +41,7 @@ class EmailTemplates
     ];
 
     /** Placeholders whose values are HTML blocks (inserted as they are); everything else is escaped text. */
-    public const BLOCKS = ['product_list', 'drive_links', 'downloads_button', 'credentials_box', 'retry_button'];
+    public const BLOCKS = ['product_list', 'drive_links', 'downloads_button', 'credentials_box', 'retry_button', 'content', 'action_button'];
 
     public static function keyFor(object $notification): string
     {
@@ -75,7 +75,7 @@ class EmailTemplates
         if ($subject = $fill($template['subject'] ?? null)) {
             $mail->subject($subject);
         }
-        foreach (['style', 'align'] as $option) {
+        foreach (['style', 'align', 'theme'] as $option) {
             if (filled($template[$option] ?? null)) {
                 $mail->viewData[$option] = $template[$option];
             }
@@ -86,9 +86,12 @@ class EmailTemplates
 
         $compiled = ! empty($template['html_mode']) ? trim(t($template['compiled'] ?? null)) : '';
         if ($compiled !== '') {
+            // Any e-mail can reuse what the site built: {content} (the whole built-in body) and its button.
+            $text += ['action_url' => (string) $mail->actionUrl, 'action_text' => (string) $mail->actionText];
+            $blocks += ['content' => BrandedMail::body($mail), 'action_button' => BrandedMail::actionButton($mail)];
             $html = EmailHtml::fill($compiled, $text, $blocks);
 
-            return EmailHtml::isDocument($html) ? $html : BrandedMail::wrap($html, $mail->viewData['preheader'] ?? null, $mail->subject, $template['style'] ?? null, $template['align'] ?? null);
+            return EmailHtml::isDocument($html) ? $html : BrandedMail::wrap($html, $mail->viewData['preheader'] ?? null, $mail->subject, $template['style'] ?? null, $template['align'] ?? null, $template['theme'] ?? null);
         }
 
         if ($greeting = $fill($template['greeting'] ?? null)) {

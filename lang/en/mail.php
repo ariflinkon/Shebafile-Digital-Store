@@ -13,9 +13,11 @@ return [
         'password' => 'Default password',
         'note' => 'Sign in any time with these details. Choose your own password whenever you like.',
         'note_no_password' => 'Set a password once and every purchase stays in your account.',
+        'copy_hint' => 'Tap or double-click a value to select it, then copy.',
         'sign_in' => 'Sign in',
         'set_password' => 'Set my own password',
     ],
+    'menu' => ['shop' => 'Shop', 'tools' => 'Tools', 'account' => 'My account', 'help' => 'Help'],
     'footer' => [
         'help' => 'Questions? Write to',
         'account' => 'My account',

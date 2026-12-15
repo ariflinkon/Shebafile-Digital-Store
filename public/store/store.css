@@ -1719,3 +1719,6 @@ dialog.texpm .tnote .ic{width:16px;height:16px;color:var(--ok)}
 .setpw-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:10px 12px;align-items:end;margin-top:14px}
 .setpw-in .fld{margin:0}.setpw-in small{grid-column:1/-1;font-size:13px}
 @media(max-width:700px){.claim-pw{grid-template-columns:1fr}.setpw-in{grid-template-columns:1fr}}
+.creds dd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.cpy{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--link);font:600 12.5px/1.4 inherit;cursor:pointer}
+.cpy:hover{border-color:var(--link)}.cpy .ic{width:14px;height:14px}

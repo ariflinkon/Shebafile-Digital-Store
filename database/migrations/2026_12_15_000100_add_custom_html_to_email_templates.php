@@ -12,7 +12,8 @@ return new class extends Migration
         Schema::table('email_templates', function (Blueprint $table) {
             $table->string('style', 20)->nullable()->after('key'); // layout style; null = store default
             $table->string('align', 10)->nullable()->after('style'); // left / center; null = store default
-            $table->boolean('html_mode')->default(false)->after('align');
+            $table->string('theme', 10)->nullable()->after('align'); // light / dark; null = store default
+            $table->boolean('html_mode')->default(false)->after('theme');
             $table->json('preheader')->nullable()->after('subject');
             $table->json('html')->nullable()->after('outro');
             $table->json('compiled')->nullable()->after('html');
@@ -23,7 +24,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('email_templates', function (Blueprint $table) {
-            $table->dropColumn(['style', 'align', 'html_mode', 'preheader', 'html', 'compiled', 'size']);
+            $table->dropColumn(['style', 'align', 'theme', 'html_mode', 'preheader', 'html', 'compiled', 'size']);
         });
     }
 };

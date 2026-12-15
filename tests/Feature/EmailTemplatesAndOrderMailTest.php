@@ -179,7 +179,8 @@ class EmailTemplatesAndOrderMailTest extends TestCase
     public function test_layout_styles_store_default_and_per_template_override(): void
     {
         $order = $this->guestCheckout();
-        $marks = ['classic' => 'border-top:3px solid #771095', 'banner' => 'shebafile-logo-email-white.png', 'minimal' => 'max-width:560px', 'receipt' => '2px dashed #E4DCEF', 'colored' => 'background:#771095'];
+        $marks = ['classic' => 'border-top:3px solid #771095', 'banner' => 'shebafile-logo-email-white.png', 'minimal' => 'max-width:560px', 'receipt' => '2px dashed #E4DCEF', 'colored' => 'background:#771095', 'midnight' => 'background:#1B1356', 'lavender' => 'max-width:600px;background:#F6F3FB', 'framed' => 'border:2px solid #1B1356', 'stripe' => 'width:6px;background:#771095',
+            'spotlight' => 'height:3px;line-height:3px', 'headline' => 'font-size:24px;line-height:32px', 'edge' => 'padding:26px 16px 20px;border-bottom:4px solid #771095'];
         foreach ($marks as $style => $mark) {
             app(Settings::class)->set('mail.template_style', $style);
             $html = BrandedMail::render((new OrderCancelled($order))->toMail(new AnonymousNotifiable));
@@ -200,6 +201,15 @@ class EmailTemplatesAndOrderMailTest extends TestCase
         $this->assertStringContainsString('<table role="presentation" align="center"', $html);
         $this->assertStringContainsString('auto', $html);
         $this->assertStringNotContainsString('data-sfbtn', $html);
+
+        // Dark version swaps the palette and uses the white logo; the menu row shows when switched on.
+        app(Settings::class)->set('mail.template_theme', 'dark');
+        app(Settings::class)->set('mail.template_menu', true);
+        $html = BrandedMail::render((new OrderFailed($order))->toMail(new AnonymousNotifiable));
+        $this->assertStringContainsString('background:#17114A', $html);
+        $this->assertStringContainsString('shebafile-logo-email-white.png', $html);
+        $this->assertStringNotContainsString('color:#1B1356', $html);
+        $this->assertStringContainsString(route('shop'), $html);
     }
 
     public function test_admin_alert_uses_the_branded_layout(): void
@@ -267,6 +277,8 @@ class EmailTemplatesAndOrderMailTest extends TestCase
         $this->assertStringContainsString('font-size:22px', $ticket->compiled['bn']);
         $this->assertStringNotContainsString('<script', $ticket->compiled['bn']);
         $this->assertGreaterThan(0, $ticket->size);
+        Livewire::test(ManageEmailTemplates::class)->callAction('addAll');
+        $this->assertSame(count(EmailTemplates::KEYS), EmailTemplate::count());
         $this->assertStringContainsString('iframe', (string) EmailTemplateResource::preview(
             fn ($path) => ['html_mode' => true, 'html.bn' => '<p>{customer_name}</p>'][$path] ?? null, 'bn'));
         $this->assertNotEmpty(EmailTemplates::placeholders('order_delivery'));

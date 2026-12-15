@@ -7,6 +7,7 @@
 <tr><td style="padding:0 0 18px;border-bottom:1px solid #E4DCEF" align="{{ $align }}">
 <a href="{{ $brand['url'] }}" target="_blank" style="text-decoration:none"><img src="{{ $brand['logo'] }}" width="128" height="36" alt="{{ $brand['name'] }}" style="display:block;border:0;width:128px;height:auto;max-height:36px{{ $align === 'center' ? ';margin:0 auto' : '' }}"></a>
 </td></tr>
+@include('mail.layouts._menu', ['menuColor' => '#1B1356', 'menuPad' => '14px 0 0'])
 <tr><td align="{{ $align }}" style="padding:28px 0 8px;font-family:{{ $font }};font-size:15px;line-height:24px;color:#1B1356;text-align:{{ $align }}">
 {!! $body !!}
 </td></tr>

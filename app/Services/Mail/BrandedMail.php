@@ -29,7 +29,52 @@ class BrandedMail
         'minimal' => 'Minimal: plain letter, no card',
         'receipt' => 'Receipt: narrow centred slip',
         'colored' => 'Colored: brand purple background',
+        'midnight' => 'Midnight: deep indigo background',
+        'lavender' => 'Lavender: soft card on white',
+        'framed' => 'Framed: indigo frame and footer strip',
+        'stripe' => 'Stripe: purple bar down the side',
+        'spotlight' => 'Spotlight: deep header and footer, logo in the middle',
+        'headline' => 'Headline: deep hero band with the subject as a big title',
+        'edge' => 'Edge: full-width deep header and footer bars',
     ];
+
+    public const THEMES = ['light' => 'Light', 'dark' => 'Dark'];
+
+    /** Dark version: the light palette swapped for the brand's deep colours (exact inline values only). */
+    protected const DARK = [
+        'color:#1B1356' => 'color:#F1ECFB',
+        'color:#5E5679' => 'color:#BDB4DD',
+        'color:#8C84A6' => 'color:#9188BD',
+        'color:#771095' => 'color:#DDA8F5',
+        'background:#FFFFFF' => 'background:#17114A',
+        'background:#F6F3FB' => 'background:#0D0A2B',
+        'background:#EFE3F6' => 'background:#0D0A2B',
+        'background:#EEF8F2' => 'background:#0F3324',
+        'background:#FDF0F2' => 'background:#3A1020',
+        '#241A66' => '#402B99',
+        '#E4DCEF' => '#2E2570',
+        '#EFE3F6' => '#2E2570',
+        '#CDBFE0' => '#4A3F99',
+        '#BFE3CD' => '#1D5A3E',
+        '#F3C4CC' => '#6B2236',
+        'content="light"' => 'content="dark"',
+    ];
+
+    public static function themeOptions(): array
+    {
+        return collect(self::THEMES)->map(fn ($label) => __($label))->all();
+    }
+
+    public static function theme(?string $theme = null): string
+    {
+        foreach ([$theme, setting('mail.template_theme')] as $candidate) {
+            if (is_string($candidate) && isset(self::THEMES[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        return 'light';
+    }
 
     /** Alignment of the text and buttons inside the e-mail (any style). */
     public const ALIGNS = ['left' => 'Left', 'center' => 'Center (text and buttons in the middle)'];
@@ -68,27 +113,40 @@ class BrandedMail
     }
 
     /** Wrap body HTML in the branded layout. */
-    public static function wrap(string $body, ?string $preheader = null, ?string $title = null, ?string $style = null, ?string $align = null): string
+    public static function wrap(string $body, ?string $preheader = null, ?string $title = null, ?string $style = null, ?string $align = null, ?string $theme = null): string
     {
         $align = static::align($align);
+        $dark = static::theme($theme) === 'dark';
         // Button tables carry a marker: centred e-mails centre them, otherwise it is just removed.
         $body = $align === 'center'
             ? preg_replace('/<table role="presentation" data-sfbtn( cellpadding="0" cellspacing="0" border="0") style="margin:(\S+) \S+ (\S+)"/', '<table role="presentation" align="center"$1 style="margin:$2 auto $3"', $body)
             : str_replace('<table role="presentation" data-sfbtn', '<table role="presentation"', $body);
 
-        return view('mail.layouts.'.static::style($style), [
+        $brand = static::brand();
+        if ($dark) {
+            $brand['logo'] = $brand['logo_white'];
+        }
+        $html = view('mail.layouts.'.static::style($style), [
             'align' => $align,
+            'menu' => (bool) setting('mail.template_menu', false),
             'body' => new HtmlString($body),
             'preheader' => $preheader,
             'title' => $title ?: static::siteName(),
-            'brand' => static::brand(),
+            'brand' => $brand,
         ])->render();
+
+        return $dark ? strtr($html, self::DARK) : $html;
     }
 
     /** A notification's MailMessage (greeting, lines, button …) in the branded layout. */
     public static function render(MailMessage $message): string
     {
-        $variant = $message->level === 'error' ? 'alert' : ($message->level === 'success' ? 'success' : 'primary');
+        return static::wrap(static::body($message), $message->viewData['preheader'] ?? null, $message->subject, $message->viewData['style'] ?? null, $message->viewData['align'] ?? null, $message->viewData['theme'] ?? null);
+    }
+
+    /** The message's content without the layout (also the {content} placeholder of custom HTML templates). */
+    public static function body(MailMessage $message): string
+    {
         $html = '';
         if (filled($message->greeting)) {
             $html .= '<p style="margin:0 0 16px;font-size:17px;line-height:26px;font-weight:600;color:#1B1356">'.e($message->greeting).'</p>';
@@ -96,9 +154,7 @@ class BrandedMail
         foreach ($message->introLines as $line) {
             $html .= static::line($line);
         }
-        if ($message->actionText && $message->actionUrl) {
-            $html .= static::button($message->actionText, $message->actionUrl, $variant, '6px 0 22px');
-        }
+        $html .= static::actionButton($message);
         foreach ($message->outroLines as $line) {
             $html .= static::line($line);
         }
@@ -110,7 +166,18 @@ class BrandedMail
                 .e(__('mail.button_fallback', ['action' => $message->actionText])).'<br><a href="'.e($message->actionUrl).'" style="color:#771095;word-break:break-all">'.e($message->actionUrl).'</a></p>';
         }
 
-        return static::wrap($html, $message->viewData['preheader'] ?? null, $message->subject, $message->viewData['style'] ?? null, $message->viewData['align'] ?? null);
+        return $html;
+    }
+
+    /** The message's main button ('' when it has none). */
+    public static function actionButton(MailMessage $message): string
+    {
+        if (! $message->actionText || ! $message->actionUrl) {
+            return '';
+        }
+        $variant = $message->level === 'error' ? 'alert' : ($message->level === 'success' ? 'success' : 'primary');
+
+        return static::button($message->actionText, $message->actionUrl, $variant, '6px 0 22px');
     }
 
     /** One paragraph. Htmlable lines are blocks (already safe HTML); text lines allow **bold**, `code` and [links](url). */
@@ -139,7 +206,7 @@ class BrandedMail
     {
         [$bg, $fg, $border] = match ($variant) {
             'secondary' => ['#FFFFFF', '#1B1356', '#CDBFE0'],
-            'drive' => ['#1B1356', '#FFFFFF', '#1B1356'],
+            'drive' => ['#241A66', '#FFFFFF', '#241A66'],
             'success' => ['#13804A', '#FFFFFF', '#13804A'],
             'alert' => ['#D3263F', '#FFFFFF', '#D3263F'],
             default => ['#771095', '#FFFFFF', '#771095'],
@@ -254,7 +321,7 @@ class BrandedMail
     /** Smaller Drive button that sits in a product row (block-level, so several stack neatly on phones). */
     protected static function inlineButton(string $text, string $url): string
     {
-        return '<a href="'.e($url).'" target="_blank" style="display:inline-block;margin:6px 6px 4px 0;padding:9px 14px;border-radius:4px;background:#1B1356;border:1px solid #1B1356;color:#FFFFFF;font-size:14px;line-height:18px;font-weight:600;text-decoration:none">'.e($text).' &rarr;</a>';
+        return '<a href="'.e($url).'" target="_blank" style="display:inline-block;margin:6px 6px 4px 0;padding:9px 14px;border-radius:4px;background:#241A66;border:1px solid #241A66;color:#FFFFFF;font-size:14px;line-height:18px;font-weight:600;text-decoration:none">'.e($text).' &rarr;</a>';
     }
 
     /** Login box: e-mail as username, the default password (while it is still the password) and the sign-in links. */
@@ -262,12 +329,15 @@ class BrandedMail
     {
         $row = fn (string $label, string $value) => '<tr><td style="padding:4px 12px 4px 0;font-size:13px;line-height:20px;color:#5E5679;white-space:nowrap;vertical-align:top">'.e($label).'</td>'
             .'<td style="padding:4px 0;font-size:15px;line-height:20px;color:#1B1356;font-weight:600;word-break:break-all">'.$value.'</td></tr>';
+        // One tap/double-click selects the whole value (e-mail clients cannot run a copy button).
+        $copy = fn (string $value, bool $mono = false) => '<span style="display:inline-block;padding:3px 8px;background:#F6F3FB;border:1px dashed #CDBFE0;border-radius:3px;user-select:all;-webkit-user-select:all;-moz-user-select:all'
+            .($mono ? ';font-family:Consolas,Menlo,monospace;letter-spacing:.04em' : '').'">'.$value.'</span>';
         $inner = static::label(__('mail.login.title'))
             .'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px">'
-            .$row(__('mail.login.username'), e($email))
-            .($password ? $row(__('mail.login.password'), '<span style="font-family:Consolas,Menlo,monospace;letter-spacing:.04em">'.e($password).'</span>') : '')
+            .$row(__('mail.login.username'), $copy(e($email)))
+            .($password ? $row(__('mail.login.password'), $copy(e($password), true)) : '')
             .'</table>'
-            .'<p style="margin:0 0 12px;font-size:13px;line-height:20px;color:#5E5679">'.e($password ? __('mail.login.note') : __('mail.login.note_no_password')).'</p>'
+            .'<p style="margin:0 0 12px;font-size:13px;line-height:20px;color:#5E5679">'.e($password ? __('mail.login.note').' '.__('mail.login.copy_hint') : __('mail.login.note_no_password')).'</p>'
             .'<a href="'.e($loginUrl).'" target="_blank" style="display:inline-block;margin:0 8px 6px 0;padding:9px 16px;border-radius:4px;background:#771095;border:1px solid #771095;color:#FFFFFF;font-size:14px;line-height:18px;font-weight:600;text-decoration:none">'.e(__('mail.login.sign_in')).'</a>'
             .($setPasswordUrl ? '<a href="'.e($setPasswordUrl).'" target="_blank" style="display:inline-block;margin:0 0 6px;padding:9px 16px;border-radius:4px;background:#FFFFFF;border:1px solid #CDBFE0;color:#1B1356;font-size:14px;line-height:18px;font-weight:600;text-decoration:none">'.e(__('mail.login.set_password')).'</a>' : '');
 
@@ -304,6 +374,13 @@ class BrandedMail
             'phone' => setting('general.support_phone') ?: null,
             'account' => rescue(fn () => route('account.dashboard'), url('/'), false),
             'help' => rescue(fn () => route('help.index'), null, false),
+            // Centred link row under the logo (when switched on).
+            'menu' => array_filter([
+                __('mail.menu.shop') => rescue(fn () => route('shop'), url('/'), false),
+                __('mail.menu.tools') => rescue(fn () => route('tools.index'), null, false),
+                __('mail.menu.account') => rescue(fn () => route('account.dashboard'), null, false),
+                __('mail.menu.help') => rescue(fn () => route('help.index'), null, false),
+            ]),
         ];
     }
 }
