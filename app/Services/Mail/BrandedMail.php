@@ -28,7 +28,27 @@ class BrandedMail
         'banner' => 'Banner: indigo header band',
         'minimal' => 'Minimal: plain letter, no card',
         'receipt' => 'Receipt: narrow centred slip',
+        'colored' => 'Colored: brand purple background',
     ];
+
+    /** Alignment of the text and buttons inside the e-mail (any style). */
+    public const ALIGNS = ['left' => 'Left', 'center' => 'Center (text and buttons in the middle)'];
+
+    public static function alignOptions(): array
+    {
+        return collect(self::ALIGNS)->map(fn ($label) => __($label))->all();
+    }
+
+    public static function align(?string $align = null): string
+    {
+        foreach ([$align, setting('mail.template_align')] as $candidate) {
+            if (is_string($candidate) && isset(self::ALIGNS[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        return 'left';
+    }
 
     public static function styleOptions(): array
     {
@@ -48,9 +68,16 @@ class BrandedMail
     }
 
     /** Wrap body HTML in the branded layout. */
-    public static function wrap(string $body, ?string $preheader = null, ?string $title = null, ?string $style = null): string
+    public static function wrap(string $body, ?string $preheader = null, ?string $title = null, ?string $style = null, ?string $align = null): string
     {
+        $align = static::align($align);
+        // Button tables carry a marker: centred e-mails centre them, otherwise it is just removed.
+        $body = $align === 'center'
+            ? preg_replace('/<table role="presentation" data-sfbtn( cellpadding="0" cellspacing="0" border="0") style="margin:(\S+) \S+ (\S+)"/', '<table role="presentation" align="center"$1 style="margin:$2 auto $3"', $body)
+            : str_replace('<table role="presentation" data-sfbtn', '<table role="presentation"', $body);
+
         return view('mail.layouts.'.static::style($style), [
+            'align' => $align,
             'body' => new HtmlString($body),
             'preheader' => $preheader,
             'title' => $title ?: static::siteName(),
@@ -83,7 +110,7 @@ class BrandedMail
                 .e(__('mail.button_fallback', ['action' => $message->actionText])).'<br><a href="'.e($message->actionUrl).'" style="color:#771095;word-break:break-all">'.e($message->actionUrl).'</a></p>';
         }
 
-        return static::wrap($html, $message->viewData['preheader'] ?? null, $message->subject, $message->viewData['style'] ?? null);
+        return static::wrap($html, $message->viewData['preheader'] ?? null, $message->subject, $message->viewData['style'] ?? null, $message->viewData['align'] ?? null);
     }
 
     /** One paragraph. Htmlable lines are blocks (already safe HTML); text lines allow **bold**, `code` and [links](url). */
@@ -119,7 +146,7 @@ class BrandedMail
         };
         $small = $variant === 'drive';
 
-        return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:'.$margin.'"><tr><td style="border-radius:4px;background:'.$bg.'">'
+        return '<table role="presentation" data-sfbtn cellpadding="0" cellspacing="0" border="0" style="margin:'.$margin.'"><tr><td align="center" style="border-radius:4px;background:'.$bg.'">'
             .'<a href="'.e($url).'" target="_blank" style="display:inline-block;padding:'.($small ? '10px 16px' : '12px 22px').';border:1px solid '.$border.';border-radius:4px;background:'.$bg.';color:'.$fg.';font-family:'.e(self::FONT).';font-size:'.($small ? 14 : 15).'px;line-height:20px;font-weight:600;text-decoration:none">'
             .e($text).'</a></td></tr></table>';
     }
@@ -139,7 +166,7 @@ class BrandedMail
             default => 'background:#F6F3FB;border:1px solid #E4DCEF',
         };
 
-        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr><td style="'.$style.';border-radius:4px;padding:16px 18px">'.$inner.'</td></tr></table>';
+        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr><td align="left" style="'.$style.';border-radius:4px;padding:16px 18px;text-align:left">'.$inner.'</td></tr></table>';
     }
 
     /** Order lines with prices and the total. */
@@ -149,13 +176,13 @@ class BrandedMail
         $rows = '';
         foreach ($order->items as $item) {
             $name = e($item->name).($item->quantity > 1 ? ' <span style="color:#5E5679">× '.(int) $item->quantity.'</span>' : '');
-            $rows .= '<tr><td style="padding:10px 0;border-bottom:1px solid #E4DCEF;font-size:14px;line-height:21px;color:#1B1356">'.$name.'</td>'
+            $rows .= '<tr><td align="left" style="padding:10px 0;border-bottom:1px solid #E4DCEF;font-size:14px;line-height:21px;color:#1B1356;text-align:left">'.$name.'</td>'
                 .'<td align="right" style="padding:10px 0 10px 12px;border-bottom:1px solid #E4DCEF;font-size:14px;line-height:21px;color:#1B1356;white-space:nowrap">'.e(money($item->total, 'BDT', false)).'</td></tr>';
         }
         if ((float) $order->discount_total > 0) {
-            $rows .= '<tr><td style="padding:8px 0 0;font-size:14px;color:#13804A">'.e(__('mail.discount')).'</td><td align="right" style="padding:8px 0 0;font-size:14px;color:#13804A;white-space:nowrap">− '.e(money($order->discount_total, 'BDT', false)).'</td></tr>';
+            $rows .= '<tr><td align="left" style="padding:8px 0 0;font-size:14px;color:#13804A;text-align:left">'.e(__('mail.discount')).'</td><td align="right" style="padding:8px 0 0;font-size:14px;color:#13804A;white-space:nowrap">− '.e(money($order->discount_total, 'BDT', false)).'</td></tr>';
         }
-        $rows .= '<tr><td style="padding:10px 0 0;font-size:15px;font-weight:700;color:#1B1356">'.e(__('mail.total')).'</td><td align="right" style="padding:10px 0 0;font-size:15px;font-weight:700;color:#1B1356;white-space:nowrap">'.e(money($order->total, 'BDT', false)).'</td></tr>';
+        $rows .= '<tr><td align="left" style="padding:10px 0 0;font-size:15px;font-weight:700;color:#1B1356;text-align:left">'.e(__('mail.total')).'</td><td align="right" style="padding:10px 0 0;font-size:15px;font-weight:700;color:#1B1356;white-space:nowrap">'.e(money($order->total, 'BDT', false)).'</td></tr>';
 
         return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px">'.$rows.'</table>';
     }

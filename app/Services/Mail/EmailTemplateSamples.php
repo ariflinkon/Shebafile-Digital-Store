@@ -63,7 +63,8 @@ HTML,
                 ],
             ],
             'order_failed' => [
-                'style' => 'banner',
+                'style' => 'colored',
+                'align' => 'center',
                 'subject' => ['bn' => 'অর্ডার {order_number}-এর পেমেন্ট সম্পন্ন হয়নি', 'en' => 'Payment for order {order_number} did not go through'],
                 'preheader' => ['bn' => 'অর্ডার সংরক্ষিত আছে, এক ক্লিকে আবার পেমেন্ট করুন।', 'en' => 'Your order is saved. Retry the payment in one click.'],
                 'html' => [

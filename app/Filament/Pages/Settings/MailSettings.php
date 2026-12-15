@@ -114,6 +114,7 @@ class MailSettings extends SettingsPage
                 Radio::make('template_style')->label(__('Layout of order and account e-mails'))->options(BrandedMail::styleOptions())
                     ->default('classic')->columns(2)
                     ->helperText(__('Every store e-mail uses this layout. A template in Messaging → Order & account e-mails can choose another one.')),
+                Radio::make('template_align')->label(__('Text and buttons'))->options(BrandedMail::alignOptions())->default('left')->inline(),
             ]),
             Section::make(__('Sender'))->columns(3)->schema([
                 TextInput::make('from_address')->label(__('From address'))->email()->required()

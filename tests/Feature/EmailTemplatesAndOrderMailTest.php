@@ -179,7 +179,7 @@ class EmailTemplatesAndOrderMailTest extends TestCase
     public function test_layout_styles_store_default_and_per_template_override(): void
     {
         $order = $this->guestCheckout();
-        $marks = ['classic' => 'border-top:3px solid #771095', 'banner' => 'shebafile-logo-email-white.png', 'minimal' => 'max-width:560px', 'receipt' => '2px dashed #E4DCEF'];
+        $marks = ['classic' => 'border-top:3px solid #771095', 'banner' => 'shebafile-logo-email-white.png', 'minimal' => 'max-width:560px', 'receipt' => '2px dashed #E4DCEF', 'colored' => 'background:#771095'];
         foreach ($marks as $style => $mark) {
             app(Settings::class)->set('mail.template_style', $style);
             $html = BrandedMail::render((new OrderCancelled($order))->toMail(new AnonymousNotifiable));
@@ -192,6 +192,14 @@ class EmailTemplatesAndOrderMailTest extends TestCase
         $html = $this->sentHtml(fn () => Notification::route('mail', 'karim@example.com')->notifyNow(new OrderCancelled($order)));
         $this->assertStringContainsString('2px dashed #E4DCEF', $html);
         $this->assertSame('classic', BrandedMail::style('nope'));
+
+        // Centred: the body and the button tables are centred.
+        app(Settings::class)->set('mail.template_align', 'center');
+        $html = BrandedMail::render((new OrderFailed($order))->toMail(new AnonymousNotifiable));
+        $this->assertStringContainsString('text-align:center', $html);
+        $this->assertStringContainsString('<table role="presentation" align="center"', $html);
+        $this->assertStringContainsString('auto', $html);
+        $this->assertStringNotContainsString('data-sfbtn', $html);
     }
 
     public function test_admin_alert_uses_the_branded_layout(): void

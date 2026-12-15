@@ -4,10 +4,10 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6F3FB">
 <tr><td align="center" style="padding:28px 12px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
-<tr><td style="padding:0 4px 16px" align="left">
-<a href="{{ $brand['url'] }}" target="_blank" style="text-decoration:none"><img src="{{ $brand['logo'] }}" width="150" height="42" alt="{{ $brand['name'] }}" style="display:block;border:0;width:150px;height:auto;max-height:42px"></a>
+<tr><td style="padding:0 4px 16px" align="{{ $align }}">
+<a href="{{ $brand['url'] }}" target="_blank" style="text-decoration:none"><img src="{{ $brand['logo'] }}" width="150" height="42" alt="{{ $brand['name'] }}" style="display:block;border:0;width:150px;height:auto;max-height:42px{{ $align === 'center' ? ';margin:0 auto' : '' }}"></a>
 </td></tr>
-<tr><td style="background:#FFFFFF;border:1px solid #E4DCEF;border-top:3px solid #771095;border-radius:4px;padding:30px 32px;font-family:{{ $font }};font-size:15px;line-height:24px;color:#1B1356">
+<tr><td align="{{ $align }}" style="background:#FFFFFF;border:1px solid #E4DCEF;border-top:3px solid #771095;border-radius:4px;padding:30px 32px;font-family:{{ $font }};font-size:15px;line-height:24px;color:#1B1356;text-align:{{ $align }}">
 {!! $body !!}
 </td></tr>
 <tr><td style="padding:20px 8px 6px;font-family:{{ $font }};font-size:12px;line-height:19px;color:#5E5679" align="center">

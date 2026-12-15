@@ -75,8 +75,10 @@ class EmailTemplates
         if ($subject = $fill($template['subject'] ?? null)) {
             $mail->subject($subject);
         }
-        if (filled($template['style'] ?? null)) {
-            $mail->viewData['style'] = $template['style'];
+        foreach (['style', 'align'] as $option) {
+            if (filled($template[$option] ?? null)) {
+                $mail->viewData[$option] = $template[$option];
+            }
         }
         if ($preheader = $fill($template['preheader'] ?? null)) {
             $mail->viewData['preheader'] = $preheader;
@@ -86,7 +88,7 @@ class EmailTemplates
         if ($compiled !== '') {
             $html = EmailHtml::fill($compiled, $text, $blocks);
 
-            return EmailHtml::isDocument($html) ? $html : BrandedMail::wrap($html, $mail->viewData['preheader'] ?? null, $mail->subject, $template['style'] ?? null);
+            return EmailHtml::isDocument($html) ? $html : BrandedMail::wrap($html, $mail->viewData['preheader'] ?? null, $mail->subject, $template['style'] ?? null, $template['align'] ?? null);
         }
 
         if ($greeting = $fill($template['greeting'] ?? null)) {

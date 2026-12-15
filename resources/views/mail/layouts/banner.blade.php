@@ -11,7 +11,7 @@
 </tr></table>
 </td></tr>
 <tr><td style="height:4px;line-height:4px;font-size:4px;background:#771095">&nbsp;</td></tr>
-<tr><td style="padding:32px;font-family:{{ $font }};font-size:15px;line-height:24px;color:#1B1356">
+<tr><td align="{{ $align }}" style="padding:32px;font-family:{{ $font }};font-size:15px;line-height:24px;color:#1B1356;text-align:{{ $align }}">
 {!! $body !!}
 </td></tr>
 <tr><td style="background:#F6F3FB;border-top:1px solid #E4DCEF;border-radius:0 0 4px 4px;padding:20px 32px;font-family:{{ $font }};font-size:12px;line-height:19px;color:#5E5679" align="left">

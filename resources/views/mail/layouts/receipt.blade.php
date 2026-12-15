@@ -7,7 +7,7 @@
 <tr><td align="center" style="padding:26px 28px 20px;border-bottom:2px dashed #E4DCEF">
 <a href="{{ $brand['url'] }}" target="_blank" style="text-decoration:none"><img src="{{ $brand['logo'] }}" width="136" height="38" alt="{{ $brand['name'] }}" style="display:block;border:0;width:136px;height:auto;max-height:38px;margin:0 auto"></a>
 </td></tr>
-<tr><td style="padding:26px 28px;font-family:{{ $font }};font-size:15px;line-height:24px;color:#1B1356">
+<tr><td align="{{ $align }}" style="padding:26px 28px;font-family:{{ $font }};font-size:15px;line-height:24px;color:#1B1356;text-align:{{ $align }}">
 {!! $body !!}
 </td></tr>
 <tr><td align="center" style="padding:18px 28px 22px;border-top:2px dashed #E4DCEF;font-family:{{ $font }};font-size:12px;line-height:19px;color:#5E5679">
