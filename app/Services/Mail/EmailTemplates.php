@@ -130,8 +130,8 @@ class EmailTemplates
             'name' => $name ?: __('there'),
             'customer_email' => (string) ($notifiable->email ?? ''),
         ];
-        $text = array_merge($text, array_map('strval', method_exists($notification, 'templateVars') ? $notification->templateVars() : []));
-        $blocks = method_exists($notification, 'templateBlocks') ? array_map('strval', $notification->templateBlocks()) : [];
+        $text = array_merge($text, array_map('strval', $notification && method_exists($notification, 'templateVars') ? $notification->templateVars() : []));
+        $blocks = $notification && method_exists($notification, 'templateBlocks') ? array_map('strval', $notification->templateBlocks()) : [];
 
         return [$text, $blocks];
     }

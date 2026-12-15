@@ -2,6 +2,18 @@
 
 return [
     'friend' => 'there',
+    'email_link' => [
+        'default' => 'Open link',
+        'cart_url' => 'Finish my order',
+        'pay_url' => 'Pay now',
+        'order_url' => 'View order',
+        'downloads_url' => 'My downloads',
+        'review_url' => 'Write a review',
+        'product_url' => 'See the product',
+        'site_url' => 'Visit the store',
+        'set_password_url' => 'Set a new password',
+        'unsubscribe_url' => 'Unsubscribe',
+    ],
     'unsubscribe' => 'Unsubscribe',
     'unsubscribe_confirm' => 'Stop :channel offers to :email?',
     'unsubscribed' => 'Done. You will not get :channel offers from us any more.',

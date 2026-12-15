@@ -325,7 +325,7 @@ class BrandedMail
     }
 
     /** Login box: e-mail as username, the default password (while it is still the password) and the sign-in links. */
-    public static function credentials(string $email, ?string $password, string $loginUrl, ?string $setPasswordUrl = null): string
+    public static function credentials(string $email, ?string $password, string $loginUrl, ?string $setPasswordUrl = null, bool $ownPassword = false): string
     {
         $row = fn (string $label, string $value) => '<tr><td style="padding:4px 12px 4px 0;font-size:13px;line-height:20px;color:#5E5679;white-space:nowrap;vertical-align:top">'.e($label).'</td>'
             .'<td style="padding:4px 0;font-size:15px;line-height:20px;color:#1B1356;font-weight:600;word-break:break-all">'.$value.'</td></tr>';
@@ -336,10 +336,15 @@ class BrandedMail
             .'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px">'
             .$row(__('mail.login.username'), $copy(e($email)))
             .($password ? $row(__('mail.login.password'), $copy(e($password), true)) : '')
+            .($ownPassword ? $row(__('mail.login.password_label'), e(__('mail.login.own_password'))) : '')
             .'</table>'
-            .'<p style="margin:0 0 12px;font-size:13px;line-height:20px;color:#5E5679">'.e($password ? __('mail.login.note').' '.__('mail.login.copy_hint') : __('mail.login.note_no_password')).'</p>'
+            .'<p style="margin:0 0 12px;font-size:13px;line-height:20px;color:#5E5679">'.e(match (true) {
+                (bool) $password => __('mail.login.note').' '.__('mail.login.copy_hint'),
+                $ownPassword => __('mail.login.note_own'),
+                default => __('mail.login.note_no_password'),
+            }).'</p>'
             .'<a href="'.e($loginUrl).'" target="_blank" style="display:inline-block;margin:0 8px 6px 0;padding:9px 16px;border-radius:4px;background:#771095;border:1px solid #771095;color:#FFFFFF;font-size:14px;line-height:18px;font-weight:600;text-decoration:none">'.e(__('mail.login.sign_in')).'</a>'
-            .($setPasswordUrl ? '<a href="'.e($setPasswordUrl).'" target="_blank" style="display:inline-block;margin:0 0 6px;padding:9px 16px;border-radius:4px;background:#FFFFFF;border:1px solid #CDBFE0;color:#1B1356;font-size:14px;line-height:18px;font-weight:600;text-decoration:none">'.e(__('mail.login.set_password')).'</a>' : '');
+            .($setPasswordUrl ? '<a href="'.e($setPasswordUrl).'" target="_blank" style="display:inline-block;margin:0 0 6px;padding:9px 16px;border-radius:4px;background:#FFFFFF;border:1px solid #CDBFE0;color:#1B1356;font-size:14px;line-height:18px;font-weight:600;text-decoration:none">'.e(__($ownPassword ? 'mail.login.change_password' : 'mail.login.set_password')).'</a>' : '');
 
         return static::panel($inner, 'creds');
     }

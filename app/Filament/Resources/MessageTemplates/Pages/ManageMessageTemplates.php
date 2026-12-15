@@ -15,7 +15,7 @@ class ManageMessageTemplates extends ManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [CreateAction::make()->modalWidth('7xl')];
     }
 
     /** All / Email / WhatsApp / SMS, each with a live count. */

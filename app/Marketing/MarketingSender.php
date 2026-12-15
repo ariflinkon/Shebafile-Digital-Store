@@ -152,6 +152,7 @@ class MarketingSender
         ];
 
         if ($subject instanceof Order) {
+            $credentials = app(OrderCredentials::class);
             $product = $subject->items()->with('product')->first()?->product;
             $vars += [
                 'order_number' => $subject->number,
@@ -164,7 +165,9 @@ class MarketingSender
                 'order_url' => $link(route('order.received', ['order' => $subject->number, 'key' => $subject->order_key])),
                 // Account made at checkout: e-mail = username, plus the generated password while it is still in use.
                 'login_email' => $subject->user?->email ?? $subject->customer_email,
-                'default_password' => app(OrderCredentials::class)->defaultPassword($subject),
+                'default_password' => $password = $credentials->defaultPassword($subject),
+                'set_password_url' => $subject->user && $credentials->canSetPassword($subject, true) ? $credentials->setPasswordUrl($subject, true) : null,
+                'own_password' => ! $password && $subject->user?->hasPassword() && ! $subject->user->must_set_password,
             ];
         } elseif ($subject instanceof AbandonedCart) {
             $vars += [

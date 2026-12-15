@@ -2,6 +2,18 @@
 
 return [
     'friend' => 'বন্ধু',
+    'email_link' => [
+        'default' => 'লিংকটি খুলুন',
+        'cart_url' => 'অর্ডার শেষ করুন',
+        'pay_url' => 'এখনই পেমেন্ট করুন',
+        'order_url' => 'অর্ডার দেখুন',
+        'downloads_url' => 'আমার ডাউনলোড',
+        'review_url' => 'রিভিউ লিখুন',
+        'product_url' => 'পণ্যটি দেখুন',
+        'site_url' => 'স্টোরে যান',
+        'set_password_url' => 'নতুন পাসওয়ার্ড দিন',
+        'unsubscribe_url' => 'আর ইমেইল চাই না',
+    ],
     'unsubscribe' => 'আনসাবস্ক্রাইব',
     'unsubscribe_confirm' => ':email ঠিকানায় :channel অফার পাঠানো বন্ধ করবেন?',
     'unsubscribed' => 'হয়ে গেছে। আমরা আর :channel-এ অফার পাঠাব না।',

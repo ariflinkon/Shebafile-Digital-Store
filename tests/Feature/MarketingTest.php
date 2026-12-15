@@ -119,7 +119,7 @@ class MarketingTest extends TestCase
                 && str_contains($mail->bodyHtml, 'হ্যালো Rahim Uddin!') && str_contains($mail->bodyHtml, 'BACK10')
                 && str_contains($mail->bodyHtml, e(route('marketing.click', $message->token)))
                 && str_contains(urldecode($mail->bodyHtml), 'utm_campaign=auto-cart_abandoned')
-                && $mail->openPixel === route('marketing.open', $message->token)
+                && str_contains($mail->bodyHtml, e(route('marketing.open', $message->token)))
                 && str_contains((string) $mail->unsubscribeUrl, '/m/unsubscribe/')
                 && $click !== '';
         });

@@ -7,12 +7,12 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
 
+/** A marketing e-mail, already rendered in the branded layout (App\Marketing\MarketingEmailHtml). */
 class MarketingEmail extends Mailable
 {
     public function __construct(
         public string $subjectLine,
         public string $bodyHtml,
-        public string $openPixel,
         public ?string $unsubscribeUrl = null,
     ) {}
 
@@ -32,6 +32,6 @@ class MarketingEmail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'mail.marketing');
+        return new Content(htmlString: $this->bodyHtml);
     }
 }

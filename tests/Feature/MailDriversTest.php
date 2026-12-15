@@ -157,7 +157,7 @@ class MailDriversTest extends TestCase
         $this->assertSame('providers', MailSetup::marketingMailer());
 
         Mail::mailer(MailSetup::marketingMailer())->to('rina@example.com')->send(new MarketingEmail(
-            subjectLine: 'Eid offer', bodyHtml: '<p>20% off</p>', openPixel: 'https://shebafile.com/m/o/1', unsubscribeUrl: 'https://shebafile.com/m/unsubscribe/1',
+            subjectLine: 'Eid offer', bodyHtml: '<p>20% off</p>', unsubscribeUrl: 'https://shebafile.com/m/unsubscribe/1',
         ));
 
         Http::assertSent(fn (HttpRequest $r) => $r['headers']['List-Unsubscribe'] === '<https://shebafile.com/m/unsubscribe/1>'

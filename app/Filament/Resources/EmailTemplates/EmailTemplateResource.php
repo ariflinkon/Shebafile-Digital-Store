@@ -110,8 +110,8 @@ class EmailTemplateResource extends Resource
         ];
 
         return $schema->components([
-            Section::make()->columns(6)->schema([
-                Select::make('key')->label(__('E-mail'))->options(static::options())->required()->native(false)->live()
+            Section::make()->columnSpanFull()->columns(['default' => 1, 'sm' => 2, 'xl' => 4])->schema([
+                Select::make('key')->label(__('E-mail'))->options(static::options())->required()->native(false)->live()->columnSpan(['default' => 1, 'sm' => 2, 'xl' => 1])
                     ->rule(fn ($record) => Rule::unique('email_templates', 'key')->ignore($record)),
                 Select::make('style')->label(__('Layout style'))->options(BrandedMail::styleOptions())->native(false)->live()
                     ->placeholder(fn () => __('Store default (:style)', ['style' => BrandedMail::styleOptions()[BrandedMail::style()]])),
