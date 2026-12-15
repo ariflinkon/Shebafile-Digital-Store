@@ -44,13 +44,16 @@ class OrderDelivery extends Notification implements ShouldQueue
         $order = $this->order->loadMissing(['user', 'items']);
         $downloadsUrl = $delivery->downloadsUrl($order);
         $canSet = $order->user && $credentials->canSetPassword($order, viaMail: true);
+        $password = $canSet ? $credentials->defaultPassword($order) : null;
 
         return $this->parts = [
             'site' => BrandedMail::siteName(),
             'entitlements' => $delivery->entitlementsFor($order),
             'downloads_url' => $downloadsUrl,
             'can_set' => $canSet,
-            'password' => $canSet ? $credentials->defaultPassword($order) : null,
+            'password' => $password,
+            // The account already has a password of the customer's own choosing (not shown, never stored).
+            'own_password' => $canSet && ! $password && $order->user->hasPassword() && ! $order->user->must_set_password,
             'set_url' => $canSet ? $credentials->setPasswordUrl($order, viaMail: true) : null,
             'login_url' => route('login'),
             'email' => $order->user?->email ?: (string) $order->customer_email,
@@ -73,7 +76,7 @@ class OrderDelivery extends Notification implements ShouldQueue
 
         // 2. Account login: e-mail = username, the generated password while it is still the password.
         if ($p['can_set']) {
-            $mail->line(new HtmlString(BrandedMail::credentials($p['email'], $p['password'], $p['login_url'], $p['set_url'])));
+            $mail->line(new HtmlString(BrandedMail::credentials($p['email'], $p['password'], $p['login_url'], $p['set_url'], $p['own_password'])));
         } else {
             $mail->line(__('delivery.mail.account', ['url' => route('account.downloads')]));
         }
@@ -119,7 +122,7 @@ class OrderDelivery extends Notification implements ShouldQueue
             'product_list' => BrandedMail::productList($this->order),
             'drive_links' => BrandedMail::driveLinks($p['entitlements'], $p['downloads_url']),
             'downloads_button' => BrandedMail::button(__('delivery.mail.action'), $p['downloads_url']),
-            'credentials_box' => $p['can_set'] ? BrandedMail::credentials($p['email'], $p['password'], $p['login_url'], $p['set_url']) : '',
+            'credentials_box' => $p['can_set'] ? BrandedMail::credentials($p['email'], $p['password'], $p['login_url'], $p['set_url'], $p['own_password']) : '',
         ];
     }
 }

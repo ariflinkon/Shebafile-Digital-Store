@@ -18,6 +18,9 @@ class OrderCredentials
 {
     public const META_KEY = 'login_password';
 
+    /** Set when the password was given to an account that already existed: it is shown in the e-mail only. */
+    public const META_MAIL_ONLY = 'login_password_mail_only';
+
     /** Simple to type, meets Password::defaults() (8+ characters, letters and numbers), not guessable from the order. */
     public static function generate(): string
     {
@@ -29,12 +32,23 @@ class OrderCredentials
         return Crypt::encryptString($password);
     }
 
-    /** The generated password, while it is still the account's password. */
+    /**
+     * The generated password, while it is still the account's password. A later order of the same account (bought
+     * again before choosing a password) finds it on the order that made it.
+     */
     public function defaultPassword(Order $order): ?string
     {
         $user = $order->user;
+        if (! $user || ! $user->must_set_password || ! $user->hasPassword()) {
+            return null;
+        }
         $sealed = ((array) $order->meta)[self::META_KEY] ?? null;
-        if (! $user || ! $user->must_set_password || ! is_string($sealed) || ! $user->hasPassword()) {
+        if (! is_string($sealed)) {
+            $sealed = Order::query()->where('user_id', $user->id)->whereKeyNot($order->getKey())
+                ->where('meta', 'like', '%'.self::META_KEY.'%')->latest('id')->get()
+                ->map(fn (Order $o) => ((array) $o->meta)[self::META_KEY] ?? null)->first(fn ($v) => is_string($v));
+        }
+        if (! is_string($sealed)) {
             return null;
         }
         try {
@@ -47,9 +61,10 @@ class OrderCredentials
     }
 
     /**
-     * The order's customer may set a password from this link. On the thank-you page ($viaMail = false) only accounts
-     * made by this checkout qualify; a link e-mailed to the address ($viaMail = true) also serves older accounts
-     * that never had a password, because opening that e-mail proves the address.
+     * The order's customer may set a password from this link. On the thank-you page ($viaMail = false) only an
+     * account made by this very checkout qualifies (anyone can type an e-mail address at checkout). A link e-mailed
+     * to the address ($viaMail = true) serves every account of that address, because opening that e-mail proves it:
+     * one click to change the password.
      */
     public function canSetPassword(Order $order, bool $viaMail): bool
     {
@@ -57,8 +72,12 @@ class OrderCredentials
         if (! $user || $user->status !== User::STATUS_ACTIVE || mb_strtolower($user->email) !== mb_strtolower((string) $order->customer_email)) {
             return false;
         }
+        if ($viaMail) {
+            return true;
+        }
+        $meta = (array) $order->meta;
 
-        return $user->must_set_password || ($viaMail && ! $user->hasPassword());
+        return $user->must_set_password && is_string($meta[self::META_KEY] ?? null) && empty($meta[self::META_MAIL_ONLY]);
     }
 
     /** Signed link to the "set your password" page of this order. */

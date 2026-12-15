@@ -62,15 +62,16 @@
             </details>
             @php($footerTools = \App\Services\Tools\ToolService::featured())
             @if ($footerTools)
-                <details class="fg fg-t ftools" open>
-                    <summary><h4>{{ __('tools.footer') }}</h4><x-ico n="down"/></summary>
+                {{-- Tools: always open; on phones a card of icon tiles. --}}
+                <div class="fg-t ftools">
+                    <h4>{{ __('tools.footer') }}</h4>
                     <ul>
                         @foreach ($footerTools as $ft)
-                            <li><a href="{{ route('tools.show', $ft['slug']) }}"><x-ico n="right"/>{{ t($ft['name']) }}</a></li>
+                            <li><a href="{{ route('tools.show', $ft['slug']) }}"><x-ico n="right" class="fta"/><span class="fti">@include('partials.store.tool-icon', ['card' => $ft])</span><span>{{ t($ft['name']) }}</span></a></li>
                         @endforeach
-                        <li><a href="{{ route('tools.index') }}"><x-ico n="right"/>{{ __('tools.footer_all') }}</a></li>
                     </ul>
-                </details>
+                    <a class="fall" href="{{ route('tools.index') }}"><x-ico n="right"/>{{ __('tools.footer_all') }}</a>
+                </div>
             @endif
             <div class="fbrand">
                 <a class="flogo" href="{{ route('home') }}"><img src="/brand/shebafile-logo-white.webp" width="653" height="177" alt="ShebaFile" loading="lazy"></a>

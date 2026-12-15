@@ -1593,6 +1593,9 @@ html[style*="--barh"] .sptoast,html[style*="--barh"] .pop-slide{bottom:calc(16px
 .taccess .ic{color:var(--ico)}
 .tdesc{max-width:860px;margin-top:22px;color:var(--tx)}
 .ftools{margin-top:0}
+.ftools .fti{display:none}.ftools ul{margin-bottom:9px}
+.ftools .fall{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin:0 0 26px}
+.ftools .fall .ic{width:14px;height:14px;opacity:.85}.ftools .fall:hover{color:#fff;text-decoration:underline}
 @media print{.hdr,.ft,.ph .bc,.sec-h,.tools,.taccess .btn,.tdesc,.tlock{display:none!important}.tool{box-shadow:none;border:0;padding:0;max-width:none}.tscroll{max-height:none;overflow:visible;border:0}}
 /* Product image shape (Products → Media): 10:7 by default, 4:3 when chosen */
 .ratio-10-7,.pim.ratio-10-7,.pv img.ratio-10-7,.gal img.big.ratio-10-7,.noimg.ratio-10-7{aspect-ratio:10/7}
@@ -1748,6 +1751,18 @@ dialog.texpm .tnote .ic{width:16px;height:16px;color:var(--ok)}
   .fg ul{grid-template-columns:1fr 1fr;gap:2px 16px;margin:-4px 0 16px}
   .fg li a{font-size:14px;font-weight:500;padding:8px 0;color:#D9D1F2;line-height:1.35}
   .fg li a .ic{display:none}
+  .ftools{margin:24px 0 0;padding:18px 16px 16px;border:1px solid #ffffff1f;border-radius:4px;background:linear-gradient(155deg,#2B1C70 0%,#1B1356 70%)}
+  .ftools h4{margin:0 0 14px;font-size:16px}
+  .ftools ul{grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+  .ftools li a{flex-direction:column;align-items:flex-start;gap:10px;height:100%;padding:12px;border:1px solid #ffffff1a;border-radius:4px;background:#ffffff0b;color:#fff;font-size:13.5px;line-height:1.35}
+  .ftools li a:hover{text-decoration:none;border-color:#ffffff40}
+  .ftools .fta{display:none}
+  .ftools .fti{display:grid;place-items:center;width:36px;height:36px;border-radius:4px;background:#771095;color:#fff}
+  .ftools .fti .ic,.ftools .fti img{width:20px;height:20px;opacity:1;color:#fff}
+  .ftools li:last-child:nth-child(odd){grid-column:1/-1}
+  .ftools li:last-child:nth-child(odd) a{flex-direction:row;align-items:center}
+  .ftools .fall{justify-content:center;margin:0;padding:11px 14px;border-radius:4px;background:#fff;color:#1B1356;font-size:14px;font-weight:700}
+  .ftools .fall .ic{order:1;opacity:1}.ftools .fall:hover{color:#1B1356;text-decoration:none}
   .ft .epsf{border-top:0;margin-top:26px;padding-top:0}
   .ft .bot{flex-direction:column;align-items:center;text-align:center;gap:8px;font-size:13px;font-weight:600;color:#BFB4E6;margin-top:18px}
   .ft .bot .legal{justify-content:center}

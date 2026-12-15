@@ -3,16 +3,18 @@
 namespace App\Marketing\Channels;
 
 use App\Mail\MarketingEmail;
-use App\Marketing\Links;
+use App\Marketing\MarketingEmailHtml;
 use App\Models\EmailLog;
 use App\Models\MarketingMessage;
 use App\Models\MessageTemplate;
 use App\Services\Mail\MailSetup;
-use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
-/** Marketing e-mail with open pixel, click tracking, UTM tags and one-click unsubscribe (through the marketing mail driver). */
+/**
+ * Marketing e-mail in the branded layout, with open pixel, click tracking, UTM tags and one-click unsubscribe
+ * (through the marketing mail driver).
+ */
 class EmailChannel implements Channel
 {
     public function available(): bool
@@ -22,15 +24,12 @@ class EmailChannel implements Channel
 
     public function send(MarketingMessage $message, MessageTemplate $template, array $content, array $vars): array
     {
-        $html = (string) Markdown::parse($content['body']);
-        $html = Links::trackClicks($html, $message);
-
         $subject = $content['subject'] ?: t(setting('general.site_name'));
+        $html = MarketingEmailHtml::render($template, $vars, $subject, $message);
         try {
             Mail::mailer(MailSetup::marketingMailer())->to($message->recipient)->send(new MarketingEmail(
                 subjectLine: $subject,
                 bodyHtml: $html,
-                openPixel: route('marketing.open', $message->token),
                 unsubscribeUrl: $vars['unsubscribe_url'] ?? null,
             ));
         } catch (Throwable $e) {

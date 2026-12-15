@@ -31,6 +31,8 @@ class CheckoutService
     /** Plain generated password of an account made during this placeOrder() call (never stored as is). */
     protected ?string $generatedPassword = null;
 
+    protected bool $passwordMailOnly = false;
+
     public function __construct(protected Cart $cart, protected CouponValidator $coupons) {}
 
     /**
@@ -73,7 +75,9 @@ class CheckoutService
         $total = round($total - $giftAmount, 2);
 
         $this->generatedPassword = null;
+        $this->passwordMailOnly = false;
         $customer = $user ?? $this->customerFor($email, $data);
+        $this->givePasswordTo($customer);
         $affiliate = app(AffiliateService::class)->attribute($request, $coupon, $email, $customer);
         $currency = app(CurrencyManager::class);
         $displayCurrency = $currency->current();
@@ -128,6 +132,7 @@ class CheckoutService
                     'fields' => $data['custom_fields'] ?? null,
                     // Generated sign-in password of an account made by this checkout (encrypted, removed once changed).
                     OrderCredentials::META_KEY => $password ? OrderCredentials::encrypt($password) : null,
+                    OrderCredentials::META_MAIL_ONLY => $password && $this->passwordMailOnly ? true : null,
                 ]),
             ]);
 
@@ -228,6 +233,21 @@ class CheckoutService
         $user->assignRole('customer');
 
         return $user;
+    }
+
+    /**
+     * Every order e-mail carries sign-in details. An existing account that has no password yet (imported customers,
+     * Google/Facebook sign-ins) gets a generated one too; it goes only to the e-mail address, never to the
+     * thank-you page, because whoever typed the address at checkout may not own it.
+     */
+    protected function givePasswordTo(?User $customer): void
+    {
+        if (! $customer || $this->generatedPassword || $customer->hasPassword() || $customer->status !== User::STATUS_ACTIVE) {
+            return;
+        }
+        $this->generatedPassword = OrderCredentials::generate();
+        $this->passwordMailOnly = true;
+        $customer->forceFill(['password' => $this->generatedPassword, 'must_set_password' => true])->save();
     }
 
     protected function deviceType(string $ua): string
