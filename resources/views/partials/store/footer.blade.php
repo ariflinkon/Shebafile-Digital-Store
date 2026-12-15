@@ -14,8 +14,9 @@
 <footer class="ft">
     <div class="wrap">
         <div class="ftg">
-            <div>
-                <h4>{{ $m1['title'] ?: __('store.footer.products') }}</h4>
+            {{-- Link groups: open columns on larger screens, folding sections on phones (store.js). --}}
+            <details class="fg fg-p" open>
+                <summary><h4>{{ $m1['title'] ?: __('store.footer.products') }}</h4><x-ico n="down"/></summary>
                 <ul>
                     @if ($m1['items'])
                         @include('partials.store.footer-links', ['items' => $m1['items']])
@@ -28,9 +29,9 @@
                         <li><a href="{{ route('tools.index') }}"><x-ico n="right"/>{{ __('store.tools.menu') }}</a></li>
                     @endif
                 </ul>
-            </div>
-            <div>
-                <h4>{{ $m2['title'] ?: __('store.footer.support') }}</h4>
+            </details>
+            <details class="fg fg-s" open>
+                <summary><h4>{{ $m2['title'] ?: __('store.footer.support') }}</h4><x-ico n="down"/></summary>
                 <ul>
                     @if ($m2['items'])
                         @include('partials.store.footer-links', ['items' => $m2['items']])
@@ -43,9 +44,9 @@
                         @if (feature('blog') && Route::has('blog.index'))<li><a href="{{ route('blog.index') }}"><x-ico n="right"/>{{ __('content.blog.title') }}</a></li>@endif
                     @endif
                 </ul>
-            </div>
-            <div>
-                <h4>{{ $m3['title'] ?: __('store.footer.account') }}</h4>
+            </details>
+            <details class="fg fg-a" open>
+                <summary><h4>{{ $m3['title'] ?: __('store.footer.account') }}</h4><x-ico n="down"/></summary>
                 <ul>
                     @auth('web')
                         <li><a href="{{ route('account.dashboard') }}"><x-ico n="right"/>{{ __('store.account') }}</a></li>
@@ -58,20 +59,20 @@
                     @include('partials.store.footer-links', ['items' => $m3['items']])
                     @if ($terms && ! $mb['items'])<li><a href="{{ $terms }}"><x-ico n="right"/>{{ __('store.footer.terms') }}</a></li>@endif
                 </ul>
-                @php($footerTools = \App\Services\Tools\ToolService::featured())
-                @if ($footerTools)
-                    <div class="ftools">
-                        <h4>{{ __('tools.footer') }}</h4>
-                        <ul>
-                            @foreach ($footerTools as $ft)
-                                <li><a href="{{ route('tools.show', $ft['slug']) }}"><x-ico n="right"/>{{ t($ft['name']) }}</a></li>
-                            @endforeach
-                            <li><a href="{{ route('tools.index') }}"><x-ico n="right"/>{{ __('tools.footer_all') }}</a></li>
-                        </ul>
-                    </div>
-                @endif
-            </div>
-            <div>
+            </details>
+            @php($footerTools = \App\Services\Tools\ToolService::featured())
+            @if ($footerTools)
+                <details class="fg fg-t ftools" open>
+                    <summary><h4>{{ __('tools.footer') }}</h4><x-ico n="down"/></summary>
+                    <ul>
+                        @foreach ($footerTools as $ft)
+                            <li><a href="{{ route('tools.show', $ft['slug']) }}"><x-ico n="right"/>{{ t($ft['name']) }}</a></li>
+                        @endforeach
+                        <li><a href="{{ route('tools.index') }}"><x-ico n="right"/>{{ __('tools.footer_all') }}</a></li>
+                    </ul>
+                </details>
+            @endif
+            <div class="fbrand">
                 <a class="flogo" href="{{ route('home') }}"><img src="/brand/shebafile-logo-white.webp" width="653" height="177" alt="ShebaFile" loading="lazy"></a>
                 <p class="fnote">{{ __('store.footer.newsletter') }}</p>
                 <form class="nl" method="post" action="{{ route('newsletter.subscribe') }}" data-ajax>

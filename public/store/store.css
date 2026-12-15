@@ -776,7 +776,7 @@ img.img-broken{visibility:hidden}
 /* mobile: stepper labels keep their full width and scroll */
 @media(max-width:520px){.stepper{grid-template-columns:repeat(var(--n,5),max-content)}.stepper button{overflow:visible;min-width:max-content}}
 /* mobile footer: brand + newsletter column spans the full width */
-@media(max-width:860px){.ftg>div:last-child{grid-column:1/-1}}
+/* (mobile footer layout: see "Footer v2" below) */
 
 /* listings */
 .cattabs a{display:flex;align-items:center;gap:9px;height:46px;padding:0 14px;border-radius:var(--r);border:1px solid #ffffff2e;background:#ffffff10;color:#fff;font-weight:600;font-size:15px;white-space:nowrap}
@@ -1592,7 +1592,7 @@ html[style*="--barh"] .sptoast,html[style*="--barh"] .pop-slide{bottom:calc(16px
 .taccess>span{display:flex;gap:8px;align-items:center}
 .taccess .ic{color:var(--ico)}
 .tdesc{max-width:860px;margin-top:22px;color:var(--tx)}
-.ftools{margin-top:26px}
+.ftools{margin-top:0}
 @media print{.hdr,.ft,.ph .bc,.sec-h,.tools,.taccess .btn,.tdesc,.tlock{display:none!important}.tool{box-shadow:none;border:0;padding:0;max-width:none}.tscroll{max-height:none;overflow:visible;border:0}}
 /* Product image shape (Products → Media): 10:7 by default, 4:3 when chosen */
 .ratio-10-7,.pim.ratio-10-7,.pv img.ratio-10-7,.gal img.big.ratio-10-7,.noimg.ratio-10-7{aspect-ratio:10/7}
@@ -1722,3 +1722,33 @@ dialog.texpm .tnote .ic{width:16px;height:16px;color:var(--ok)}
 .creds dd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .cpy{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--link);font:600 12.5px/1.4 inherit;cursor:pointer}
 .cpy:hover{border-color:var(--link)}.cpy .ic{width:14px;height:14px}
+/* Footer v2: grid areas; on phones the brand block leads and link groups fold (store.js keeps them open on wider screens) */
+.ftg{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"p s a b" "p s t b";row-gap:0}
+.fg-p{grid-area:p}.fg-s{grid-area:s}.fg-a{grid-area:a}.fg-t{grid-area:t}.fbrand{grid-area:b}
+.fg>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:default}
+.fg>summary::-webkit-details-marker{display:none}
+.fg>summary .ic{display:none}
+@media(min-width:761px) and (max-width:860px){.ftg{grid-template-columns:1fr 1fr;grid-template-areas:"p s" "a t" "b b";column-gap:30px}}
+@media(max-width:760px){
+  .ft{padding-top:38px}
+  .ftg{grid-template-columns:1fr;grid-template-areas:"b" "p" "s" "a" "t";gap:0}
+  .fbrand{text-align:center;padding:0 4px 28px;margin-bottom:6px;border-bottom:1px solid #ffffff1c}
+  .fbrand .flogo{width:150px;margin:0 auto 14px}
+  .fbrand .fnote{font-size:14px;max-width:30em;margin:0 auto 12px}
+  .fbrand .nl{max-width:440px;margin:0 auto}
+  .fbrand .fh{margin-top:24px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#BFB4E6}
+  .fbrand .soc{justify-content:center;gap:10px;margin-top:12px}
+  .fbrand .soc a{width:40px;height:40px;background:#ffffff14;color:#fff;border:1px solid #ffffff24}
+  .fbrand .fmail{margin-top:14px;font-size:13px}
+  .fg{border-bottom:1px solid #ffffff1c}
+  .fg>summary{cursor:pointer;padding:15px 2px;min-height:54px;-webkit-tap-highlight-color:transparent}
+  .fg>summary h4{margin:0;font-size:16px;letter-spacing:.01em}
+  .fg>summary .ic{display:block;flex:none;width:18px;height:18px;opacity:.75;transition:transform .2s}
+  .fg[open]>summary .ic{transform:rotate(180deg)}
+  .fg ul{grid-template-columns:1fr 1fr;gap:2px 16px;margin:-4px 0 16px}
+  .fg li a{font-size:14px;font-weight:500;padding:8px 0;color:#D9D1F2;line-height:1.35}
+  .fg li a .ic{display:none}
+  .ft .epsf{border-top:0;margin-top:26px;padding-top:0}
+  .ft .bot{flex-direction:column;align-items:center;text-align:center;gap:8px;font-size:13px;font-weight:600;color:#BFB4E6;margin-top:18px}
+  .ft .bot .legal{justify-content:center}
+}

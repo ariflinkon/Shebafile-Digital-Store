@@ -369,6 +369,12 @@
   });
 
   /* ── Copy buttons (licence keys, referral links, gift card codes) ── */
+  // Footer: link groups fold on phones and stay open on wider screens.
+  const fmq = matchMedia('(max-width:760px)');
+  const fsync = () => $$('.ft details.fg').forEach(d => { d.open = !fmq.matches; });
+  fsync(); fmq.addEventListener?.('change', fsync);
+  $$('.ft details.fg > summary').forEach(s => s.addEventListener('click', e => { if (!fmq.matches) e.preventDefault(); }));
+
   // Checkout + product page: recent orders, five shown, "Show more" opens the rest.
   $$('[data-recent-more]').forEach(b => {
     const label = $('span', b), more = label.textContent;

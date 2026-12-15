@@ -178,7 +178,7 @@ class ToolsTest extends TestCase
 
     public function test_footer_lists_featured_tools(): void
     {
-        $this->get('/')->assertOk()->assertSee('class="ftools"', false)->assertSee(route('tools.show', 'construction-cost'), false)
+        $this->get('/')->assertOk()->assertSee('ftools"', false)->assertSee(route('tools.show', 'construction-cost'), false)
             ->assertSee(__('tools.footer_all'));
     }
 
