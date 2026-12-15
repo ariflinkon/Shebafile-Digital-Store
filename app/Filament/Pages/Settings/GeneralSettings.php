@@ -70,6 +70,8 @@ class GeneralSettings extends SettingsPage
                     ->placeholder('owner@shebafile.com')->nestedRecursiveRules(['email'])
                     ->helperText(__('Every paid order is e-mailed here. Leave empty for the bell only.')),
                 Toggle::make('new_order_bell')->label(__('Show new orders in the admin bell (staff who can see orders)')),
+                Toggle::make('order_status_emails')->label(__('E-mail customers when an order is cancelled or its payment fails'))
+                    ->helperText(__('The wording is in Messaging → Order & account e-mails.')),
             ]),
             Section::make(__('Maintenance mode'))->schema([
                 Toggle::make('maintenance')->label(__('Show the maintenance page to visitors'))

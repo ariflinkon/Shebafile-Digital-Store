@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Notifications\OrderCancelled;
+use App\Notifications\OrderFailed;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\Delivery\DeliveryService;
 use App\Services\GiftCards\GiftCardService;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -99,6 +102,11 @@ class Order extends Model
                 }
                 if (in_array($order->status, ['refunded', 'cancelled'], true) && $order->created_via !== 'import') {
                     webhook('order.'.$order->status, fn () => Payloads::order($order));
+                }
+                // Cancelled / payment failed: tell the customer (queued), with a retry button for failed payments.
+                if ($order->status !== 'refunded' && $order->created_via !== 'import' && filled($order->customer_email) && setting('general.order_status_emails', true)) {
+                    Notification::route('mail', [$order->customer_email => $order->customer_name ?: $order->customer_email])
+                        ->notify($order->status === 'failed' ? new OrderFailed($order) : new OrderCancelled($order));
                 }
             }
         });

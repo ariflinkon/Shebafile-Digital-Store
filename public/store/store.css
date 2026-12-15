@@ -776,7 +776,7 @@ img.img-broken{visibility:hidden}
 /* mobile: stepper labels keep their full width and scroll */
 @media(max-width:520px){.stepper{grid-template-columns:repeat(var(--n,5),max-content)}.stepper button{overflow:visible;min-width:max-content}}
 /* mobile footer: brand + newsletter column spans the full width */
-@media(max-width:860px){.ftg>div:last-child{grid-column:1/-1}}
+/* (mobile footer layout: see "Footer v2" below) */
 
 /* listings */
 .cattabs a{display:flex;align-items:center;gap:9px;height:46px;padding:0 14px;border-radius:var(--r);border:1px solid #ffffff2e;background:#ffffff10;color:#fff;font-weight:600;font-size:15px;white-space:nowrap}
@@ -1564,6 +1564,9 @@ html[style*="--barh"] .sptoast,html[style*="--barh"] .pop-slide{bottom:calc(16px
 .rat{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
 .recent-more{margin-top:12px}.recent-more[aria-expanded=true] .ic{transform:rotate(180deg)}
 @media(max-width:760px){.recent{padding:14px}.recent-l li{grid-template-columns:36px minmax(0,1fr) auto;row-gap:4px}.ritem{grid-column:2/-1;grid-row:2}.rat{grid-column:2/-1;grid-row:3;text-align:left}}
+/* Narrow columns (product page main column): item moves under the name */
+.recent{container-type:inline-size}
+@container (max-width:640px){.recent-l li{grid-template-columns:36px minmax(0,1fr) auto auto;row-gap:2px}.rav{grid-row:1/3}.ritem{grid-column:2/3;grid-row:2;font-size:13px;color:var(--mute)}}
 /* Tools: Pro badge, sign-in gate, locked details, buy options, unlocked bar, footer tools */
 .tbadge{display:inline-flex;align-items:center;vertical-align:middle;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:var(--r);background:color-mix(in srgb,var(--pur) 12%,transparent);color:var(--link);margin-left:6px}
 .ph h1 .tbadge{font-size:12px;background:#ffffff22;color:#fff}
@@ -1589,7 +1592,7 @@ html[style*="--barh"] .sptoast,html[style*="--barh"] .pop-slide{bottom:calc(16px
 .taccess>span{display:flex;gap:8px;align-items:center}
 .taccess .ic{color:var(--ico)}
 .tdesc{max-width:860px;margin-top:22px;color:var(--tx)}
-.ftools{margin-top:26px}
+.ftools{margin-top:0}
 @media print{.hdr,.ft,.ph .bc,.sec-h,.tools,.taccess .btn,.tdesc,.tlock{display:none!important}.tool{box-shadow:none;border:0;padding:0;max-width:none}.tscroll{max-height:none;overflow:visible;border:0}}
 /* Product image shape (Products → Media): 10:7 by default, 4:3 when chosen */
 .ratio-10-7,.pim.ratio-10-7,.pv img.ratio-10-7,.gal img.big.ratio-10-7,.noimg.ratio-10-7{aspect-ratio:10/7}
@@ -1711,3 +1714,41 @@ dialog.texpm .tnote .ic{width:16px;height:16px;color:var(--ok)}
 .paybadge img{height:28px;width:auto;max-width:100%}
 .paybadge small{font-size:12.5px;font-weight:700;color:var(--mute)}
 @media(min-width:901px){.tpl-compact-express{grid-template-columns:minmax(0,1fr) 360px}}
+/* Thank-you page: set a password inline */
+.claim-pw{align-items:start;grid-template-columns:auto minmax(0,1fr)}.claim-pw>.ic{margin-top:2px}
+.setpw-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:10px 12px;align-items:end;margin-top:14px}
+.setpw-in .fld{margin:0}.setpw-in small{grid-column:1/-1;font-size:13px}
+@media(max-width:700px){.claim-pw{grid-template-columns:1fr}.setpw-in{grid-template-columns:1fr}}
+.creds dd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.cpy{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--link);font:600 12.5px/1.4 inherit;cursor:pointer}
+.cpy:hover{border-color:var(--link)}.cpy .ic{width:14px;height:14px}
+/* Footer v2: grid areas; on phones the brand block leads and link groups fold (store.js keeps them open on wider screens) */
+.ftg{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"p s a b" "p s t b";row-gap:0}
+.fg-p{grid-area:p}.fg-s{grid-area:s}.fg-a{grid-area:a}.fg-t{grid-area:t}.fbrand{grid-area:b}
+.fg>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:default}
+.fg>summary::-webkit-details-marker{display:none}
+.fg>summary .ic{display:none}
+@media(min-width:761px) and (max-width:860px){.ftg{grid-template-columns:1fr 1fr;grid-template-areas:"p s" "a t" "b b";column-gap:30px}}
+@media(max-width:760px){
+  .ft{padding-top:38px}
+  .ftg{grid-template-columns:1fr;grid-template-areas:"b" "p" "s" "a" "t";gap:0}
+  .fbrand{text-align:center;padding:0 4px 28px;margin-bottom:6px;border-bottom:1px solid #ffffff1c}
+  .fbrand .flogo{width:150px;margin:0 auto 14px}
+  .fbrand .fnote{font-size:14px;max-width:30em;margin:0 auto 12px}
+  .fbrand .nl{max-width:440px;margin:0 auto}
+  .fbrand .fh{margin-top:24px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#BFB4E6}
+  .fbrand .soc{justify-content:center;gap:10px;margin-top:12px}
+  .fbrand .soc a{width:40px;height:40px;background:#ffffff14;color:#fff;border:1px solid #ffffff24}
+  .fbrand .fmail{margin-top:14px;font-size:13px}
+  .fg{border-bottom:1px solid #ffffff1c}
+  .fg>summary{cursor:pointer;padding:15px 2px;min-height:54px;-webkit-tap-highlight-color:transparent}
+  .fg>summary h4{margin:0;font-size:16px;letter-spacing:.01em}
+  .fg>summary .ic{display:block;flex:none;width:18px;height:18px;opacity:.75;transition:transform .2s}
+  .fg[open]>summary .ic{transform:rotate(180deg)}
+  .fg ul{grid-template-columns:1fr 1fr;gap:2px 16px;margin:-4px 0 16px}
+  .fg li a{font-size:14px;font-weight:500;padding:8px 0;color:#D9D1F2;line-height:1.35}
+  .fg li a .ic{display:none}
+  .ft .epsf{border-top:0;margin-top:26px;padding-top:0}
+  .ft .bot{flex-direction:column;align-items:center;text-align:center;gap:8px;font-size:13px;font-weight:600;color:#BFB4E6;margin-top:18px}
+  .ft .bot .legal{justify-content:center}
+}

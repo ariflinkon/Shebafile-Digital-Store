@@ -52,19 +52,36 @@
             @php($credentials = app(\App\Services\Auth\OrderCredentials::class))
             @if ($order->user && ! auth('web')->check() && $credentials->canSetPassword($order, false))
                 @php($defaultPassword = $credentials->defaultPassword($order))
-                <div class="claim">
+                {{-- Set a password right here: no e-mail check and no old password, the signed order link is the proof. --}}
+                <div class="claim claim-pw" id="set-password">
                     <x-ico n="user" class="two"/>
                     <div>
                         <b>{{ __('store.flow.claim_title') }}</b>
                         <p class="muted">{{ __('checkout.received.claim_account') }}</p>
                         @if ($defaultPassword)
                             <dl class="creds">
-                                <div><dt>{{ __('account.set_password.username') }}</dt><dd>{{ $order->user->email }}</dd></div>
-                                <div><dt>{{ __('account.set_password.default') }}</dt><dd><code>{{ $defaultPassword }}</code></dd></div>
+                                <div><dt>{{ __('account.set_password.username') }}</dt><dd><span>{{ $order->user->email }}</span>
+                                    <button type="button" class="cpy" data-copy="{{ $order->user->email }}" data-done="{{ __('store.copied') }}" aria-label="{{ __('store.copy') }}: {{ __('account.set_password.username') }}"><x-ico n="copy"/>{{ __('store.copy') }}</button></dd></div>
+                                <div><dt>{{ __('account.set_password.default') }}</dt><dd><code>{{ $defaultPassword }}</code>
+                                    <button type="button" class="cpy" data-copy="{{ $defaultPassword }}" data-done="{{ __('store.copied') }}" aria-label="{{ __('store.copy') }}: {{ __('account.set_password.default') }}"><x-ico n="copy"/>{{ __('store.copy') }}</button></dd></div>
                             </dl>
+                            <p class="muted small mt-s">{{ __('checkout.received.claim_skip') }}</p>
                         @endif
+                        <form method="post" action="{{ $credentials->setPasswordUrl($order) }}" class="setpw-in" data-once>
+                            @csrf
+                            <input type="email" value="{{ $order->user->email }}" autocomplete="username" hidden readonly>
+                            <div class="fld">
+                                <label class="l" for="rp-password">{{ __('account.profile.new_password') }}</label>
+                                <input class="f" id="rp-password" type="password" name="password" required minlength="8" autocomplete="new-password">
+                            </div>
+                            <div class="fld">
+                                <label class="l" for="rp-password2">{{ __('account.register.password_confirmation') }}</label>
+                                <input class="f" id="rp-password2" type="password" name="password_confirmation" required minlength="8" autocomplete="new-password">
+                            </div>
+                            <button class="btn" type="submit"><x-ico n="lock"/>{{ __('account.set_password.inline_submit') }}</button>
+                            <small class="muted">{{ __('account.set_password.rule') }}</small>
+                        </form>
                     </div>
-                    <a class="btn" href="{{ $credentials->setPasswordUrl($order) }}">{{ __('store.flow.claim_cta') }}</a>
                 </div>
             @endif
         @endif

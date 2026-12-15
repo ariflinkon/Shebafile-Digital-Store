@@ -82,6 +82,31 @@ class MediaLibrary
         return $this->register($path, $original, $userId);
     }
 
+    /**
+     * Index files a form saved straight to the disk (product thumbnail, gallery, sample …) so they can be picked
+     * from the library next time. Paths already indexed, remote URLs and missing files are skipped.
+     *
+     * @param  iterable<string|null>  $paths
+     */
+    public function registerMissing(iterable $paths, ?int $userId = null): int
+    {
+        $paths = collect($paths)->filter(fn ($p) => is_string($p) && $p !== '' && ! str_contains($p, '://') && ! str_contains($p, '..'))
+            ->filter(fn ($p) => ! in_array(explode('/', $p)[0], self::SKIP_DIRS, true) && self::allowed($p))->unique()->values();
+        if ($paths->isEmpty()) {
+            return 0;
+        }
+        $known = MediaItem::withTrashed()->where('disk', self::DISK)->whereIn('path', $paths)->pluck('path')->all();
+        $added = 0;
+        foreach ($paths->diff($known) as $path) {
+            if (Storage::disk(self::DISK)->exists($path)) {
+                $this->register($path, null, $userId);
+                $added++;
+            }
+        }
+
+        return $added;
+    }
+
     /** Index a file that is already on the disk. */
     public function register(string $path, ?string $name = null, ?int $userId = null): MediaItem
     {

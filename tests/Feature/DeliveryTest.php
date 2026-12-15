@@ -9,6 +9,7 @@ use App\Notifications\OrderDelivery;
 use App\Notifications\ProductUpdated;
 use App\Services\Checkout\PaymentService;
 use App\Services\Delivery\DeliveryService;
+use App\Services\Mail\BrandedMail;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -72,12 +73,14 @@ class DeliveryTest extends TestCase
 
         Notification::assertSentOnDemandTimes(OrderDelivery::class, 1);
         Notification::assertSentOnDemand(OrderDelivery::class, function (OrderDelivery $n, array $channels, AnonymousNotifiable $notifiable) use ($order) {
-            $mail = $n->toMail($notifiable);
+            $url = $n->templateVars()['downloads_url'];
+            $html = BrandedMail::render($n->toMail($notifiable));
 
             return array_key_first($notifiable->routes['mail']) === 'karim@example.com'
                 && $n->order->is($order)
-                && str_contains($mail->actionUrl, '/order/'.$order->number.'/downloads')
-                && str_contains($mail->actionUrl, 'signature=');
+                && str_contains($url, '/order/'.$order->number.'/downloads')
+                && str_contains($url, 'signature=')
+                && str_contains($html, e($url));
         });
 
         // Paying again (double callback) changes nothing.

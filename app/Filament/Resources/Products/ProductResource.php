@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products;
 
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Support\BlockBuilder;
+use App\Filament\Support\MediaPicker;
 use App\Filament\Support\PageScriptFields;
 use App\Filament\Support\PlacedInNavigation;
 use App\Models\Category;
@@ -231,10 +232,13 @@ class ProductResource extends Resource
                     ]),
 
                     Tab::make(__('admin.products.tab_media'))->icon('heroicon-o-photo')->schema([
+                        // Upload from the computer or pick from the media library (uploads are added to the library on save).
                         FileUpload::make('thumbnail')->label(__('admin.products.thumbnail'))->image()->imageEditor()
-                            ->disk('uploads')->directory('products')->maxSize(4096),
+                            ->disk('uploads')->directory('products')->maxSize(4096)
+                            ->hintAction(MediaPicker::action('thumbnail')),
                         FileUpload::make('gallery')->label(__('admin.products.gallery'))->image()->multiple()->reorderable()
-                            ->disk('uploads')->directory('products')->maxSize(4096)->maxFiles(12),
+                            ->disk('uploads')->directory('products')->maxSize(4096)->maxFiles(12)
+                            ->hintAction(MediaPicker::action('gallery', multiple: true)),
                         Grid::make(2)->schema([
                             Radio::make('image_ratio')->label(__('Image shape'))->inline()->required()->default('10:7')
                                 ->options(['10:7' => __('10:7 (Default)'), '4:3' => '4:3'])
@@ -247,7 +251,8 @@ class ProductResource extends Resource
                         ]),
                         FileUpload::make('sample_file')->label(__('Free sample (PDF or image)'))
                             ->helperText(__('A preview anyone can download from the product page, e.g. the first pages of an e-book.'))
-                            ->disk('uploads')->directory('samples')->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])->maxSize(20 * 1024),
+                            ->disk('uploads')->directory('samples')->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])->maxSize(20 * 1024)
+                            ->hintAction(MediaPicker::action('sample_file', types: ['image', 'document'], extensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'])),
                         Grid::make(2)->schema([
                             TextInput::make('demo_video_url')->label(__('admin.products.demo_video_url'))->url(),
                             TextInput::make('live_preview_url')->label(__('admin.products.live_preview_url'))->url(),
